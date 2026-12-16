@@ -555,6 +555,8 @@ test('Both clients see one shared pickup disappear and only the collector heals'
   city.input('b', { seq: 1, path: [point], ride: false })
   advance(city, 20)
   assert.equal(city.snapshot('b').hp, 100)
+  assert.equal(city.snapshot('b').healing.amount, 10)
+  assert.equal(city.snapshot('a').healing, undefined)
   for (const client of ['a', 'b']) {
     assert(!city.snapshot(client).hearts.includes(point))
   }

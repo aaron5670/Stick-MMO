@@ -1,3 +1,4 @@
+import type { Snapshot } from '../protocol.ts'
 import { maxHp } from '../protocol.ts'
 import { distance } from './navigation.ts'
 import type { Point } from './rift-city.ts'
@@ -76,13 +77,19 @@ export function createHearts(draw = randomIndex) {
       }
     }
   }
-  function collect(ms: number, player: { hp: number }, feet?: Point) {
+  function collect(ms: number, player: { hp: number; healing?: Snapshot['healing'] }, feet?: Point) {
+    // Retain the cue across skipped samples, including when healing fully offsets damage.
+    if (player.healing && (!(feet && player.hp) || ms - player.healing.at >= 1900)) {
+      player.healing = undefined
+    }
     if (!feet || player.hp <= 0 || player.hp >= maxHp) {
       return
     }
     for (const slot of slots) {
       if (!slot.ready && distance(feet, slot.spots[slot.index]) <= 16) {
-        player.hp = Math.min(maxHp, player.hp + 30)
+        const amount = Math.min(30, maxHp - player.hp)
+        player.hp += amount
+        player.healing = { at: ms, amount }
         slot.ready = ms + 12_000 + draw(12_001)
         return
       }

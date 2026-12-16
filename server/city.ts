@@ -28,6 +28,7 @@ interface Walker {
   aim?: Point
   axis: Point
   expires: number
+  healing?: Snapshot['healing']
   hp: number
   id: number
   lastSnapshot?: number
@@ -432,6 +433,7 @@ export function createCity(seed?: number) {
       tick,
       id: viewer.id,
       ...healthSnapshot(viewer),
+      ...(viewer.healing ? { healing: viewer.healing } : {}),
       ...localCrowd(viewer.position, fresh, shots),
       ...(initial || shots.length ? { shots } : {}),
       ack,

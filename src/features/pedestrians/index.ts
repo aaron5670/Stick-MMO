@@ -11,7 +11,7 @@ import { maxHp, tickMs } from '../../core/protocol.ts'
 export function startPedestrians(createDirector?: () => Parameters<typeof encounters>[0]): Solo {
   let hearts = createHearts()
   let crowd = encounters(createDirector?.())
-  let life: { hp: number; respawnTick?: number } = { hp: maxHp }
+  let life: { hp: number; healing?: StreetFrame['healing']; respawnTick?: number } = { hp: maxHp }
   let ms = 0
   let shots: NonNullable<StreetFrame['shots']> = []
   const nearby: StreetFrame['nearby'] = new Map()

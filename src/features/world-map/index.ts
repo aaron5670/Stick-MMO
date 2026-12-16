@@ -65,7 +65,7 @@ interface CityFeatures {
   link?: CityLink
   pistol: Pistol
   showHealth: (view: StreetFrame) => void
-  showHearts: (view: StreetFrame) => void
+  showHearts: (view: StreetFrame, feet: Point) => void
   solo: Solo
 }
 
@@ -170,7 +170,7 @@ export function startCity(
     knockedOut = view.hp === 0
     touch.update(knockedOut || travel.riding)
     showHealth(view)
-    showHearts(view)
+    showHearts(view, travel.feet)
     const focus = travel.riding ? travel.cabin : travel.feet
     follow(focus)
     paint(dt, render(focus), view, cues)

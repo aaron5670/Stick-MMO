@@ -82,7 +82,7 @@ async function route(page) {
     await page.keyboard.down('d')
     await page.waitForTimeout(650)
     await page.keyboard.up('d')
-    await page.waitForTimeout(1500)
+    await page.waitForTimeout(2400)
     return
   }
   if (process.env.REVIEW_AUDIO) {

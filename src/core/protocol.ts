@@ -26,6 +26,7 @@ export interface Snapshot {
   changed: Neighbour[]
   down?: number[]
   feet: Point
+  healing?: { at: number; amount: number }
   hearts?: Point[]
   hp?: number
   id: number
@@ -51,6 +52,7 @@ export interface StreetView extends Omit<Snapshot, 'changed' | 'removed'> {
 export type StreetFrame = Pick<
   StreetView,
   | 'down'
+  | 'healing'
   | 'hearts'
   | 'hp'
   | 'id'
