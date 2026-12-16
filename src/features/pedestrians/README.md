@@ -24,7 +24,7 @@ In a fresh city watch the Crosswalk pair, then look north towards the station en
 
 [Witnesses](../../core/city/witnesses.ts) evaluate nearby disturbances in the shared encounter simulation. A shot is audible within 135 pixels or visible within 165. A visible runner can cause one secondary response within 76 pixels. Secondary witnesses cannot pass it on. The room combines bursts within 36 pixels over 200 ms. Each witness commits to one choice and has a 2.2 second cooldown after recovery. New noise can cancel a cautious approach. No timers run in the renderer.
 
-The optional street sample `witnesses` contains current action, emotion, start time, facing and any displaced feet. Absence means relaxed unless an encounter owns the actor. Remove observers from active stops before pairing greetings. Idle crews keep patrol positions, stationary bystanders only turn and active encounters always win. Use the existing navigation mask to rejoin moving routes. A hit during a detour starts from the actual feet and can include intermediate return points around an obstruction.
+The optional street sample `witnesses` contains current action, emotion, start time, facing and any displaced feet. Absence means relaxed unless an encounter owns the actor. Remove observers from active stops before pairing greetings. Idle crews keep patrol positions, and active encounters always win. Use the existing navigation mask to rejoin moving routes. A hit during a detour starts from the actual feet and can include intermediate return points around an obstruction.
 
 In a fresh square, click empty pavement just left of the player. Compare the mint headphones, the red walker on the crossing and the crew by the market. Check [personality tests](personalities.test.mjs) and compare both cameras with `REVIEW_ONLINE=1 npm run review`.
 
@@ -32,7 +32,7 @@ The [City Director](../city-director/README.md) temporarily supplies live feet i
 
 ## Encounters
 
-- [City routes](../../core/city/rift-city.ts) have stable negative IDs equal to minus their one-based position in `people`. Single-point figures stay peaceful. Keep route order stable when adding a walker.
+- [City routes](../../core/city/rift-city.ts) have stable negative IDs equal to minus their one-based position in `people`. Single-point entries reserve retired IDs and never appear in the city. Keep route order stable when adding a walker.
 - [Encounter rules](../../core/city/encounters.ts) select solo defenders and gang members by route ID. Other walkers flee.
 - A hit on a civilian starts a four-second detour. The runner briefly recoils, sprints to open pavement, pauses and returns to the moving route. Both legs must clear the street mask. Clients sample the detour from its start time and destination.
 - A defender can respond after 900 ms. The opening pair is 1.1 seconds apart, with 1.85 seconds between later replies. The defender commits to a direction shortly before each release, so a change of direction can dodge a hit. Only the original attacker can take damage.

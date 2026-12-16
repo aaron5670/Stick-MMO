@@ -292,7 +292,9 @@ export function paintCity(scene: Phaser.Scene, travel: Travel, pistol: PaintPist
   const echo = scene.add.graphics().setDepth(1400)
   const cabin = scene.add.graphics().setDepth(1000)
   const stops = new Map<number, Stop>()
-  const crowd = people.map((trip, i) => pedestrian(scene, trip, i))
+  const crowd = people.flatMap((trip, i) =>
+    trip.length > 1 ? [{ i, person: pedestrian(scene, trip, i) }] : []
+  )
   water(scene)
   const pointer = scene.add.graphics().setDepth(1001)
   pointer.fillStyle(cyan).fillTriangle(-6, -4, 6, -4, 0, 2)
@@ -320,7 +322,7 @@ export function paintCity(scene: Phaser.Scene, travel: Travel, pistol: PaintPist
     const ms = view.tick * tickMs
     const { positions, social } = sampleStreet(ms, view)
     const poses = pistol(travel, view, positions)
-    for (const [i, person] of crowd.entries()) {
+    for (const { i, person } of crowd) {
       person(
         positions[i],
         dt,

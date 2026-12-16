@@ -143,11 +143,13 @@ test('Standalone defeat locks movement for three seconds and respawns at Station
   assert.deepEqual(travel.feet, spawn)
 })
 
-test('Offline contact includes stationary figures and skips the final stagger', () => {
+test('Offline contact excludes stationary figures and skips the final stagger', () => {
   const solo = startPedestrians()
   const travel = createTravel(nav)
   const positions = pedestrianPositions(0)
-  assert(new Map(solo.targets(positions)).has(-3))
+  const targets = new Map(solo.targets(positions))
+  assert(!targets.has(-3))
+  assert(targets.has(-7))
   for (const at of [0, 100, 200, 300]) {
     solo.hit({ hit: -7, at }, travel)
   }

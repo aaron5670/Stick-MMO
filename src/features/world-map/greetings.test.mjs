@@ -26,7 +26,7 @@ test('Two walkers meet, face each other, exchange gestures and move on', () => {
   assert(answer.get(-24).reply)
   assert(!square(5300).has(-23))
   assert(square(10_000).has(-2))
-  assert(square(10_000).has(-10))
+  assert(!square(10_000).has(-10))
   assert.deepEqual(square(2950), hello)
 })
 

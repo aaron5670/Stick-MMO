@@ -1,4 +1,5 @@
 import { encounters } from '../../core/city/encounters.ts'
+import { walkers } from '../../core/city/pedestrians.ts'
 import { shotLife } from '../../core/city/pistol.ts'
 import { takeHits } from '../../core/city/player-health.ts'
 import { spawn } from '../../core/city/rift-city.ts'
@@ -20,11 +21,10 @@ export function startPedestrians(createDirector?: () => Parameters<typeof encoun
       shots = []
       ms = 0
     },
-    // Standing figures still show contact offline. Defeated walkers stop
+    // Defeated walkers stop
     // receiving hits immediately, even while their final stagger is visible.
     *targets(positions) {
-      for (const [index, position] of positions.entries()) {
-        const id = -index - 1
+      for (const [id, position] of walkers(positions)) {
         if (!crowd.defeated.has(id)) {
           yield [id, position]
         }

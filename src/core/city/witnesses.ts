@@ -34,7 +34,7 @@ interface Response {
 
 function decide(id: number, ms: number, intensity: number, visible: boolean, secondary: boolean): Choice {
   const p = personality(id)
-  if (gangOf(id) || people[-id - 1].length === 1) {
+  if (gangOf(id)) {
     return 'watch'
   }
   const fear = (1 - p.courage) * p.nervousness * (1 + intensity) * 3
@@ -212,7 +212,7 @@ export function witnesses(available: (id: number) => boolean) {
     }
     for (let i = 0; i < people.length; i += 1) {
       const id = -i - 1
-      if (!available(id) || ms < (ready.get(id) ?? 0)) {
+      if (people[i].length === 1 || !available(id) || ms < (ready.get(id) ?? 0)) {
         continue
       }
       const row = busy.get(id)

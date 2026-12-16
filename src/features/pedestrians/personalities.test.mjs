@@ -99,14 +99,14 @@ test('Further disturbances cancel curiosity without restarting the reaction', ()
 })
 
 test('A visible runner can alert a neighbour beyond hearing, but secondary flight cannot relay', () => {
-  const source = [585, 615]
+  const source = [390, 430]
   const ambient = witnesses(() => true)
   ambient.notice(0, source, nav.clear)
-  assert(distance(routePosition(-4, 0), source) > 165)
+  assert(distance(routePosition(-33, 0), source) > 165)
   for (let t = 0; t <= 1100; t += 50) {
     ambient.step(t, nav)
   }
-  assert(ambient.sample().some((row) => row.id === -4))
+  assert(ambient.sample().some((row) => row.id === -33))
   const indirect = witnesses(() => true)
   indirect.notice(0, routePosition(-2, 0), nav.clear, true)
   let fled = false

@@ -16,18 +16,11 @@ interface Exchange {
 // A visitor on a different itinerary can happen to arrive during the exchange.
 const meetings = [
   [-30, -31, -8],
-  [-32, -33, -4],
+  [-32, -33],
   [-23, -24],
   [-25, -26],
   [-1, -2],
-  [-9, -10],
-  [-11, -10],
-  [-11, -13],
-  [-18, -22],
-  [-21, -20],
   [-14, -15],
-  [-1, -3],
-  [-1, -4],
 ] as const
 
 function neighbours(a: Point, b: Point, clear: Clear) {

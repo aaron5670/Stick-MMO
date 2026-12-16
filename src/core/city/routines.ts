@@ -84,6 +84,9 @@ const routes = people.map((trip, i) => {
       }
       along -= segment
     }
+    if (trip.length === 1) {
+      return origin
+    }
     stops?.set(id, { at: (length * 1000) / speed, until: plan?.depart ?? Number.POSITIVE_INFINITY })
     return origin
   }

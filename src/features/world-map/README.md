@@ -7,7 +7,7 @@
 1. Edit [rift-city.ts](../../core/city/rift-city.ts). Coordinates are world pixels, with right increasing x and down increasing y. Put destinations on the pavement. For example, `place('Old Town', 'Corner Diner', 635, 970)` puts the door at (635, 970).
 2. Place an existing prop by adding its base to `props`. A building uses its painter key, left edge, street edge, width and solid depth. To introduce new art, add a painter in [buildings](art/buildings.ts) or [street](art/street.ts) and register it in [scenery](art/scenery.ts). Draw at native world size. Check its local frame covers the full artwork. Put ground decoration in [terrain](art/terrain.ts).
 3. Give any new prop a ground footprint in [collision.ts](../../core/city/collision.ts). Add fixtures projecting beyond walls, such as the diner tables, to the mask too. Keep cliff edges and bridge data shared with the painter. The first and last cell of every row stay blocked to prevent the search wrapping across the map.
-4. Add pedestrian waypoints to `people`. A single point stands still. Multiple points form the opening walk. Give each walking ID a [routine](../pedestrians/README.md#daily-routines) and keep arrival points clear.
+4. Add pedestrian waypoints to `people`. Use multiple points for the opening walk. Single-point entries reserve retired IDs. Give each walking ID a [routine](../pedestrians/README.md#daily-routines) and keep arrival points clear.
 5. Run the [root verification steps](../../../README.md#build-and-verification), inspect the affected approaches and add a boundary test that checks the last free world pixel and its blocked neighbour. The tests also flood the city from spawn, check the crossing decks and exercise every pedestrian segment.
 
 ## Collision and rendering decisions
