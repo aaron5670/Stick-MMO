@@ -9,13 +9,17 @@ import type { Solo, StreetFrame } from '../../core/protocol.ts'
 import { maxHp, tickMs } from '../../core/protocol.ts'
 
 // Only advance this simulation when there is no room snapshot.
-export function startPedestrians(createDirector?: () => Parameters<typeof encounters>[0]): Solo {
+export function startPedestrians(
+  createDirector?: () => Parameters<typeof encounters>[0],
+  score?: (points: number) => void
+): Solo {
   let hearts = createHearts()
   let orb = createRiftOrb()
   let crowd = encounters(createDirector?.())
   let life: { hp: number; orbAt?: number; healing?: StreetFrame['healing']; respawnTick?: number } = {
     hp: maxHp,
   }
+  let points = 0
   let ms = 0
   let shots: NonNullable<StreetFrame['shots']> = []
   const nearby: StreetFrame['nearby'] = new Map()
@@ -27,6 +31,7 @@ export function startPedestrians(createDirector?: () => Parameters<typeof encoun
       crowd = encounters(createDirector?.())
       life = { hp: maxHp }
       shots = []
+      points = 0
       ms = 0
     },
     // Defeated walkers stop
@@ -40,6 +45,10 @@ export function startPedestrians(createDirector?: () => Parameters<typeof encoun
     },
     hit(shot, travel) {
       crowd.hit(shot, 0, travel.feet, travel.nav)
+      if (shot.remainingHp === 0) {
+        points += 1
+        score?.(points)
+      }
     },
     advance(travel, dt, input) {
       ms += dt * 1000
@@ -58,6 +67,10 @@ export function startPedestrians(createDirector?: () => Parameters<typeof encoun
       hearts.collect(ms, life, locate())
       orb.collect(ms, life, locate())
       if (!life.hp) {
+        if (points) {
+          points = 0
+          score?.(points)
+        }
         travel.stop()
       }
       const visible = ([x, y]: typeof travel.feet) =>

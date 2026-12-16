@@ -17,6 +17,8 @@ import { defeated, maxHp, tickMs } from '../src/core/protocol.ts'
 
 import { cityDirector } from '../src/features/city-director/index.ts'
 
+import { roomScores } from './scores.ts'
+
 const nav = createNavigation(bounds, cityMask())
 const idle: Point = [0, 0]
 const cell = 128
@@ -38,6 +40,7 @@ interface Walker {
   pending?: Command
   position: Point
   respawnTick?: number
+  scores?: Snapshot['scores']
   seen: Map<number, Neighbour>
   shot?: Shot
   travel: Travel
@@ -150,7 +153,8 @@ export function createCity(seed?: number) {
   let witnesses: ReturnType<typeof crowd.witnesses> = []
   let reactions: Reaction[] = []
   let responses: [number, Shot][] = []
-  const damage = new Map<number, number>()
+  const scores = roomScores()
+  const deaths = new Map<number, number>()
   let positions = pedestrianPositions(0)
   let down: number[] = []
   let tick = 0
@@ -204,6 +208,7 @@ export function createCity(seed?: number) {
     }
     players.set(session, player)
     byId.set(id, player)
+    scores.join(id)
     cells[bucket(position)].add(player)
   }
 
@@ -212,6 +217,7 @@ export function createCity(seed?: number) {
     if (player) {
       cells[bucket(player.position)].delete(player)
       byId.delete(player.id)
+      scores.leave(player.id)
       players.delete(session)
     }
   }
@@ -281,19 +287,12 @@ export function createCity(seed?: number) {
     }
   }
 
-  // Resolve every release before applying player damage so simultaneous hits
-  // have the same outcome regardless of join order.
-  function countHit(id: number) {
-    damage.set(id, (damage.get(id) ?? 0) + 1)
-  }
-
   function locate(id: number) {
     const target = byId.get(id)
     return target?.hp && !target.travel.riding ? target.position : undefined
   }
 
   function playerShots() {
-    damage.clear()
     for (const player of players.values()) {
       const { aim } = player
       player.aim = undefined
@@ -301,34 +300,41 @@ export function createCity(seed?: number) {
         continue
       }
       player.shot = shoot(tick * tickMs, player.position, aim, nav.open, targets(player), player.orbAt)
-      const { hit } = player.shot
-      if (hit !== undefined && hit > 0) {
-        countHit(hit)
-      }
       crowd.hit(player.shot, player.id, player.position, nav)
+      if (player.shot.remainingHp === 0) {
+        scores.npcKill(player.id)
+      }
+    }
+  }
+
+  function applyHit(source: number, shot: Shot) {
+    const player = shot.hit === undefined ? undefined : byId.get(shot.hit)
+    if (!player?.hp) {
+      return
+    }
+    takeHits(player, 1, tick)
+    if (!player.hp) {
+      deaths.set(player.id, source)
+      player.travel.stop()
+      player.axis = idle
+      player.look = undefined
     }
   }
 
   function resolveHits() {
     playerShots()
     responses = crowd.respond(tick * tickMs, locate, nav)
-    for (const [, shot] of responses) {
-      if (shot.hit !== undefined && shot.hit > 0) {
-        countHit(shot.hit)
+    // Resolve all releases before damage. Only the hit crossing zero earns points.
+    deaths.clear()
+    for (const player of players.values()) {
+      if (player.shot?.at === tick * tickMs) {
+        applyHit(player.id, player.shot)
       }
     }
-    for (const [id, hits] of damage) {
-      const player = byId.get(id)
-      if (!player) {
-        continue
-      }
-      takeHits(player, hits, tick)
-      if (!player.hp) {
-        player.travel.stop()
-        player.axis = idle
-        player.look = undefined
-      }
+    for (const [source, shot] of responses) {
+      applyHit(source, shot)
     }
+    scores.settle(deaths)
   }
 
   function advance() {
@@ -442,9 +448,13 @@ export function createCity(seed?: number) {
     }
     const removed = Array.from(seen.keys()).filter((id) => !current.has(id))
     viewer.seen = current
+    const rows = scores.snapshot()
+    const changedScores = viewer.scores !== rows
+    viewer.scores = rows
     return {
       tick,
       id: viewer.id,
+      ...(changedScores ? { scores: rows } : {}),
       ...healthSnapshot(viewer),
       ...(viewer.orbAt === undefined ? {} : { orbAt: viewer.orbAt }),
       ...(viewer.healing ? { healing: viewer.healing } : {}),

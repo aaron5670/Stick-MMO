@@ -1,4 +1,4 @@
-import type { CityLink, Command, LobbyState, Snapshot } from '../../core/protocol.ts'
+import type { CityLink, Command, LobbyState, Scores, Snapshot } from '../../core/protocol.ts'
 import { roomName, tickMs } from '../../core/protocol.ts'
 import { streetFrames } from './frames.ts'
 
@@ -8,7 +8,11 @@ async function join() {
   return new Client(endpoint).joinOrCreate<LobbyState>(roomName)
 }
 
-export function connect(signal: AbortSignal, status: (message: string) => void): CityLink | undefined {
+export function connect(
+  signal: AbortSignal,
+  status: (message: string) => void,
+  showScores?: (id: number, scores: Scores) => void
+): CityLink | undefined {
   if (location.protocol === 'file:') {
     status('Offline')
     return
@@ -32,6 +36,7 @@ export function connect(signal: AbortSignal, status: (message: string) => void):
     if (signal.aborted) {
       return
     }
+    showScores?.(0, [[0, 0]])
     status(navigator.onLine ? 'Reconnecting…' : 'Offline')
     timer = window.setTimeout(() => void start(), delay)
     delay = Math.min(delay * 2, 15_000)
@@ -52,7 +57,12 @@ export function connect(signal: AbortSignal, status: (message: string) => void):
       room = live
       delay = 1000
       live.onLeave(retry)
-      live.onMessage<Snapshot>('street', (state) => frames.push(state, performance.now()))
+      live.onMessage<Snapshot>('street', (state) => {
+        if (state.scores && !signal.aborted) {
+          showScores?.(state.id, state.scores)
+        }
+        frames.push(state, performance.now())
+      })
       live.onStateChange(({ online }) => {
         if (!signal.aborted) {
           status(`${online} online`)

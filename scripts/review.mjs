@@ -70,6 +70,17 @@ function build(cwd) {
 async function route(page) {
   await page.locator('#game canvas').waitFor()
   await page.getByText('Offline', { exact: true }).waitFor()
+  if (process.env.REVIEW_SCORES) {
+    await page.waitForTimeout(800)
+    const trophy = page.locator('.score-button')
+    if (await trophy.count()) {
+      await trophy.click()
+    }
+    await page.waitForTimeout(1800)
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(600)
+    return
+  }
   if (process.env.REVIEW_ORB) {
     // Seed 44 puts the orb on the crossing south of Station Square.
     const { width, height } = page.viewportSize()

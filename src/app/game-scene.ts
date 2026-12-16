@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import { cityDirector } from '../features/city-director/index.ts'
 import { loadFootsteps, startFootsteps } from '../features/footsteps/index.ts'
 import { loadHearts, startHearts } from '../features/hearts/index.ts'
+import { startLeaderboard } from '../features/leaderboard/index.ts'
 import { connect } from '../features/multiplayer/index.ts'
 import { startPedestrians } from '../features/pedestrians/index.ts'
 import { loadPistol, startPistol } from '../features/pistol/index.ts'
@@ -40,10 +41,15 @@ export class GameScene extends Phaser.Scene {
     if ('context' in this.sound) {
       recoverAudio(this.sound.context, lifetime.signal)
     }
-    const link = connect(lifetime.signal, (message) => {
-      status.value = message
-    })
-    const solo = startPedestrians(cityDirector)
+    const showScores = startLeaderboard(lifetime.signal)
+    const link = connect(
+      lifetime.signal,
+      (message) => {
+        status.value = message
+      },
+      showScores
+    )
+    const solo = startPedestrians(cityDirector, (points) => showScores(0, [[0, points]]))
     const steps = startFootsteps(this, lifetime.signal)
     const pistol = startPistol(this, lifetime.signal, solo, link, steps?.duck)
     startCity(this, lifetime.signal, {

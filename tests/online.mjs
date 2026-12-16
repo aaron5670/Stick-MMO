@@ -311,8 +311,16 @@ async function together(a, b) {
     await sticks(b, `${folder}sticks-online-landscape.png`)
     await online(a, 2)
   }
+  await b.locator('.score-button').tap()
+  await b.locator('.leaderboard li').nth(1).waitFor()
+  await shot(b, 'ranking-landscape')
+  await a.locator('.score-button').click()
+  await a.locator('.leaderboard li').nth(1).waitFor()
   await b.close()
   await online(a, 1)
+  await a.locator('.leaderboard li').nth(1).waitFor({ state: 'detached' })
+  assert.equal(await a.locator('.leaderboard li[aria-current]').count(), 1)
+  await a.keyboard.press('Escape')
   await walker(a, null)
 }
 
@@ -333,7 +341,14 @@ async function rideAfterReconnect(page) {
 }
 
 async function recordWalk(a, b) {
-  if (process.env.REVIEW_INSTALL) {
+  if (process.env.REVIEW_SCORES) {
+    await wait(800)
+    if (await a.locator('.score-button').count()) {
+      await a.locator('.score-button').click()
+      await b.locator('.score-button').tap()
+    }
+    await wait(2000)
+  } else if (process.env.REVIEW_INSTALL) {
     await wait(800)
     const install = b.getByRole('button', { name: 'Install App' })
     if (await install.isVisible()) {

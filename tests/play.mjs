@@ -201,6 +201,16 @@ async function verify(name, viewport, isMobile) {
   await page.screenshot({ path: `${folder}/offline-${name}.png` })
   assert.equal(await page.locator('.city summary, .city nav').count(), 0)
   assert.equal(await page.locator('.map-hint').count(), 1)
+  const trophy = page.locator('.score-button')
+  if (isMobile) {
+    await trophy.tap()
+  } else {
+    await trophy.click()
+  }
+  await page.getByRole('dialog').waitFor()
+  assert.equal(await page.locator('.leaderboard li').textContent(), '#1You0')
+  await page.screenshot({ path: `${folder}/ranking-${name}.png` })
+  await page.getByRole('button', { name: 'Close leaderboard' }).click()
   await watchGreeting(page)
   await page.screenshot({ path: `${folder}/greeting-${name}.png` })
   await watchRivals(page)
