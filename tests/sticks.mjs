@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict'
 import { expectPistol } from './aim.mjs'
+import { clearShots } from './audio.mjs'
+
+function localShots(page) {
+  return page.evaluate(() => window.shots.filter(({ gain }) => gain === 1).map(({ at }) => at))
+}
 
 export async function sticks(page, file) {
   const session = await page.context().newCDPSession(page)
@@ -12,11 +17,15 @@ export async function sticks(page, file) {
   const right = { id: 2, x: width - x, y }
   const walking = { ...left, x: x + 18, y: y + 39 }
   const aiming = { ...right, x: right.x - 48 }
+  if (file) {
+    await clearShots(page)
+  }
   await send('touchStart', left)
   await send('touchStart', left, right)
   await send('touchMove', walking, aiming)
   await page.waitForTimeout(340)
   if (file) {
+    assert.equal((await localShots(page)).length, 1, 'Fire before the thumb lifts')
     assert.equal(await page.locator('.stick.active').count(), 2)
     assert.equal(await page.locator('.aim-guide').getAttribute('hidden'), null)
     await expectPistol(page, width / 2 - 18 * Math.max(1.95, height / 366), height / 2 - 4)
@@ -29,10 +38,29 @@ export async function sticks(page, file) {
     assert.equal(await page.locator('.aim.active').count(), 0)
   }
   await send('touchEnd')
+  await page.waitForTimeout(850)
+  if (file) {
+    assert.equal((await localShots(page)).length, 1, 'Release stops fire without another shot')
+    await clearShots(page)
+  }
   await send('touchStart', right)
   await send('touchMove', aiming)
-  await page.waitForTimeout(260)
+  await page.waitForTimeout(350)
+  // Turn once, then hold still across two more shots.
+  await send('touchMove', { ...aiming, y: y - 28 })
+  await page.waitForTimeout(1500)
   await send('touchMove', right)
+  await page.waitForTimeout(900)
+  if (file) {
+    const times = await localShots(page)
+    assert.equal(times.length, 3, 'Centring stops the held stick')
+    for (const [i, at] of times.slice(1).entries()) {
+      // The dry audio layer starts on the first frame after the trigger.
+      const interval = at - times[i]
+      assert(interval >= 730 && interval < 1000, `Expected 800 ms between shots, got ${interval} ms`)
+    }
+    console.log('Joystick shot intervals (ms)', times[1] - times[0], times[2] - times[1])
+  }
   await send('touchEnd')
   if (file) {
     assert.equal(await page.locator('.stick.active').count(), 0)
@@ -47,14 +75,14 @@ export async function releaseLeft(page) {
   const centre = { id: 1, x: 300, y: 680 }
   const left = { ...centre, x: 245 }
   await send('touchStart', centre)
-  await send('touchMove', left)
+  // A small centre wobble must not fire.
+  await send('touchMove', { ...centre, x: centre.x - 5 })
   await page.waitForTimeout(180)
   await send('touchMove', centre)
   await send('touchEnd')
   await page.waitForTimeout(220)
   await send('touchStart', centre)
   await send('touchMove', left)
-  await page.waitForTimeout(200)
   await send('touchEnd')
   await session.detach()
 }

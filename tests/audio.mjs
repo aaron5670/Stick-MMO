@@ -21,7 +21,7 @@ export function monitorShots(page) {
         }
       }
       if (this instanceof GainNode && node instanceof StereoPannerNode && node.channelCount === 1) {
-        window.shots.push({ gain: this.gain.value, pan: node.pan.value })
+        window.shots.push({ at: performance.now(), gain: this.gain.value, pan: node.pan.value })
       }
       return connect.call(this, node, ...args)
     }

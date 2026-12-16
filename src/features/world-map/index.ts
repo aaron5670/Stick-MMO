@@ -145,7 +145,7 @@ export function startCity(
     }
     const view = step(time, dt, input)
     knockedOut = view.hp === 0
-    touch.suspend(knockedOut || travel.riding)
+    touch.update(knockedOut || travel.riding)
     showHealth(view)
     const focus = travel.riding ? travel.cabin : travel.feet
     follow(focus)

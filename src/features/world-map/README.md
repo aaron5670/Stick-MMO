@@ -47,6 +47,6 @@ Run `npm run dev` and open `/scripts/npc-preview.html` at the printed local URL.
 
 ## Touch controls
 
-[touch.ts](touch.ts) captures each thumb independently on the canvas. Start near either ring to set its centre. Drag at least nine CSS pixels to walk at normal speed or aim along the dotted orange guide. Release the right thumb to fire once or slide back to the centre to cancel. World taps still use camera coordinates. Rotation, loss of focus, defeat and riding clear both sticks.
+[touch.ts](touch.ts) captures each thumb independently on the canvas. Start near either ring to set its centre. Drag at least nine CSS pixels to walk at normal speed or aim along the dotted orange guide. The right stick fires immediately and every 800 ms while aiming. Each shot uses the latest direction. Releasing or centring the stick stops firing without an extra shot. Turning or quickly re-engaging the stick preserves the cooldown. World taps still use camera coordinates. Rotation, loss of focus, defeat and riding clear both sticks.
 
 Run the browser and online suites in Chromium for simultaneous touches. Inspect the sticks screenshots in both orientations. Use `REVIEW_STICKS=1 npm run review` to compare with the baseline.

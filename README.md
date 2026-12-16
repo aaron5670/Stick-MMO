@@ -1,8 +1,8 @@
 # Stick MMO
 
-Explore **Rift City** in Phaser 4. Walk with WASD or the arrow keys. On touchscreens, drag the blue stick to walk and the orange stick to aim. Release to fire once or return to the centre to cancel. Escape cancels a pending ride. Choose **Ride cable car** at a terminal to cross the rift.
+Explore **Rift City** in Phaser 4. Walk with WASD or the arrow keys. On touchscreens, drag the blue stick to walk and the orange stick to aim and fire. The first shot fires immediately, then every 0.8 seconds. Release or centre the stick to stop. Escape cancels a pending ride. Choose **Ride cable car** at a terminal to cross the rift.
 
-Click or tap in the city to [fire one shot](src/features/pistol/README.md) in that direction. Move the mouse to aim independently of walking. You can hold **D** to walk right and click left to shoot behind you. Right-click and **Space** also fire toward the cursor. Without a mouse over the city, **Space** fires in the direction you face. Each shot needs a fresh press at least 100 ms after the last one. Nearby players see your aim and shots.
+Click or tap in the city to [fire one shot](src/features/pistol/README.md) in that direction. Move the mouse to aim independently of walking. You can hold **D** to walk right and click left to shoot behind you. Right-click and **Space** also fire toward the cursor. Without a mouse over the city, **Space** fires in the direction you face. Mouse, keyboard and world taps fire once per press with a 100 ms recovery. Nearby players see your aim and shots.
 
 The camera follows the blue player at street scale. Open the same server in a second tab or on a phone to play together. Nearby players have mint rings. Figures without rings are pedestrians. The counter shows everyone in your room, up to 64 players. Each new session starts in Station Square.
 

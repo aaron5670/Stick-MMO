@@ -3,6 +3,7 @@ import type { Point } from '../../core/city/rift-city.ts'
 import type { Pistol } from '../../core/protocol.ts'
 import './touch.css'
 
+const shotIntervalMs = 800
 const arrow = 'M10 10L-9 -9M-9 5V-9H5'
 const target = 'M0 -15V-6M0 6V15M-15 0H-6M6 0H15M10 0A10 10 0 1 1-10 0A10 10 0 1 1 10 0'
 
@@ -83,6 +84,8 @@ export function touchControls(
   <path d="${target}" stroke="#111623" stroke-width="5"/><path d="${target}" stroke="#ffbc48" stroke-width="2.5"/></svg>`
   hud.append(guide)
   let axis: Point | undefined
+  let aimOffset: Point | undefined
+  let nextShot = 0
   let press: PointerEvent | undefined
   let disabled = false
   function down(e: PointerEvent) {
@@ -108,6 +111,17 @@ export function touchControls(
     guide.style.top = `calc(50% + ${handY()}px)`
     return [x * range, y * range - handHeight]
   }
+  function fireIfReady() {
+    if (!aimOffset) {
+      return
+    }
+    const now = performance.now()
+    if (now >= nextShot) {
+      // Keep the cooldown through changes of direction and skip missed shots after a stall.
+      nextShot = now + shotIntervalMs
+      pistol.fire(aimOffset)
+    }
+  }
   function drag(e: PointerEvent) {
     if (e.pointerType !== 'touch') {
       return
@@ -116,7 +130,9 @@ export function touchControls(
       axis = move.drag(e)
     }
     if (aim.owns(e)) {
-      pistol.track(point(aim.drag(e)))
+      aimOffset = point(aim.drag(e))
+      pistol.track(aimOffset)
+      fireIfReady()
     }
     if (
       press?.pointerId === e.pointerId &&
@@ -131,13 +147,7 @@ export function touchControls(
       move.reset()
       axis = undefined
     } else if (aim.owns(e)) {
-      const offset = release && point(aim.drag(e))
-      if (offset) {
-        pistol.fire(offset)
-      }
-      aim.reset()
-      guide.hidden = true
-      pistol.track()
+      stopAim()
     } else if (press?.pointerId === e.pointerId) {
       drag(e)
       if (release && press) {
@@ -146,15 +156,19 @@ export function touchControls(
       press = undefined
     }
   }
-  function reset() {
-    if (!guide.hidden) {
+  function stopAim() {
+    if (aimOffset) {
       pistol.track()
     }
+    aimOffset = undefined
     guide.hidden = true
+    aim.reset()
+  }
+  function reset() {
     press = undefined
     axis = undefined
     move.reset()
-    aim.reset()
+    stopAim()
   }
   if (matchMedia('(pointer: coarse)').matches) {
     hud.classList.add('touch')
@@ -169,13 +183,13 @@ export function touchControls(
   document.addEventListener('visibilitychange', reset, { signal })
   return {
     axis: () => axis,
-    suspend(value: boolean) {
-      if (disabled === value) {
-        return
+    update(suspended: boolean) {
+      if (disabled !== suspended) {
+        disabled = suspended
+        hud.classList.toggle('suspended', disabled)
+        reset()
       }
-      disabled = value
-      hud.classList.toggle('suspended', disabled)
-      reset()
+      fireIfReady()
     },
   }
 }
