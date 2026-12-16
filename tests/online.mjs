@@ -143,6 +143,25 @@ async function reaction(page, x, y) {
   )
 }
 
+// Check the wine-red pool beneath the same player from both cameras.
+async function bloodPool(page, x, y) {
+  await page.waitForFunction(
+    ([cx, cy]) => {
+      const canvas = document.querySelector('#game canvas')
+      const { data } = canvas.getContext('2d').getImageData(cx - 50, cy - 20, 100, 45)
+      let pixels = 0
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] === 163 && data[i + 1] === 9 && data[i + 2] === 36) {
+          pixels += 1
+        }
+      }
+      return pixels > 50
+    },
+    [x, y],
+    { timeout: 3000 }
+  )
+}
+
 async function health(page, hp) {
   const bar = page.getByRole('meter', { name: 'Health' })
   await bar.and(page.locator(`[aria-valuenow="${hp}"]`)).waitFor()
@@ -259,6 +278,7 @@ async function together(a, b) {
   await health(a, 90)
   await shot(a, 'health-hit')
   await Promise.all([checkExchange(a, 1, 2, 1), checkExchange(b, -1, 1, 2)])
+  await Promise.all([bloodPool(a, 740, 448), bloodPool(b, 195, 466)])
   await defeat(a, b)
   await gangEncounter(a, b)
   await a.mouse.move(270, 395)

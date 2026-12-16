@@ -17,6 +17,14 @@ The original 30 fps transparent frames come from [PixelFX](https://github.com/pa
 
 Follow [verification](../../../AGENTS.md#verify-the-change). Inspect the clips for hand alignment, left and right travel, flash visibility on paving and asphalt, and smoke clearing. Compare both clients during quick follow-up shots in the packaged online test.
 
+## Blood on confirmed hits
+
+A red fan breaks into heavy drops that bounce and spread into a dark, glossy pool. [Playback](blood.ts) starts with the existing hit flash. Only damageable pedestrians and players leave blood. Online the room confirms contact, so the local prediction cannot double the effect. Each client remembers the hits it received in the current scene. Stains stay under walkers at the impact site for ten minutes from contact, including time away from the street. Reloading starts a fresh scene.
+
+[Blood](blood.png) is a custom PixelFX sheet inspired by `status/bleeding` and `nature/acid-splash`. The 112 × 96 frames have pivot (44, 60) and 14 columns. For each direction (horizontal, up, down) and seed (14, 5), play 18 airborne frames and 18 matching ground frames together at 30 fps. Mirror leftward impacts and hold the final ground frame. The sheet uses baked highlights without additive light.
+
+Run `REVIEW_AUDIO=1 npm run review` to see the crew hit and return fire on both screen sizes. Check the stain stays behind when the figures move and the damage numbers remain visible.
+
 ## Street audio
 
 The original Option A recording in [street.wav](street.wav) contains six 800 ms stereo slots at 48 kHz. Each slot starts with the dry sound and stores its matching street reflections at 200 ms. Both layers start together at playback, with a shared pitch variation. The standalone build embeds the WAV. Phaser unlocks Web Audio on user input and routes the mix through its master volume.

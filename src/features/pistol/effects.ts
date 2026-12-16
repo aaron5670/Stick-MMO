@@ -4,6 +4,8 @@ import { flight, handHeight, smokeLife } from '../../core/city/pistol.ts'
 import type { Point } from '../../core/city/rift-city.ts'
 import type { StreetFrame } from '../../core/protocol.ts'
 import { tickMs } from '../../core/protocol.ts'
+import blood from './blood.png?url'
+import { bloodEffects } from './blood.ts'
 import damage from './damage.png?url'
 import flash from './flash.png?url'
 import spark from './spark.png?url'
@@ -11,6 +13,7 @@ import street from './street.wav?url'
 import tracer from './tracer.png?url'
 
 const sheets = {
+  blood: { url: blood, frameWidth: 112, frameHeight: 96 },
   damage: { url: damage, frameWidth: 76, frameHeight: 68 },
   flash: { url: flash, frameWidth: 96, frameHeight: 72 },
   tracer: { url: tracer, frameWidth: 200, frameHeight: 40 },
@@ -51,6 +54,7 @@ function aimPoses(model: (id: number) => Pose, view?: StreetFrame, angle?: numbe
 }
 
 export function effects(scene: Phaser.Scene) {
+  const splashes = bloodEffects()
   const pool: Phaser.GameObjects.Image[] = []
   let used = 0
   let shaken: Shot | undefined
@@ -80,6 +84,17 @@ export function effects(scene: Phaser.Scene) {
       Math.abs(x - camera.midPoint.x) < camera.displayWidth / 2 + 92 &&
       Math.abs(y - camera.midPoint.y) < camera.displayHeight / 2 + 100
     )
+  }
+
+  function drawBlood(feet: Point, sign: number, ground: number, air?: number) {
+    if (!visible(feet)) {
+      return
+    }
+    const [x, y] = feet
+    sprite('blood', ground, x, y, 44, 60, 0).setScale(sign, 1)
+    if (air !== undefined) {
+      sprite('blood', air, x, y, 44, 60, y + 4).setScale(sign, 1)
+    }
   }
 
   function launch(shot: Shot, age: number, model: Pose) {
@@ -179,6 +194,8 @@ export function effects(scene: Phaser.Scene) {
   }
 
   return (local: Shot[], now: number, view?: StreetFrame, angle?: number) => {
+    // Real elapsed time keeps stains from outliving ten minutes when a tab sleeps.
+    const clock = performance.now()
     rows.clear()
     used = 0
     const poses = new Map<number, Pose>()
@@ -193,6 +210,7 @@ export function effects(scene: Phaser.Scene) {
       if (!shot.contact || since < 0) {
         return
       }
+      splashes.hit(shot, clock - since)
       impact(shot, since, own)
       if (shot.hit !== undefined && since < 120) {
         const target = model(shot.hit)
@@ -217,6 +235,7 @@ export function effects(scene: Phaser.Scene) {
         contact(shot, age, id === view.id)
       }
     }
+    splashes.paint(clock, drawBlood)
     aimPoses(model, view, angle)
     for (let i = used; i < pool.length; i += 1) {
       pool[i].setVisible(false)
