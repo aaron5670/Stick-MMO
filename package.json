@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit && node scripts/standalone.mjs && node scripts/beanstalk.mjs",
+    "build": "tsc --noEmit && node scripts/standalone.mjs && node scripts/server.mjs && node scripts/beanstalk.mjs",
     "check": "npm run lint && npm run knip && npm run knip:strict && npm test && npm run build",
     "context": "node scripts/context.mjs",
     "dev": "node scripts/dev.mjs",

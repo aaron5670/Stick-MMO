@@ -26,6 +26,12 @@ For a phone on trusted Wi-Fi, run `npm run dev:lan` and open the Network URL. Vi
 
 Start in [GameScene](src/app/game-scene.ts) and [GameRoom](server/room.ts). See [architecture](ARCHITECTURE.md) and [feature placement](src/features/README.md). Use **Build new feature**, **Edit feature** or **Delete feature** for game changes. Run `npm run context` for the owner list.
 
+## Deploy with Coolify
+
+Choose the Dockerfile build pack, base directory `/` and `/Dockerfile`. Set the HTTPS domain and expose internal port `8080` without a host port mapping. Keep one replica. The same Node process serves the game, matchmaking and WebSockets. Redeploying resets in-memory rooms.
+
+Keep Docker build caching enabled. The image builds the client and server directly, skipping ZIP creation. Run the checks below before pushing. After deployment verify `/__healthcheck` and open two tabs to confirm the online count increases.
+
 ## Build and verification
 
 ```sh

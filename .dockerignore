@@ -1,0 +1,11 @@
+**
+!package.json
+!package-lock.json
+!index.html
+!tsconfig.json
+!scripts/standalone.mjs
+!scripts/server.mjs
+!server/**
+!src/**
+**/*.test.mjs
+**/README.md

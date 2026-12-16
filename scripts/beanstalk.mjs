@@ -1,18 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
-import { build } from 'esbuild'
 import { strToU8, zipSync } from 'fflate'
 
-const { outputFiles } = await build({
-  entryPoints: ['server/index.ts'],
-  bundle: true,
-  platform: 'node',
-  format: 'esm',
-  target: 'node24',
-  write: false,
-  banner: {
-    js: "import {createRequire as makeRequire} from 'node:module'; const require=makeRequire(import.meta.url);",
-  },
-})
 const start = 'node server/index.mjs'
 const manifest = {
   name: 'stick-mmo',
@@ -34,7 +22,7 @@ location ~ ^/[^/]+/[^/]+/?$ {
 }
 `
 const files = {
-  'server/index.mjs': outputFiles[0].contents,
+  'server/index.mjs': readFileSync('dist/server.mjs'),
   'dist/stick-mmo.html': readFileSync('dist/stick-mmo.html'),
   'licenses.txt': readFileSync('dist/licenses.txt'),
   '.platform/nginx/conf.d/elasticbeanstalk/01-game.conf': strToU8(nginx.trimStart()),
