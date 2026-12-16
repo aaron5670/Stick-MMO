@@ -8,6 +8,7 @@ import { startPedestrians } from '../features/pedestrians/index.ts'
 import { loadPistol, startPistol } from '../features/pistol/index.ts'
 import { startHealth } from '../features/player-health/index.ts'
 import { loadRiftOrb, startRiftOrb } from '../features/rift-orb/index.ts'
+import { loadRpg, startRpg } from '../features/rpg/index.ts'
 import { loadCity, startCity } from '../features/world-map/index.ts'
 import { recoverAudio } from './audio.ts'
 
@@ -21,6 +22,7 @@ export class GameScene extends Phaser.Scene {
     loadPistol(this)
     loadHearts(this)
     loadRiftOrb(this)
+    loadRpg(this)
     loadCity(this)
   }
 
@@ -60,6 +62,7 @@ export class GameScene extends Phaser.Scene {
       showCrown,
       showHearts: startHearts(this),
       showOrb: startRiftOrb(this),
+      showRpg: startRpg(this),
       showHealth: startHealth(lifetime.signal),
     })
   }

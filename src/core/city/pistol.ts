@@ -8,6 +8,8 @@ export interface Shot {
   hit?: number
   orb?: true
   remainingHp?: number
+  rpg?: true
+  splash?: Shot[]
   to: Point
   variant: number
 }
@@ -20,11 +22,18 @@ export interface Pose {
   kick?: number
   lift?: number
   orb?: true
+  rpg?: true
   stagger?: number
 }
 
 export const handHeight = 21
-export function shotIntervalMs(orbAt?: number) {
+const rocketInterval = 1200
+export const rocketFlight = 140
+export const blastLife = 1000
+export function shotIntervalMs(orbAt?: number, rpgAt?: number) {
+  if (rpgAt !== undefined) {
+    return rocketInterval
+  }
   return orbAt === undefined ? 800 : 400
 }
 const recovery = 100
@@ -32,13 +41,16 @@ export const reach = 24
 export const flight = 60
 export const smokeLife = 720
 export function shotLife(shot: Shot) {
+  if (shot.rpg) {
+    return rocketFlight + Math.max(blastLife, 1050)
+  }
   return shot.remainingHp === undefined ? smokeLife : flight + 1050
 }
 export const range = 180
 
-export function canFire(aim: Point, now: number, last = Number.NEGATIVE_INFINITY) {
+export function canFire(aim: Point, now: number, last = Number.NEGATIVE_INFINITY, rocket = false) {
   const length = Math.hypot(...aim)
-  return length >= 1 && length <= 1024 && now - last >= recovery
+  return length >= 1 && length <= 1024 && now - last >= (rocket ? rocketInterval : recovery)
 }
 
 // Sample the shared street mask at ground level,

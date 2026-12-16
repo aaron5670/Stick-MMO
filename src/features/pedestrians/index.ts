@@ -5,6 +5,7 @@ import { shotLife } from '../../core/city/pistol.ts'
 import { takeHit } from '../../core/city/player-health.ts'
 import { spawn } from '../../core/city/rift-city.ts'
 import { createRiftOrb } from '../../core/city/rift-orb.ts'
+import { contacts, createRpg } from '../../core/city/rpg.ts'
 import type { Solo, StreetFrame } from '../../core/protocol.ts'
 import { maxHp, tickMs } from '../../core/protocol.ts'
 
@@ -15,8 +16,15 @@ export function startPedestrians(
 ): Solo {
   let hearts = createHearts()
   let orb = createRiftOrb()
+  let rpg = createRpg()
   let crowd = encounters(createDirector?.())
-  let life: { hp: number; orbAt?: number; healing?: StreetFrame['healing']; respawnTick?: number } = {
+  let life: {
+    hp: number
+    rpgAt?: number
+    orbAt?: number
+    healing?: StreetFrame['healing']
+    respawnTick?: number
+  } = {
     hp: maxHp,
   }
   let points = 0
@@ -28,6 +36,7 @@ export function startPedestrians(
     reset() {
       hearts = createHearts()
       orb = createRiftOrb()
+      rpg = createRpg()
       crowd = encounters(createDirector?.())
       life = { hp: maxHp }
       shots = []
@@ -44,10 +53,12 @@ export function startPedestrians(
       }
     },
     hit(shot, travel) {
-      crowd.hit(shot, 0, travel.feet, travel.nav)
-      if (shot.remainingHp === 0) {
-        points += 1
-        score?.(points)
+      for (const contact of contacts(shot)) {
+        crowd.hit(contact, 0, travel.feet, travel.nav)
+        if (contact.remainingHp === 0) {
+          points += 1
+          score?.(points)
+        }
       }
     },
     advance(travel, dt, input) {
@@ -70,6 +81,7 @@ export function startPedestrians(
       hearts.advance(ms)
       hearts.collect(ms, life, locate())
       orb.collect(ms, life, locate())
+      rpg.collect(ms, life, locate())
       if (!life.hp) {
         if (points) {
           points = 0
@@ -84,6 +96,7 @@ export function startPedestrians(
         tick,
         ...life,
         hearts: hearts.visible(visible),
+        rpgPickup: visible(rpg.position) ? rpg.position : undefined,
         orbPickup: visible(orb.position) ? orb.position : undefined,
         down,
         shots,

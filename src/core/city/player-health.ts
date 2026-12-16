@@ -10,7 +10,8 @@ export function takeHit(player: Life, shot: Shot, tick: number) {
   if (!player.hp) {
     return
   }
-  player.hp = Math.max(0, player.hp - (shot.orb ? 20 : 10))
+  const damage = shot.orb ? 20 : 10
+  player.hp = Math.max(0, player.hp - (shot.rpg ? 40 : damage))
   if (!player.hp) {
     player.respawnTick = tick + respawnTicks
   }

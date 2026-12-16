@@ -71,6 +71,32 @@ function build(cwd) {
 async function route(page) {
   await page.locator('#game canvas').waitFor()
   await page.getByText('Offline', { exact: true }).waitFor()
+  if (process.env.REVIEW_RPG) {
+    // Seed 44 puts the RPG west of the station. Compare a pistol shot with the crossing blast.
+    const { width, height } = page.viewportSize()
+    const fire = (x, y) => (width < 500 ? page.touchscreen.tap(x, y) : page.mouse.click(x, y))
+    await page.waitForTimeout(600)
+    await fire(width * 0.82, height / 2 - 5)
+    await page.waitForTimeout(450)
+    await page.keyboard.down('a')
+    await page.waitForTimeout(540)
+    await page.keyboard.up('a')
+    await page.waitForTimeout(850)
+    await fire(width * 0.79, height / 2 + 180)
+    await page.waitForTimeout(1350)
+    await fire(width * 0.18, height / 2 - 5)
+    await page.waitForTimeout(1450)
+    await page.keyboard.down('d')
+    await fire(width * 0.8, height / 2 + 40)
+    await page.waitForTimeout(640)
+    await page.keyboard.up('d')
+    await page.waitForTimeout(820)
+    return
+  }
+  await cityRoute(page)
+}
+
+async function cityRoute(page) {
   if (process.env.REVIEW_CROWN) {
     await earnPoint(page)
     await page.waitForTimeout(1300)
