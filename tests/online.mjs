@@ -10,6 +10,7 @@ import { unzipSync } from 'fflate'
 import { chromium, webkit } from 'playwright'
 import { expectPistol } from './aim.mjs'
 import { checkCrowd, checkExchange, checkReplies, checkWalk, clearShots, monitorShots } from './audio.mjs'
+import { checkCrown, earnPoint, repeatPress } from './crown.mjs'
 import { desktopFire } from './desktop-fire.mjs'
 import { watchGreeting } from './greetings.mjs'
 import { emulateIOS } from './install.mjs'
@@ -341,7 +342,19 @@ async function rideAfterReconnect(page) {
 }
 
 async function recordWalk(a, b) {
-  if (process.env.REVIEW_SCORES) {
+  if (process.env.REVIEW_CROWN) {
+    await earnPoint(a)
+    if (label === 'after') {
+      await Promise.all([checkCrown(a, 640, 282), checkCrown(b, 103, 338)])
+    }
+    await wait(1200)
+    await repeatPress(b, 10, () => b.touchscreen.tap(103, 417))
+    await b.locator('.score-button').getByText('1', { exact: true }).waitFor()
+    if (label === 'after') {
+      await Promise.all([checkCrown(a, 740, 310), checkCrown(b, 195, 312)])
+    }
+    await wait(1800)
+  } else if (process.env.REVIEW_SCORES) {
     await wait(800)
     if (await a.locator('.score-button').count()) {
       await a.locator('.score-button').click()

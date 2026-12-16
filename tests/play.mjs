@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url'
 import { chromium, webkit } from 'playwright'
 import { expectPistol } from './aim.mjs'
 import { monitorShots } from './audio.mjs'
+import { checkCrown, earnPoint } from './crown.mjs'
 import { desktopFire } from './desktop-fire.mjs'
 import { watchGreeting } from './greetings.mjs'
 import { reachTerminal } from './keyboard.mjs'
@@ -258,6 +259,11 @@ async function verify(name, viewport, isMobile) {
     await page.keyboard.up('a')
   }
   await page.setViewportSize(viewport)
+  await page.reload()
+  await page.getByText('Offline', { exact: true }).waitFor()
+  await earnPoint(page)
+  await checkCrown(page, viewport.width / 2, viewport.height / 2 - 115)
+  await page.screenshot({ path: `${folder}/crown-${name}.png` })
   await pursuit(page, name, isMobile)
   if (!(isMobile && process.env.WEBKIT)) {
     await monitorShots(page)

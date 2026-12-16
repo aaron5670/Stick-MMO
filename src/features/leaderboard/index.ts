@@ -1,8 +1,11 @@
+import type Phaser from 'phaser'
 import type { Scores } from '../../core/protocol.ts'
+import { floatingCrown } from './crown.ts'
 import { standings } from './rank.ts'
 import './leaderboard.css'
 
-export function startLeaderboard(signal: AbortSignal) {
+export function startLeaderboard(scene: Phaser.Scene, signal: AbortSignal) {
+  let leader: number | undefined
   const button = document.createElement('button')
   button.className = 'score-button'
   button.type = 'button'
@@ -35,7 +38,9 @@ export function startLeaderboard(signal: AbortSignal) {
   )
 
   function update(self: number, scores: Scores) {
-    const rows = standings(scores).map(({ id, points, rank }) => {
+    const ranked = standings(scores)
+    leader = ranked[0]?.points ? ranked[0].id : undefined
+    const rows = ranked.map(({ id, points, rank }) => {
       const row = document.createElement('li')
       const place = document.createElement('b')
       const name = document.createElement('span')
@@ -57,5 +62,8 @@ export function startLeaderboard(signal: AbortSignal) {
     list.replaceChildren(...rows)
   }
   update(0, [[0, 0]])
-  return update
+  return {
+    showScores: update,
+    showCrown: floatingCrown(scene, () => leader),
+  }
 }

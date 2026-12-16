@@ -41,7 +41,7 @@ export class GameScene extends Phaser.Scene {
     if ('context' in this.sound) {
       recoverAudio(this.sound.context, lifetime.signal)
     }
-    const showScores = startLeaderboard(lifetime.signal)
+    const { showScores, showCrown } = startLeaderboard(this, lifetime.signal)
     const link = connect(
       lifetime.signal,
       (message) => {
@@ -57,6 +57,7 @@ export class GameScene extends Phaser.Scene {
       link,
       solo,
       footsteps: steps?.update,
+      showCrown,
       showHearts: startHearts(this),
       showOrb: startRiftOrb(this),
       showHealth: startHealth(lifetime.signal),

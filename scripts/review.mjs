@@ -13,6 +13,7 @@ import {
 } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { earnPoint } from '../tests/crown.mjs'
 import { desktopFire } from '../tests/desktop-fire.mjs'
 import { fleeSquare } from '../tests/pursuit.mjs'
 import { sticks } from '../tests/sticks.mjs'
@@ -70,6 +71,15 @@ function build(cwd) {
 async function route(page) {
   await page.locator('#game canvas').waitFor()
   await page.getByText('Offline', { exact: true }).waitFor()
+  if (process.env.REVIEW_CROWN) {
+    await earnPoint(page)
+    await page.waitForTimeout(1300)
+    await page.keyboard.down('s')
+    await page.waitForTimeout(650)
+    await page.keyboard.up('s')
+    await page.waitForTimeout(900)
+    return
+  }
   if (process.env.REVIEW_SCORES) {
     await page.waitForTimeout(800)
     const trophy = page.locator('.score-button')
