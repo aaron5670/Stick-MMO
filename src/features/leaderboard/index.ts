@@ -1,5 +1,6 @@
 import type Phaser from 'phaser'
 import type { Point } from '../../core/city/rift-city.ts'
+import { killLimit } from '../../core/city/round.ts'
 import type { Scores, StreetFrame } from '../../core/protocol.ts'
 import { floatingCrown } from './crown.ts'
 import { crownDirection } from './direction.ts'
@@ -38,7 +39,8 @@ export function startLeaderboard(scene: Phaser.Scene, signal: AbortSignal) {
   const list = document.createElement('ol')
   const hint = document.createElement('p')
   hint.textContent = 'NPC kills earn 1 point. Take a defeated player’s points. Lose yours on death.'
-  panel.append(list, hint)
+  const progress = document.createElement('p')
+  panel.append(list, progress, hint)
   document.body.append(button, panel, arrow)
   button.addEventListener('click', () => panel.showModal())
   panel.addEventListener('keydown', (event) => event.stopPropagation())
@@ -79,6 +81,12 @@ export function startLeaderboard(scene: Phaser.Scene, signal: AbortSignal) {
   update(0, [[0, 0]])
   return {
     showScores: update,
+    showKills(kills = 0) {
+      const text = `Round kills: ${kills}/${killLimit} • First to ${killLimit} wins`
+      if (progress.textContent !== text) {
+        progress.textContent = text
+      }
+    },
     showCrown(view: StreetFrame, feet: Point, riding: boolean) {
       crown(view, feet, riding)
       const direction = crownDirection(leader, view, scene.cameras.main.worldView)

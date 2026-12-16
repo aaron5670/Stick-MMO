@@ -340,7 +340,11 @@ export function paintCity(scene: Phaser.Scene, travel: Travel, pistol: PaintPist
     const { feet, stride, riding, path } = travel
     const passenger = players(view.nearby, idle, poses)
     const moving = distance(last, feet) > 0
-    const visible = !(riding || defeated(view.tick, view.respawnTick))
+    const visible = !(
+      riding ||
+      (view.finale && view.tick >= view.finale.impact) ||
+      defeated(view.tick, view.respawnTick)
+    )
     hero
       .setVisible(visible)
       .setPosition(...feet)

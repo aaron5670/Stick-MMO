@@ -33,6 +33,7 @@ For a new independent owner, list existing owners with `npm run context`, read `
 Read the [placement guide](src/features/README.md) and any affected feature README before writing.
 
 - [Install App](src/features/install/README.md) owns the mobile install button and instructions.
+- [Rounds](src/features/rounds/README.md) owns the kill limit, citywide finale and restart.
 - [Leaderboard](src/features/leaderboard/README.md) owns live rankings and the trophy button.
 - [Multiplayer](src/features/multiplayer/README.md) owns the browser connection and presence status.
 - [World map](src/features/world-map/README.md) owns Rift City, navigation, map controls and local animation.

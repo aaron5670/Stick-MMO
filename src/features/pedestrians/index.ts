@@ -5,6 +5,7 @@ import { shotLife } from '../../core/city/pistol.ts'
 import { takeHit } from '../../core/city/player-health.ts'
 import { spawn } from '../../core/city/rift-city.ts'
 import { createRiftOrb } from '../../core/city/rift-orb.ts'
+import { createRound, randomArrival } from '../../core/city/round.ts'
 import type { Solo, StreetFrame } from '../../core/protocol.ts'
 import { maxHp, tickMs } from '../../core/protocol.ts'
 
@@ -24,13 +25,31 @@ export function startPedestrians(
   let life: { hp: number; orbAt?: number; healing?: StreetFrame['healing']; respawnTick?: number } = {
     hp: maxHp,
   }
+  const round = createRound()
   let points = 0
   let ms = 0
   let shots: NonNullable<StreetFrame['shots']> = []
   const nearby: StreetFrame['nearby'] = new Map()
 
+  function respawn(travel: Parameters<Solo['advance']>[0], tick: number) {
+    const { finale } = round
+    if (finale && tick >= finale.restart) {
+      round.reset()
+      life = { hp: maxHp }
+      points = 0
+      score?.(0)
+      travel.sync(randomArrival(), ms / 1000, false, false, 0)
+    } else if (finale && tick >= finale.impact) {
+      life = { hp: 0, respawnTick: finale.restart }
+    } else if (life.respawnTick !== undefined && tick >= life.respawnTick) {
+      life = { hp: maxHp }
+      travel.sync(spawn, ms / 1000, false, false, 0)
+    }
+  }
+
   return {
     reset() {
+      round.reset()
       hearts = createHearts()
       orb = createRiftOrb()
       crowd = createCrowd()
@@ -51,6 +70,7 @@ export function startPedestrians(
     hit(shot, travel) {
       crowd.hit(shot, 0, travel.feet, travel.nav)
       if (shot.remainingHp === 0) {
+        round.kill(0, ms / tickMs)
         points += 1
         score?.(points)
       }
@@ -58,10 +78,7 @@ export function startPedestrians(
     advance(travel, dt, input) {
       ms += dt * 1000
       const tick = ms / tickMs
-      if (life.respawnTick !== undefined && tick >= life.respawnTick) {
-        life = { hp: maxHp }
-        travel.sync(spawn, ms / 1000, false, false, 0)
-      }
+      respawn(travel, tick)
       travel.advance(dt, life.hp ? input : [0, 0])
       const down = crowd.down(ms)
       const locate = () => (life.hp && !travel.riding ? travel.feet : undefined)
@@ -86,6 +103,8 @@ export function startPedestrians(
         Math.abs(x - travel.feet[0]) <= 320 && Math.abs(y - travel.feet[1]) <= 256
       return {
         id: 0,
+        finale: round.finale,
+        kills: round.count(0),
         tick,
         ...life,
         hearts: hearts.visible(visible),

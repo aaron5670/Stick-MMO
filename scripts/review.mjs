@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -61,6 +62,22 @@ function extractBase(hash, dir) {
   return base
 }
 
+// Seed the standalone recording only. The first real kill still triggers the full sequence.
+function roundFixture(dir) {
+  const root = `${dir}/round`
+  mkdirSync(root)
+  for (const name of ['src', 'server', 'index.html', 'scripts', 'package.json', 'tsconfig.json']) {
+    cpSync(name, `${root}/${name}`, { recursive: true })
+  }
+  symlinkSync(resolve('node_modules'), `${root}/node_modules`, 'junction')
+  const file = `${root}/src/features/pedestrians/index.ts`
+  const source = readFileSync(file, 'utf8')
+  const line = 'const round = createRound()'
+  assert.ok(source.includes(line))
+  writeFileSync(file, source.replace(line, `${line}\n  for(let i=0;i<19;i+=1)round.kill(0,0)`))
+  return root
+}
+
 function build(cwd) {
   const file = resolve(cwd, 'dist/stick-mmo.html')
   rmSync(file, { force: true })
@@ -70,6 +87,17 @@ function build(cwd) {
 }
 
 const reviewCrown = process.env.REVIEW_CROWN || process.env.REVIEW_ARROW
+
+async function reviewRound(page) {
+  await page.locator('#game canvas').waitFor()
+  await page.getByText('Offline', { exact: true }).waitFor()
+  await earnPoint(page)
+  if (page.url().includes('/round/dist/')) {
+    await page.locator('.blast').waitFor({ timeout: 18_000 })
+    await page.locator('.finale').waitFor({ state: 'detached', timeout: 18_000 })
+  }
+  await page.waitForTimeout(1400)
+}
 
 async function route(page) {
   await page.locator('#game canvas').waitFor()
@@ -319,6 +347,8 @@ async function record(browser, url, dir, viewport, isMobile) {
   await page.goto(url)
   if (process.env.REVIEW_UNLOCK) {
     await reviewUnlock(page)
+  } else if (process.env.REVIEW_ROUND) {
+    await reviewRound(page)
   } else {
     await route(page)
   }
@@ -339,7 +369,7 @@ const scratch = mkdtempSync('tmp/review-')
 try {
   console.log(commit ? `Before: ${commit} · After: working tree` : 'Initial working tree recording')
   const before = commit && build(extractBase(commit, scratch))
-  const after = build('.')
+  const after = build(process.env.REVIEW_ROUND ? roundFixture(scratch) : '.')
   const { chromium } = await import('playwright')
   const browser = await chromium.launch()
   async function pair(url, label) {

@@ -8,6 +8,7 @@ import { startPedestrians } from '../features/pedestrians/index.ts'
 import { loadPistol, startPistol } from '../features/pistol/index.ts'
 import { startHealth } from '../features/player-health/index.ts'
 import { loadRiftOrb, startRiftOrb } from '../features/rift-orb/index.ts'
+import { startRounds } from '../features/rounds/index.ts'
 import { loadCity, startCity } from '../features/world-map/index.ts'
 import { recoverAudio } from './audio.ts'
 
@@ -41,7 +42,7 @@ export class GameScene extends Phaser.Scene {
     if ('context' in this.sound) {
       recoverAudio(this.sound, lifetime.signal)
     }
-    const { showScores, showCrown } = startLeaderboard(this, lifetime.signal)
+    const { showScores, showCrown, showKills } = startLeaderboard(this, lifetime.signal)
     const link = connect(
       lifetime.signal,
       (message) => {
@@ -52,6 +53,8 @@ export class GameScene extends Phaser.Scene {
     const solo = startPedestrians(cityDirector, (points) => showScores(0, [[0, points]]))
     const steps = startFootsteps(this, lifetime.signal)
     const pistol = startPistol(this, lifetime.signal, solo, link, steps?.duck)
+    const showRound = startRounds(this, lifetime.signal)
+    const health = startHealth(lifetime.signal)
     startCity(this, lifetime.signal, {
       pistol,
       link,
@@ -60,7 +63,11 @@ export class GameScene extends Phaser.Scene {
       showCrown,
       showHearts: startHearts(this),
       showOrb: startRiftOrb(this),
-      showHealth: startHealth(lifetime.signal),
+      showHealth(view) {
+        health(view)
+        showKills(view.kills)
+        showRound(view)
+      },
     })
   }
 }

@@ -11,6 +11,7 @@ import { takeHit } from '../src/core/city/player-health.ts'
 import type { Point } from '../src/core/city/rift-city.ts'
 import { bounds, spawn } from '../src/core/city/rift-city.ts'
 import { createRiftOrb } from '../src/core/city/rift-orb.ts'
+import { createRound, randomArrival } from '../src/core/city/round.ts'
 import type { Travel } from '../src/core/city/travel.ts'
 import { createTravel } from '../src/core/city/travel.ts'
 import type { Command, Neighbour, Snapshot } from '../src/core/protocol.ts'
@@ -144,7 +145,7 @@ function* arrivals([cx, cy]: Point): Generator<Point> {
   }
 }
 
-export function createCity(seed?: number) {
+export function createCity(seed?: number, round = createRound()) {
   const players = new Map<string, Walker>()
   const byId = new Map<number, Walker>()
   const cells = Array.from({ length: columns * Math.ceil(bounds.height / cell) }, () => new Set<Walker>())
@@ -194,6 +195,19 @@ export function createCity(seed?: number) {
     witnesses = crowd.witnesses()
   }
 
+  function eliminate(player: Walker, restart: number) {
+    player.hp = 0
+    player.respawnTick = restart
+    player.travel.stop()
+    player.pending = undefined
+    player.axis = idle
+    player.aim = undefined
+    player.look = undefined
+    player.orbAt = undefined
+    player.healing = undefined
+    player.shot = undefined
+  }
+
   function join(session: string) {
     serial += 1
     const id = serial
@@ -214,6 +228,9 @@ export function createCity(seed?: number) {
       ack: 0,
       seen: new Map(),
     }
+    if (round.finale && tick >= round.finale.impact) {
+      eliminate(player, round.finale.restart)
+    }
     players.set(session, player)
     resizeCrowd()
     byId.set(id, player)
@@ -227,6 +244,7 @@ export function createCity(seed?: number) {
       cells[bucket(player.position)].delete(player)
       byId.delete(player.id)
       scores.leave(player.id)
+      round.leave(player.id)
       players.delete(session)
       resizeCrowd()
     }
@@ -286,7 +304,13 @@ export function createCity(seed?: number) {
       if (tick < player.respawnTick) {
         return
       }
-      travel.sync(vacant(spawn, player.id), elapsed, false, false, 0)
+      travel.sync(
+        vacant(round.finale?.restart === tick ? randomArrival() : spawn, player.id),
+        elapsed,
+        false,
+        false,
+        0
+      )
       player.hp = maxHp
       player.respawnTick = undefined
     }
@@ -312,6 +336,7 @@ export function createCity(seed?: number) {
       player.shot = shoot(tick * tickMs, player.position, aim, nav.open, targets(player), player.orbAt)
       crowd.hit(player.shot, player.id, player.position, nav)
       if (player.shot.remainingHp === 0) {
+        round.kill(player.id, tick)
         scores.npcKill(player.id)
       }
     }
@@ -325,6 +350,7 @@ export function createCity(seed?: number) {
     takeHit(player, shot, tick)
     if (!player.hp) {
       deaths.set(player.id, source)
+      round.kill(source, tick)
       player.travel.stop()
       player.axis = idle
       player.look = undefined
@@ -349,10 +375,29 @@ export function createCity(seed?: number) {
 
   function advance() {
     tick += 1
+    const { finale } = round
+    if (finale && tick === finale.impact) {
+      for (const player of players.values()) {
+        eliminate(player, finale.restart)
+      }
+    }
+    advanceStreet()
+  }
+
+  function advanceStreet() {
+    const { finale } = round
     down = crowd.down(tick * tickMs)
     positions = pedestrianPositions(tick * tickMs, reactions.concat(witnesses))
     for (const player of players.values()) {
       move(player)
+    }
+    if (finale && tick === finale.restart) {
+      round.reset()
+      for (const player of players.values()) {
+        scores.join(player.id)
+      }
+      responses = []
+      return
     }
     resolveHits()
     hearts.advance(tick * tickMs)
@@ -422,6 +467,10 @@ export function createCity(seed?: number) {
 
   // Include a margin around the largest camera. Send only entries, changes and
   // exits over the ordered socket, never the positions of distant players.
+  function afterImpact() {
+    return tick >= (round.finale?.impact ?? Number.POSITIVE_INFINITY)
+  }
+
   function snapshot(session: string): Snapshot | undefined {
     const viewer = players.get(session)
     if (!viewer) {
@@ -454,6 +503,7 @@ export function createCity(seed?: number) {
       } = other
       if (
         other === viewer ||
+        afterImpact() ||
         defeated(tick, other.respawnTick) ||
         Math.abs(px - cx) > 320 ||
         Math.abs(py - cy) > 256
@@ -476,6 +526,8 @@ export function createCity(seed?: number) {
     return {
       tick,
       id: viewer.id,
+      kills: round.count(viewer.id),
+      finale: round.finale,
       ...(changedScores ? { scores: rows } : {}),
       ...leaderDirection(viewer),
       ...healthSnapshot(viewer),

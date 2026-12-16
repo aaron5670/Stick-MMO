@@ -24,16 +24,24 @@ export type Neighbour = [id: number, x: number, y: number, riding: boolean, angl
 
 export type Scores = [id: number, points: number][]
 
+export interface Finale {
+  impact: number
+  restart: number
+  winner: number
+}
+
 export interface Snapshot {
   ack: number
   changed: Neighbour[]
   distantLeader?: readonly [id: number, direction: Bearing]
   down?: number[]
   feet: Point
+  finale?: Finale
   healing?: { at: number; amount: number }
   hearts?: Point[]
   hp?: number
   id: number
+  kills?: number
   orbAt?: number
   orbPickup?: Point
   reactions?: Reaction[]
@@ -60,6 +68,8 @@ export type StreetFrame = Pick<
   StreetView,
   | 'distantLeader'
   | 'down'
+  | 'finale'
+  | 'kills'
   | 'healing'
   | 'hearts'
   | 'hp'
