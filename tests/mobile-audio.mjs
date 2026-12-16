@@ -21,6 +21,15 @@ export async function checkMobileAudio(browser, origin) {
         window.audio = this
       }
 
+      get state() {
+        return window.stalled ? 'running' : super.state
+      }
+
+      suspend() {
+        window.stalled = false
+        return super.suspend()
+      }
+
       resume() {
         if (window.blocked && window.event?.type !== 'touchstart') {
           return Promise.reject(new Error('Touch required'))
@@ -58,6 +67,18 @@ export async function checkMobileAudio(browser, origin) {
       undefined,
       { timeout: 3000 }
     )
+    // Freeze the real render clock while WebKit still reports a running context.
+    await page.evaluate(async () => {
+      window.blocked = false
+      await window.audio.suspend()
+      window.frozenAt = window.audio.currentTime
+      window.stalled = true
+      window.dispatchEvent(new Event('pageshow'))
+    })
+    await page.waitForFunction(() => window.audio.currentTime > window.frozenAt, undefined, {
+      timeout: 2000,
+    })
+    console.log('Stalled iOS audio clock recovered')
     console.log('Touch-only recovery passed with simulated iOS audio session and real Web Audio')
   } finally {
     await page.close()

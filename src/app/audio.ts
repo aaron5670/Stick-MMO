@@ -20,15 +20,40 @@ export function recoverAudio(context: AudioContext, signal: AbortSignal) {
   if (!ios) {
     return
   }
+  let timer: number | undefined
+  function checkClock() {
+    window.clearTimeout(timer)
+    const start = context.currentTime
+    // WebKit can report "running" while the render clock is frozen (bug 263627).
+    timer = window.setTimeout(() => {
+      if (signal.aborted || document.hidden || context.state !== 'running' || context.currentTime !== start) {
+        return
+      }
+      context
+        .suspend()
+        .then(() => {
+          if (!(signal.aborted || document.hidden)) {
+            return context.resume()
+          }
+        })
+        .catch(() => undefined)
+    }, 300)
+  }
+
   function resume() {
     if (document.hidden || context.state === 'closed') {
       return
     }
     requestPlayback()
     // WebKit can also report "interrupted" after the app loses focus.
-    if (context.state !== 'running') {
+    if (context.state === 'running') {
+      checkClock()
+    } else {
       // A foreground event may lack user activation. Retry inside the next gesture.
-      context.resume().catch(() => undefined)
+      context
+        .resume()
+        .then(checkClock)
+        .catch(() => undefined)
     }
   }
 

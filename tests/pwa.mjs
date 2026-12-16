@@ -43,6 +43,18 @@ export async function checkInstall(browser, origin) {
   assert.deepEqual(install.installabilityErrors, [])
   await session.detach()
   await checkButton(page)
+  const versionResponse = await context.request.get(`${origin}/version`)
+  assert.equal(versionResponse.headers()['cache-control'], 'no-store')
+  const { version } = await versionResponse.json()
+  const selector = 'meta[name="game-version"]'
+  assert.equal(await page.locator(selector).getAttribute('content'), version)
+  // Simulate an older deployment retained for offline launch.
+  await page.evaluate(async (current) => {
+    const cache = await caches.open('stick-mmo-shell')
+    const response = await cache.match('/')
+    const html = (await response.text()).replace(current, 'old-release')
+    await cache.put('/', new Response(html, { headers: { 'Content-Type': 'text/html' } }))
+  }, version)
   await page.close()
   await context.addInitScript(() => {
     const media = window.matchMedia.bind(window)
@@ -57,7 +69,9 @@ export async function checkInstall(browser, origin) {
     await offline.locator('#game canvas').waitFor()
     assert(await offline.getByRole('button', { name: 'Install App' }).isHidden())
     await offline.screenshot({ path: 'tmp/screens/pwa-offline.png' })
+    assert.equal(await offline.locator(selector).getAttribute('content'), 'old-release')
     await context.setOffline(false)
+    await offline.locator(`${selector}[content="${version}"]`).waitFor({ state: 'attached' })
     await offline.getByText('2 online', { exact: true }).waitFor()
   } finally {
     await context.close()

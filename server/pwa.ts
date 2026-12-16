@@ -1,5 +1,9 @@
+import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { createEndpoint } from '@colyseus/core'
+
+// One process serves the whole game. A new deployment also resets its rooms.
+const version = randomUUID()
 
 // Add the install metadata only to the hosted copy. The file export has no external dependencies.
 const head = `<meta name="theme-color" content="#12151b">
@@ -9,9 +13,26 @@ const head = `<meta name="theme-color" content="#12151b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Stick MMO">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script>
+<meta name="game-version" content="${version}">
+<script type="module">
+const current = document.querySelector('meta[name="game-version"]').content
+async function checkVersion() {
+  if (document.hidden || !navigator.onLine) return
+  try {
+    const response = await fetch('/version', { cache: 'no-store' })
+    if (!response.ok || response.redirected) return
+    const { version } = await response.json()
+    if (typeof version === 'string' && version !== current) location.reload()
+  } catch {
+    // Keep the installed copy playable while offline or deploying.
+  }
+}
+window.addEventListener('online', checkVersion)
+window.addEventListener('pageshow', checkVersion)
+document.addEventListener('visibilitychange', checkVersion)
+setInterval(checkVersion, 60000)
 if (window.isSecureContext && 'serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js').catch(error => console.warn('Offline play unavailable', error))
+  navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(error => console.warn('Offline play unavailable', error))
 }
 </script>`
 
@@ -28,10 +49,13 @@ export function gameRoutes() {
     `${head}</head>`
   )
   return {
+    version: createEndpoint('/version', { method: 'GET' }, () =>
+      Promise.resolve(Response.json({ version }, { headers: { 'Cache-Control': 'no-store' } }))
+    ),
     home: createEndpoint('/', { method: 'GET' }, () =>
       Promise.resolve(
         new Response(game, {
-          headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' },
+          headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
         })
       )
     ),

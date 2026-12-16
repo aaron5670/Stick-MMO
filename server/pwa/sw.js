@@ -12,7 +12,7 @@ self.addEventListener('fetch', (event) => {
     return
   }
   // Prefer the current deployment. Keep the last working copy when offline.
-  const network = fetch(request)
+  const network = fetch(request, { cache: 'no-store' })
   event.waitUntil(
     network
       .then(async (response) => {
