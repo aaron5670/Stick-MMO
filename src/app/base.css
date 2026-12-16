@@ -1,10 +1,21 @@
 body {
+  /* Give the fixed HUD and Phaser parent the same containing block. */
+  position: fixed;
+  inset: 0;
+  min-height: var(--screen-long, 100dvh);
   margin: 0;
+  contain: layout;
   font:
     600 14px / 1.5 system-ui,
     sans-serif;
   color: #f5f6f7;
   background: #12151b;
+}
+
+@media (orientation: landscape) {
+  body {
+    min-height: var(--screen-short, 100dvh);
+  }
 }
 
 #game {
