@@ -20,7 +20,7 @@ Explore [Rift City in the world map guide](docs/world-map.md) and see the [game 
 
 ## Install on mobile
 
-Open the hosted game over HTTPS and let it load once online. On Android, open Chrome’s menu and choose **Add to Home screen** then **Install**. On iPhone or iPad, use Safari’s **Share** menu, select **Add to Home Screen**, enable **Open as Web App** when offered and tap **Add**.
+Open the hosted game over HTTPS and let it load once online. Tap **Install App** below the connection badge to start installation or see the steps for your phone. The button disappears in the installed app. On Android, open Chrome’s menu and choose **Add to Home screen** then **Install**. On iPhone or iPad, use Safari’s **Share** menu, select **Add to Home Screen**, enable **Open as Web App** when offered and tap **Add**.
 
 Launch from the new icon. The game requests fullscreen in either orientation. Some systems keep the status bar visible. Offline launches use the last cached city. Reconnecting joins a fresh multiplayer session. Installation applies to the production server, including local testing on localhost. The downloadable HTML still runs independently.
 

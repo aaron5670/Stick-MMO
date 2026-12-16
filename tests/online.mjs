@@ -11,6 +11,7 @@ import { chromium, webkit } from 'playwright'
 import { expectPistol } from './aim.mjs'
 import { checkExchange, checkReplies, clearShots, monitorShots } from './audio.mjs'
 import { watchGreeting } from './greetings.mjs'
+import { emulateIOS } from './install.mjs'
 import { reachTerminal } from './keyboard.mjs'
 import { fleeSquare } from './pursuit.mjs'
 import { watchRivals } from './rivals.mjs'
@@ -91,6 +92,9 @@ async function visit(browser, phone = false) {
   })
   if (!recording) {
     await monitorShots(page)
+  }
+  if (recording && phone && process.env.REVIEW_INSTALL) {
+    await emulateIOS(page)
   }
   await page.goto(origin)
 
@@ -302,14 +306,25 @@ async function rideAfterReconnect(page) {
 }
 
 async function recordWalk(a, b) {
-  // Both cameras see the same disturbance and recovery.
-  await wait(900)
-  await a.mouse.click(545, 360)
-  await wait(5400)
-  await fleeSquare(a)
-  // Keep the second camera in the square for the departure and the
-  // non-escalating meeting on the south crossing.
-  await wait(35_000)
+  if (process.env.REVIEW_INSTALL) {
+    await wait(800)
+    const install = b.getByRole('button', { name: 'Install App' })
+    if (await install.isVisible()) {
+      await install.tap()
+    }
+    await wait(1600)
+    await b.keyboard.press('Escape')
+    await wait(600)
+  } else {
+    // Both cameras see the same disturbance and recovery.
+    await wait(900)
+    await a.mouse.click(545, 360)
+    await wait(5400)
+    await fleeSquare(a)
+    // Keep the second camera in the square for the departure and the
+    // non-escalating meeting on the south crossing.
+    await wait(35_000)
+  }
   await Promise.all([a.close(), b.close()])
   await a.video().saveAs(join(recording, `online-desktop-${label}.webm`))
   await b.video().saveAs(join(recording, `online-mobile-${label}.webm`))
@@ -321,6 +336,7 @@ try {
   await ready()
   const a = await visit(instance)
   await online(a, 1)
+  assert(await a.getByRole('button', { name: 'Install App' }).isHidden())
   if (!recording) {
     await a.keyboard.press('Shift')
     await watchGreeting(a)

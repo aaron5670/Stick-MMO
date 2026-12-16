@@ -1,0 +1,107 @@
+.install-app,
+.install-guide button {
+  min-height: 44px;
+  padding: 0 11px;
+  font:
+    850 14px / 1 system-ui,
+    sans-serif;
+  color: #06121e;
+  touch-action: manipulation;
+  cursor: pointer;
+  background: linear-gradient(#7ff6ff, #20d5ef);
+  border: 2px solid #07121e;
+  border-radius: 9px;
+  box-shadow:
+    inset 0 2px #d5ffff,
+    inset 0 -3px #009cb8,
+    0 3px 4px #07121e55;
+}
+.install-app:not([hidden]) {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: -2px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.install-guide button {
+  width: 100%;
+}
+.install-app:active,
+.install-guide button:active {
+  transform: translateY(2px);
+}
+.install-app svg,
+.install-guide svg {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.install-guide {
+  box-sizing: border-box;
+  width: min(350px, 92vw);
+  max-height: calc(
+    100dvh -
+    24px -
+    env(safe-area-inset-top) -
+    env(safe-area-inset-bottom)
+  );
+  padding: 20px;
+  font-size: 15px;
+  color: #eef7ff;
+  background: #101c28;
+  border: 3px solid #06121e;
+  border-radius: 18px;
+  box-shadow:
+    inset 0 0 0 2px #19cfe8,
+    0 8px 26px #03091199;
+}
+.install-guide::backdrop {
+  background: #06121ebd;
+}
+.install-guide header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.install-guide img {
+  border-radius: 12px;
+}
+.install-guide h2 {
+  margin: 0;
+  font-size: 21px;
+  letter-spacing: -0.6px;
+}
+.install-guide ol {
+  padding-left: 22px;
+}
+.install-guide li {
+  padding-left: 4px;
+  margin-block: 10px;
+}
+.install-guide b,
+.install-guide svg {
+  color: #59edff;
+}
+@media (max-height: 400px) {
+  .install-guide {
+    width: min(490px, 92vw);
+    padding: 14px 18px;
+    font-size: 14px;
+  }
+  .install-guide img {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+  }
+  .install-guide li {
+    margin-block: 6px;
+  }
+}

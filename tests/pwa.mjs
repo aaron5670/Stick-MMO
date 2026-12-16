@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { checkButton } from './install.mjs'
 
 export async function checkInstall(browser, origin) {
   const context = await browser.newContext({
@@ -41,7 +42,12 @@ export async function checkInstall(browser, origin) {
   const install = await session.send('Page.getInstallabilityErrors')
   assert.deepEqual(install.installabilityErrors, [])
   await session.detach()
+  await checkButton(page)
   await page.close()
+  await context.addInitScript(() => {
+    const media = window.matchMedia.bind(window)
+    window.matchMedia = (query) => media(query.includes('display-mode: fullscreen') ? 'all' : query)
+  })
   await context.setOffline(true)
   try {
     const offline = await context.newPage()
@@ -49,6 +55,7 @@ export async function checkInstall(browser, origin) {
     assert(response.fromServiceWorker())
     await offline.getByText('Offline', { exact: true }).waitFor()
     await offline.locator('#game canvas').waitFor()
+    assert(await offline.getByRole('button', { name: 'Install App' }).isHidden())
     await offline.screenshot({ path: 'tmp/screens/pwa-offline.png' })
     await context.setOffline(false)
     await offline.getByText('2 online', { exact: true }).waitFor()
