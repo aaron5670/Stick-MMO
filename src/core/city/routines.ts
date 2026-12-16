@@ -1,3 +1,4 @@
+import { crewWalk } from './crew-walks.ts'
 import type { Routine } from './destinations.ts'
 import { routines } from './destinations.ts'
 import { gangOf } from './gangs.ts'
@@ -65,8 +66,14 @@ const routes = people.map((trip, i) => {
   const lengths = trip.slice(1).map((p, j) => distance(trip[j], p))
   const length = lengths.reduce((sum, n) => sum + n, 0)
   const origin = trip.at(-1) ?? trip[0]
+  // Finish the first shuffle before meeting the rest of the crew.
+  const handoff = plan ? plan.depart + 6 * plan.interval : 0
+  const walk = plan && gangOf(id) ? crewWalk(id, handoff, destination(plan, id, 6)) : undefined
   return (ms: number, stops?: Map<number, Stop>) => {
     if (plan && ms >= plan.depart) {
+      if (walk && ms >= handoff) {
+        return walk(ms, stops)
+      }
       return outing(plan, id, origin, ms, stops)
     }
     let along = (ms / 1000) * speed

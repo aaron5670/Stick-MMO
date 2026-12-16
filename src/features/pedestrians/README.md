@@ -49,9 +49,17 @@ The [roster](../../core/city/gangs.ts) groups stable route IDs. The Crosswalk Cr
 
 Each confirmed player hit, including a final hit, alerts available members of the same gang within 96 world pixels of the struck walker's feet. Check proximity at the time of the hit. Helpers cannot relay the alert, switch between players or extend an existing timer. Each helper checks range and sight to the attacker independently. Replies start 250 ms apart in roster order. A confirmed hit costs 10 HP.
 
+## Neighbourhood walks
+
+After six visits, [crew walks](../../core/city/crew-walks.ts) take over from the first shuffle. Watch the Station Square partners head west at 35 seconds and meet near Market Row around 62 seconds. The industrial pair heads towards the scrapyard at 45 seconds. The two out-of-town walkers cross Red Bridge on foot to return home. Later a Foundry visitor walks out via Swing Bridge and back via Red Bridge.
+
+[Territories](../../core/city/territories.ts) uses the roster name and route IDs. Tune home centres, familiarity radius, tension, quiet time, walking duration and visit frequency there. The approach brings members to a common clock. Group size comes from how many routes share a hangout window. Give friends different feet and vary their spacing. Keep each ten-second leg clear and below 500 pixels. End approach, local and optional away routes at the same anchor. Local circuits can run backwards. The away trip replaces every Nth circuit for designated visitors. Test the handoff and all legs with [territory tests](territories.test.mjs).
+
+Room time determines the walk and overlapping stops. The existing greeting, interruption, pursuit, return and respawn rules operate on that same sample. No additional room messages or per-tick route planning are needed. If adding activities, use the existing stops and exclude active or defeated walkers.
+
 ## Rival patrols
 
-Two more members approach the south crossing from opposite directions. A Crosswalk visitor patrols near the Foundry. The [rivalry scan](../../core/city/rivalries.ts) checks available crew members every 200 ms. Two walkers from different crews can pair within 88 world pixels on a clear street. Each participant can start at most one duel every ten seconds. The simulation keeps only a per-member cooldown after the exchange ends.
+Two more members approach the south crossing from opposite directions. A Crosswalk visitor patrols near the Foundry. The [rivalry scan](../../core/city/rivalries.ts) checks available crew members every 200 ms. Two walkers from different crews can pair within 88 world pixels on a clear street. Both walkers show the existing alert. Some pass without engaging after 1.35 seconds. Familiarity at the midpoint raises tension gradually near home. Each meeting quiets the participants and the surrounding 132 pixels for 10 to 24 seconds. These limits apply only to rival meetings. Player hits still take priority.
 
 Rivals keep their four-second response window, staggered by 250 ms. They target only each other. Each hit takes 27 walker HP and uses the existing defeat and return cycle. A duel ends early on lost sight, separation or defeat. NPC hits cannot summon reinforcements. A player hit takes priority and cancels both sides of any duel involving the victim or a responding helper.
 

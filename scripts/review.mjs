@@ -80,9 +80,26 @@ async function route(page) {
   await page.waitForTimeout(5400)
   await page.reload()
   await page.getByText('Offline', { exact: true }).waitFor()
-  // Watch the station trio, then follow the clear strip south of the fountain
-  // to Market Row in a fresh city for the shoppers' first meeting.
-  await page.waitForTimeout(19_000)
+  // Watch the first encounter and the partners leaving for Market Row.
+  await page.waitForTimeout(42_000)
+  await page.keyboard.down('s')
+  // Use the asphalt beside the crossing to time the turn even on slow frames.
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('#game canvas')
+    const { width, height } = canvas
+    const scale = Math.max(width / 512, height / 366)
+    const [r, g, b] = canvas
+      .getContext('2d')
+      .getImageData(width / 2 + 40 * scale, height / 2 - 5 * scale, 1, 1).data
+    return r === 69 && g === 65 && b === 74
+  })
+  await page.keyboard.up('s')
+  await page.keyboard.down('d')
+  await page.locator('.location span').filter({ hasText: 'The Foundry' }).waitFor({ timeout: 20_000 })
+  await page.waitForTimeout(2620)
+  await page.keyboard.up('d')
+  // The visiting crew member passes between the two industrial hangouts.
+  await page.waitForTimeout(26_000)
   await page.reload()
   await page.getByText('Offline', { exact: true }).waitFor()
   await page.waitForTimeout(550)
