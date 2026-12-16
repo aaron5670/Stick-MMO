@@ -4,6 +4,7 @@ import type { Point } from '../../core/city/rift-city.ts'
 import { closestPlace, createTravel } from '../../core/city/travel.ts'
 import type { CityLink, Pistol, Solo, StreetFrame } from '../../core/protocol.ts'
 import { tickMs } from '../../core/protocol.ts'
+import type { Cue } from './animation/acting.ts'
 import alertSheet from './art/alert.png?inline'
 import { scenery } from './art/scenery.ts'
 import { paintCity } from './illustration.ts'
@@ -58,6 +59,7 @@ function keyboard(signal: AbortSignal, cancel: () => void) {
 }
 
 interface CityFeatures {
+  cues?: ReadonlyMap<number, Cue>
   link?: CityLink
   pistol: Pistol
   showHealth: (view: StreetFrame) => void
@@ -67,7 +69,7 @@ interface CityFeatures {
 export function startCity(
   scene: Phaser.Scene,
   signal: AbortSignal,
-  { pistol, link, solo, showHealth }: CityFeatures
+  { pistol, link, solo, showHealth, cues }: CityFeatures
 ) {
   const render = scenery(scene, signal)
   const travel = createTravel()
@@ -145,7 +147,7 @@ export function startCity(
     showHealth(view)
     const focus = travel.riding ? travel.cabin : travel.feet
     follow(focus)
-    paint(dt, render(focus), view)
+    paint(dt, render(focus), view, cues)
     let { name } = closestPlace(travel.feet)
     if (travel.riding) {
       name = 'Cable Car'

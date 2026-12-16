@@ -33,8 +33,10 @@ function stripes(g: Ink) {
   g.lineStyle(1.65, gold).lineBetween(-3, -3.3, -1.3, -7.5).lineBetween(0.3, -3.3, 2, -7.5)
 }
 
-function bandana(g: Ink) {
-  g.fillStyle(outline).fillTriangle(-6, -6, -14, -8, -8, -3).fillTriangle(-6, -6, -11, 1, -6, -2)
+function bandana(g: Ink, flutter = 0) {
+  g.fillStyle(outline)
+    .fillTriangle(-6, -6, -14, -8 + flutter * 2, -8, -3)
+    .fillTriangle(-6, -6, -11, 1, -6, -2)
   g.fillRoundedRect(-8, -9, 16, 8, 3)
   g.fillStyle(fabric).fillRoundedRect(-6.5, -8, 13, 5.5, 2)
   stripes(g)
@@ -62,9 +64,9 @@ function hat(g: Ink, folded: boolean, mark?: 'slashes' | 'diamond') {
   }
 }
 
-function scarf(g: Ink) {
-  g.fillStyle(outline).fillTriangle(-3, 6, -12, 8, -6, 11)
-  g.fillStyle(0xff_62_46).fillTriangle(-3, 7, -10, 8, -6, 10)
+function scarf(g: Ink, flutter = 0) {
+  g.fillStyle(outline).fillTriangle(-3, 6, -12, 8 + flutter * 2, -6, 11)
+  g.fillStyle(0xff_62_46).fillTriangle(-3, 7, -10, 8 + flutter * 1.6, -6, 10)
   g.fillRoundedRect(-6, 5, 12, 4, 2)
   g.lineStyle(1.2, outline).strokeRoundedRect(-6, 5, 12, 4, 2)
 }
@@ -178,5 +180,27 @@ export function speech(g: Ink, turn: number, reply: boolean, wear: (ink: Ink) =>
       g.fillStyle(0x19_46_68).fillCircle(i * 5.8, 0.5 - lift * 2.7, 1.9)
     }
   }
+  g.restore()
+}
+
+// Hats turn with the head. Hang the strap and knot from the shoulder,
+// rotating around their attachment instead of the centre of the face.
+export function dress(
+  g: Ink,
+  look: ReturnType<typeof outfit>,
+  lean: number,
+  y: number,
+  tilt: number,
+  flutter: number
+) {
+  g.save().translateCanvas(lean, y)
+  if (look.wear === bag || look.wear === scarf) {
+    g.translateCanvas(-lean * 0.32, 6)
+      .rotateCanvas(lean * 0.046 + flutter * 0.09)
+      .translateCanvas(0, -6)
+  } else {
+    g.rotateCanvas((tilt * Math.PI) / 180)
+  }
+  look.wear(g, flutter)
   g.restore()
 }

@@ -75,9 +75,16 @@ async function route(page) {
   await page.waitForTimeout(1150)
   const { width, height } = page.viewportSize()
   const aim = (x, y) => (width < 500 ? page.touchscreen.tap(x, y) : page.mouse.click(x, y))
-  // Provoke the Crosswalk Crew and lead them around obstacles.
   const zoom = Math.max(width / 512, height / 366)
   const point = (x, y) => aim(Math.round(width / 2 + x * zoom), Math.round(height / 2 + y * zoom))
+  // Catch the mint visitor on the opening walk. Hold through recoil,
+  // the sprint, the bent recovery pose and the return to the route.
+  await point(33, -60)
+  await page.waitForTimeout(4300)
+  await page.reload()
+  await page.getByText('Offline', { exact: true }).waitFor()
+  await page.waitForTimeout(1150)
+  // Provoke the Crosswalk Crew and lead them around obstacles.
   await point(54, -24)
   await fleeSquare(page)
   await aim(Math.round(width * 0.84), height / 2 - 5)
