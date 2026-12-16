@@ -31,6 +31,17 @@ function aimArms(g: Ink, pose: Pose, lean: number, y: number, ink: number) {
     .lineTo(x, wrist)
     .strokePath()
   g.save().translateCanvas(x, wrist).rotateCanvas(tilt)
+  if (pose.orb) {
+    // The two arcs cradle a floating core that contracts on release.
+    g.translateCanvas(6, 0).scaleCanvas(1 - kick * 0.25, 1 - kick * 0.25)
+    disc(g, 0, 0, 5.5, 0x6b_2c_c0)
+    g.fillStyle(0xc6_84_ff).fillCircle(-0.5, -0.5, 3.8)
+    g.fillStyle(0xff_ff_ff).fillCircle(-1, -1, 2)
+    g.rotateCanvas(-0.55).lineStyle(2.4, charcoal).strokeEllipse(0, 0, 17, 5)
+    g.lineStyle(1.2, 0xec_c8_ff).strokeEllipse(0, 0, 17, 5)
+    g.restore()
+    return
+  }
   g.fillStyle(charcoal)
     .fillRect(-2, -3, 12, 5)
     .fillRect(-2, 1, 4, 5)

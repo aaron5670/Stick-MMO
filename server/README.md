@@ -12,6 +12,8 @@ The optional `look` field on a movement message accepts integer degrees from −
 
 The first street snapshot includes `shots` even when empty so clients know the room accepts `pistol` messages. Each message carries a finite aim offset. The room accepts one press every two ticks (100 ms), resolves a single shot after movement on the next tick and sends that event once to the shooter and nearby players. Clients retain the short visual tails. The client cannot specify an origin, target ID or timestamp. Riding cancels playback. After resolving all releases for the tick, the room applies 10 HP per hit on a player, including defender replies. Simultaneous hits can defeat both players. Each session receives only its own HP and, while defeated, its respawn tick.
 
+Each room places one [Rift Orb](../src/features/rift-orb/README.md) and moves it immediately on collection. The room alone determines equipment and tags releases on the existing firing channel. Apply pickups after damage so a defeated player loses the orb and cannot claim another until respawn.
+
 At zero HP the room cancels travel and ignores input. Defeated players stop blocking movement and taking hits immediately. Their figures disappear after the final stagger. Three seconds later the room selects vacant pavement at Station Square and restores 100 HP in the same session.
 
 The room samples [shared pedestrian routines](../src/core/city/routines.ts) on the same tick as players. A late joiner derives the current visits from that tick. Ship client and server together when changing destinations or timing. Only the room applies online NPC damage. Confirmed hits carry remaining HP. While defeated walkers are hidden, snapshots include their negative IDs in `down` so new arrivals see the same crowd.

@@ -9,6 +9,7 @@ import { canFire, shoot } from '../src/core/city/pistol.ts'
 import { takeHits } from '../src/core/city/player-health.ts'
 import type { Point } from '../src/core/city/rift-city.ts'
 import { bounds, spawn } from '../src/core/city/rift-city.ts'
+import { createRiftOrb } from '../src/core/city/rift-orb.ts'
 import type { Travel } from '../src/core/city/travel.ts'
 import { createTravel } from '../src/core/city/travel.ts'
 import type { Command, Neighbour, Snapshot } from '../src/core/protocol.ts'
@@ -33,12 +34,31 @@ interface Walker {
   id: number
   lastSnapshot?: number
   look?: number
+  orbAt?: number
   pending?: Command
   position: Point
   respawnTick?: number
   seen: Map<number, Neighbour>
   shot?: Shot
   travel: Travel
+}
+
+function neighbour({ id, position: [x, y], travel, look, orbAt }: Walker, prev?: Neighbour): Neighbour {
+  const equipped = orbAt !== undefined
+  if (
+    prev &&
+    prev[1] === x &&
+    prev[2] === y &&
+    prev[3] === travel.riding &&
+    (prev[4] ?? undefined) === look &&
+    !!prev[5] === equipped
+  ) {
+    return prev
+  }
+  if (equipped) {
+    return [id, x, y, travel.riding, look ?? null, true]
+  }
+  return look === undefined ? [id, x, y, travel.riding] : [id, x, y, travel.riding, look]
 }
 
 function healthSnapshot({ hp, respawnTick }: Walker) {
@@ -125,6 +145,7 @@ export function createCity(seed?: number) {
   const byId = new Map<number, Walker>()
   const cells = Array.from({ length: columns * Math.ceil(bounds.height / cell) }, () => new Set<Walker>())
   const hearts = createHearts()
+  const orb = createRiftOrb()
   const crowd = encounters(cityDirector({ seed }))
   let witnesses: ReturnType<typeof crowd.witnesses> = []
   let reactions: Reaction[] = []
@@ -279,7 +300,7 @@ export function createCity(seed?: number) {
       if (!aim || player.travel.riding) {
         continue
       }
-      player.shot = shoot(tick * tickMs, player.position, aim, nav.open, targets(player))
+      player.shot = shoot(tick * tickMs, player.position, aim, nav.open, targets(player), player.orbAt)
       const { hit } = player.shot
       if (hit !== undefined && hit > 0) {
         countHit(hit)
@@ -320,7 +341,9 @@ export function createCity(seed?: number) {
     resolveHits()
     hearts.advance(tick * tickMs)
     for (const player of players.values()) {
-      hearts.collect(tick * tickMs, player, locate(player.id))
+      const feet = locate(player.id)
+      hearts.collect(tick * tickMs, player, feet)
+      orb.collect(tick * tickMs, player, feet)
     }
     // Visibility follows the new position after this tick’s pursuit step.
     reactions = crowd.street(tick * tickMs, nav, (p) =>
@@ -362,6 +385,7 @@ export function createCity(seed?: number) {
     const observers = witnesses.filter(nearbyReaction)
     return {
       hearts: hearts.visible(visible),
+      ...(visible(orb.position) ? { orbPickup: orb.position } : {}),
       ...(observers.length ? { witnesses: observers } : {}),
       ...(local.length ? { reactions: local } : {}),
       ...(hidden.length ? { down: hidden } : {}),
@@ -410,20 +434,9 @@ export function createCity(seed?: number) {
       }
       collect(other)
       const prev = seen.get(id)
-      if (
-        prev &&
-        prev[1] === px &&
-        prev[2] === py &&
-        prev[3] === other.travel.riding &&
-        prev[4] === other.look
-      ) {
-        current.set(id, prev)
-      } else {
-        const entry: Neighbour = [id, px, py, other.travel.riding]
-        if (other.look !== undefined) {
-          entry.push(other.look)
-        }
-        current.set(id, entry)
+      const entry = neighbour(other, prev)
+      current.set(id, entry)
+      if (entry !== prev) {
         changed.push(entry)
       }
     }
@@ -433,6 +446,7 @@ export function createCity(seed?: number) {
       tick,
       id: viewer.id,
       ...healthSnapshot(viewer),
+      ...(viewer.orbAt === undefined ? {} : { orbAt: viewer.orbAt }),
       ...(viewer.healing ? { healing: viewer.healing } : {}),
       ...localCrowd(viewer.position, fresh, shots),
       ...(initial || shots.length ? { shots } : {}),

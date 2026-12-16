@@ -19,7 +19,7 @@ export function defeated(tick: number, respawnTick?: number) {
 }
 type Movement = { axis: Point } | { path: Point[]; ride: boolean }
 export type Command = Movement & { seq: number }
-export type Neighbour = [id: number, x: number, y: number, riding: boolean, angle?: number]
+export type Neighbour = [id: number, x: number, y: number, riding: boolean, angle?: number | null, orb?: true]
 
 export interface Snapshot {
   ack: number
@@ -30,6 +30,8 @@ export interface Snapshot {
   hearts?: Point[]
   hp?: number
   id: number
+  orbAt?: number
+  orbPickup?: Point
   reactions?: Reaction[]
   remaining: number
   removed: number[]
@@ -57,6 +59,8 @@ export type StreetFrame = Pick<
   | 'hp'
   | 'id'
   | 'nearby'
+  | 'orbAt'
+  | 'orbPickup'
   | 'witnesses'
   | 'reactions'
   | 'respawnTick'

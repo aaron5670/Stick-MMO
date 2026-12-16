@@ -7,6 +7,7 @@ export function pistolAudio(scene: Phaser.Scene, signal: AbortSignal, onShot?: (
     return
   }
   const buffer = clip
+  const pulse: AudioBuffer | undefined = scene.cache.audio.get('rift-pulse')
   const { context, destination } = scene.sound
   const limiter = context.createDynamicsCompressor()
   limiter.threshold.value = -5
@@ -34,15 +35,15 @@ export function pistolAudio(scene: Phaser.Scene, signal: AbortSignal, onShot?: (
 
   const local = shotMix(0, 0)
   let take = 0
-  function play({ gain, cutoff, echo, pan }: NonNullable<typeof local>) {
+  function play({ gain, cutoff, echo, pan }: NonNullable<typeof local>, orb?: true) {
     onShot?.()
     const start = context.currentTime
     const rate = 0.985 + Math.random() * 0.03
-    const offset = take * 0.8
+    const offset = orb ? 0 : take * 0.8
     take = (take + 1 + Math.floor(Math.random() * 5)) % 6
     function layer(at: number, duration: number, volume: number, balance: number) {
       const source = context.createBufferSource()
-      source.buffer = buffer
+      source.buffer = orb && pulse ? pulse : buffer
       source.playbackRate.value = rate
       const filter = context.createBiquadFilter()
       filter.frequency.value = Math.min(cutoff, context.sampleRate / 2)
@@ -69,14 +70,14 @@ export function pistolAudio(scene: Phaser.Scene, signal: AbortSignal, onShot?: (
   }
 
   return {
-    local() {
+    local(orb?: true) {
       if (local && !document.hidden && (context.state === 'running' || !active.size)) {
-        play(local)
+        play(local, orb)
       }
     },
-    street: streetShots((mix) => {
+    street: streetShots((mix, orb) => {
       if (context.state === 'running' && !document.hidden && active.size < 32) {
-        play(mix)
+        play(mix, orb)
       }
     }),
   }

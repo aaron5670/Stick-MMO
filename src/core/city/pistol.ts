@@ -6,6 +6,7 @@ export interface Shot {
   contact: boolean
   from: Point
   hit?: number
+  orb?: true
   remainingHp?: number
   to: Point
   variant: number
@@ -18,11 +19,14 @@ export interface Pose {
   hidden?: boolean
   kick?: number
   lift?: number
+  orb?: true
   stagger?: number
 }
 
 export const handHeight = 21
-export const shotIntervalMs = 800
+export function shotIntervalMs(orbAt?: number) {
+  return orbAt === undefined ? 800 : 400
+}
 const recovery = 100
 export const reach = 24
 export const flight = 60
@@ -44,7 +48,8 @@ export function shoot(
   origin: Point,
   aim: Point,
   open: (p: Point) => boolean,
-  actors: Iterable<[number, Point]>
+  actors: Iterable<[number, Point]>,
+  orbAt?: number
 ): Shot {
   const length = Math.hypot(...aim)
   const dx = aim[0] / length
@@ -73,6 +78,7 @@ export function shoot(
   }
   return {
     at,
+    ...(orbAt === undefined ? {} : { orb: true as const }),
     angle: Math.atan2(dy, dx),
     from: point(Math.min(end, reach)),
     to: point(end),

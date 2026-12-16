@@ -4,14 +4,18 @@ import { walkers } from '../../core/city/pedestrians.ts'
 import { shotLife } from '../../core/city/pistol.ts'
 import { takeHits } from '../../core/city/player-health.ts'
 import { spawn } from '../../core/city/rift-city.ts'
+import { createRiftOrb } from '../../core/city/rift-orb.ts'
 import type { Solo, StreetFrame } from '../../core/protocol.ts'
 import { maxHp, tickMs } from '../../core/protocol.ts'
 
 // Only advance this simulation when there is no room snapshot.
 export function startPedestrians(createDirector?: () => Parameters<typeof encounters>[0]): Solo {
   let hearts = createHearts()
+  let orb = createRiftOrb()
   let crowd = encounters(createDirector?.())
-  let life: { hp: number; healing?: StreetFrame['healing']; respawnTick?: number } = { hp: maxHp }
+  let life: { hp: number; orbAt?: number; healing?: StreetFrame['healing']; respawnTick?: number } = {
+    hp: maxHp,
+  }
   let ms = 0
   let shots: NonNullable<StreetFrame['shots']> = []
   const nearby: StreetFrame['nearby'] = new Map()
@@ -19,6 +23,7 @@ export function startPedestrians(createDirector?: () => Parameters<typeof encoun
   return {
     reset() {
       hearts = createHearts()
+      orb = createRiftOrb()
       crowd = encounters(createDirector?.())
       life = { hp: maxHp }
       shots = []
@@ -51,16 +56,18 @@ export function startPedestrians(createDirector?: () => Parameters<typeof encoun
       takeHits(life, replies.filter(([, shot]) => shot.hit === 0).length, tick)
       hearts.advance(ms)
       hearts.collect(ms, life, locate())
+      orb.collect(ms, life, locate())
       if (!life.hp) {
         travel.stop()
       }
+      const visible = ([x, y]: typeof travel.feet) =>
+        Math.abs(x - travel.feet[0]) <= 320 && Math.abs(y - travel.feet[1]) <= 256
       return {
         id: 0,
         tick,
         ...life,
-        hearts: hearts.visible(
-          ([x, y]) => Math.abs(x - travel.feet[0]) <= 320 && Math.abs(y - travel.feet[1]) <= 256
-        ),
+        hearts: hearts.visible(visible),
+        orbPickup: visible(orb.position) ? orb.position : undefined,
         down,
         shots,
         witnesses: crowd.witnesses(),

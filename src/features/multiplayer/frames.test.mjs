@@ -142,3 +142,15 @@ test('Witness feet interpolate, emotions change on tick and a fresh stream forge
   fresh.push({ ...base, tick: 1 })
   assert.equal(fresh.sample(100).witnesses, undefined)
 })
+
+test('Moving neighbours keep the orb between updates and lose it on the confirmed tick', () => {
+  const f = steadyFrames()
+  const base = { removed: [], feet: [0, 0] }
+  f.push({ ...base, tick: 1, changed: [[7, 10, 20, false, null, true]] })
+  f.sample(100)
+  f.push({ ...base, tick: 2, changed: [[7, 16, 20, false, 1, true]] })
+  assert.deepEqual(f.sample(125).nearby.get(7), [7, 13, 20, false, null, true])
+  f.push({ ...base, tick: 3, changed: [[7, 22, 20, false]] })
+  assert.deepEqual(f.sample(175).nearby.get(7), [7, 19, 20, false, 1, true])
+  assert.deepEqual(f.sample(200).nearby.get(7), [7, 22, 20, false])
+})

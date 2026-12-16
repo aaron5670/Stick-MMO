@@ -84,7 +84,8 @@ export function touchControls(
   hud.append(guide)
   let axis: Point | undefined
   let aimOffset: Point | undefined
-  let nextShot = 0
+  let lastShot = Number.NEGATIVE_INFINITY
+  let interval = shotIntervalMs()
   let press: PointerEvent | undefined
   let disabled = false
   function down(e: PointerEvent) {
@@ -115,9 +116,9 @@ export function touchControls(
       return
     }
     const now = performance.now()
-    if (now >= nextShot) {
+    if (now - lastShot >= interval) {
       // Keep the cooldown through changes of direction and skip missed shots after a stall.
-      nextShot = now + shotIntervalMs
+      lastShot = now
       pistol.fire(aimOffset)
     }
   }
@@ -182,7 +183,8 @@ export function touchControls(
   document.addEventListener('visibilitychange', reset, { signal })
   return {
     axis: () => axis,
-    update(suspended: boolean) {
+    update(suspended: boolean, orbAt?: number) {
+      interval = shotIntervalMs(orbAt)
       if (disabled !== suspended) {
         disabled = suspended
         hud.classList.toggle('suspended', disabled)

@@ -70,6 +70,28 @@ function build(cwd) {
 async function route(page) {
   await page.locator('#game canvas').waitFor()
   await page.getByText('Offline', { exact: true }).waitFor()
+  if (process.env.REVIEW_ORB) {
+    // Seed 44 puts the orb on the crossing south of Station Square.
+    const { width, height } = page.viewportSize()
+    const shoot = (x) =>
+      width < 500 ? page.touchscreen.tap(x, height / 2 - 5) : page.mouse.click(x, height / 2 - 5)
+    await page.waitForTimeout(700)
+    await shoot(width * 0.16)
+    await page.waitForTimeout(500)
+    await page.keyboard.down('s')
+    await page.waitForTimeout(720)
+    await page.keyboard.up('s')
+    await page.waitForTimeout(800)
+    await shoot(width * 0.84)
+    await page.waitForTimeout(550)
+    await shoot(width * 0.16)
+    await page.waitForTimeout(650)
+    await page.keyboard.down('Space')
+    await page.waitForTimeout(1400)
+    await page.keyboard.up('Space')
+    await page.waitForTimeout(550)
+    return
+  }
   if (process.env.REVIEW_HEARTS) {
     // Seed 44 places the nearest heart 72 pixels east of Station Square.
     const { width, height } = page.viewportSize()

@@ -18,6 +18,8 @@ The first street snapshot includes a `shots` list, even when empty. Until a room
 
 Pistol input uses a separate message so movement coalescing cannot replace it. The browser sends at most one request per recovery period. The server independently checks timing. The local player sees the flash and tracer immediately. Their own server echo contributes only contact and reactions. Remote shots play on the same clock as the walkers. Negative source IDs belong to pedestrians. Keep their short shot tails independently of player presence. Each snapshot replaces the nearby reaction list, including when it is absent. The packaged online test checks both players' reactions and verifies rapid clicks keep the same connections.
 
+The [Rift Orb](../rift-orb/README.md) pickup position and local equip time follow the street clock. A sixth neighbour field marks an equipped orb, with a null angle for idle hands. Keep this flag through interpolation until the next confirmed update. The shot itself carries the release effect and sound choice through a later defeat.
+
 The local HP and respawn tick follow the same snapshots as movement. Keep the last defeated position until the respawn frame to avoid interpolating across the city. Returning neighbours reappear as new entries.
 
 Pursuit feet interpolate on the same pair of snapshots as nearby players. Search and return cues switch at the authoritative tick. Walkers with no live feet use the ordinary patrol or civilian detour. The room also hides the route of a pursuer who has left the viewer's area.

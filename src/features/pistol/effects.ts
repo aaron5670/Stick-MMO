@@ -19,7 +19,7 @@ const sheets = {
   tracer: { url: tracer, frameWidth: 200, frameHeight: 40 },
   spark: { url: spark, frameWidth: 136, frameHeight: 80 },
 }
-type Sheet = keyof typeof sheets
+type Sheet = keyof typeof sheets | 'rift-pulse' | 'rift-burst'
 
 export function loadPistol(scene: Phaser.Scene) {
   if ('context' in scene.sound) {
@@ -46,8 +46,14 @@ function aimPoses(model: (id: number) => Pose, view?: StreetFrame, angle?: numbe
   if (angle !== undefined) {
     model(0).aim = angle
   }
-  for (const [id, , , , look] of view?.nearby.values() ?? []) {
-    if (look !== undefined) {
+  if (view?.orbAt !== undefined) {
+    model(0).orb = true
+  }
+  for (const [id, , , , look, orb] of view?.nearby.values() ?? []) {
+    if (orb) {
+      model(id).orb = true
+    }
+    if (typeof look === 'number') {
       model(id).aim = look
     }
   }
@@ -97,11 +103,44 @@ export function effects(scene: Phaser.Scene) {
     }
   }
 
+  function pulse(shot: Shot, age: number) {
+    const {
+      from: [x, y],
+      to: [u, v],
+      angle,
+      variant,
+    } = shot
+    if (age < 180 && visible(shot.from) && !reducedMotion.matches) {
+      sprite('rift-burst', Math.floor(age / 6), x, y - handHeight, 56, 64, y + 2).setScale(0.36)
+    }
+    if (age >= flight) {
+      return
+    }
+    const t = 0.12 + (0.88 * age) / flight
+    const z = y + (v - y) * t
+    const tail = Math.min(108, Math.ceil(t * Math.hypot(u - x, v - y)))
+    sprite(
+      'rift-pulse',
+      12 * variant + Math.floor((12 * age) / flight),
+      x + (u - x) * t,
+      z - handHeight,
+      108,
+      30,
+      z + 2
+    )
+      .setRotation(angle)
+      .setCrop(108 - tail, 0, 36 + tail, 60)
+  }
+
   function launch(shot: Shot, age: number, model: Pose) {
     if (age < 0 || age >= smokeLife) {
       return
     }
     pose(shot, age, model)
+    if (shot.orb) {
+      pulse(shot, age)
+      return
+    }
     const {
       from: [x, y],
       to: [u, v],
@@ -170,12 +209,17 @@ export function effects(scene: Phaser.Scene) {
     if (!visible(shot.to)) {
       return
     }
+    if (shot.orb && since < 320) {
+      sprite('rift-burst', Math.floor(since / 8), x, y - handHeight, 56, 64, y + 3).setScale(
+        shot.hit === undefined ? 0.45 : 0.65
+      )
+    }
     if (shot.remainingHp !== undefined) {
       drawDamage(shot, since)
       return
     }
     const age = Math.max(0, since - 16)
-    if (age >= sparkLife) {
+    if (shot.orb || age >= sparkLife) {
       return
     }
     const sign = Math.cos(angle) < 0 ? -1 : 1

@@ -124,7 +124,7 @@ export function startPistol(
       pending = undefined
     }
     shared = online
-    if (held.size && performance.now() - lastPress >= shotIntervalMs) {
+    if (held.size && performance.now() - lastPress >= shotIntervalMs(view.orbAt)) {
       fireAtCursor()
     }
   }
@@ -144,12 +144,12 @@ export function startPistol(
     if (pending) {
       // Launch on the first frame after input, anchored to the displayed feet.
       const targets = view.id === 0 ? solo.targets(crowd) : onlineTargets(view, crowd)
-      const shot = shoot(now, feet, pending, travel.nav.open, targets)
+      const shot = shoot(now, feet, pending, travel.nav.open, targets, view.orbAt)
       if (view.id === 0) {
         solo.hit(shot, travel)
       }
       local.push(shot)
-      audio?.local()
+      audio?.local(shot.orb)
       facing = Math.sign(pending[0]) || facing
       pending = undefined
     }

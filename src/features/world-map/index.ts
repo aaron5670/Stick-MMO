@@ -66,13 +66,14 @@ interface CityFeatures {
   pistol: Pistol
   showHealth: (view: StreetFrame) => void
   showHearts: (view: StreetFrame, feet: Point) => void
+  showOrb: (view: StreetFrame, feet: Point, riding: boolean) => void
   solo: Solo
 }
 
 export function startCity(
   scene: Phaser.Scene,
   signal: AbortSignal,
-  { pistol, link, solo, showHealth, showHearts, cues, footsteps }: CityFeatures
+  { pistol, link, solo, showHealth, showHearts, showOrb, cues, footsteps }: CityFeatures
 ) {
   const render = scenery(scene, signal)
   const travel = createTravel()
@@ -168,9 +169,10 @@ export function startCity(
     }
     const view = step(time, dt, input)
     knockedOut = view.hp === 0
-    touch.update(knockedOut || travel.riding)
+    touch.update(knockedOut || travel.riding, view.orbAt)
     showHealth(view)
     showHearts(view, travel.feet)
+    showOrb(view, travel.feet, travel.riding)
     const focus = travel.riding ? travel.cabin : travel.feet
     follow(focus)
     paint(dt, render(focus), view, cues)

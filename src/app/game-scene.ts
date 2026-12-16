@@ -6,6 +6,7 @@ import { connect } from '../features/multiplayer/index.ts'
 import { startPedestrians } from '../features/pedestrians/index.ts'
 import { loadPistol, startPistol } from '../features/pistol/index.ts'
 import { startHealth } from '../features/player-health/index.ts'
+import { loadRiftOrb, startRiftOrb } from '../features/rift-orb/index.ts'
 import { loadCity, startCity } from '../features/world-map/index.ts'
 import { recoverAudio } from './audio.ts'
 
@@ -18,6 +19,7 @@ export class GameScene extends Phaser.Scene {
     loadFootsteps(this)
     loadPistol(this)
     loadHearts(this)
+    loadRiftOrb(this)
     loadCity(this)
   }
 
@@ -50,6 +52,7 @@ export class GameScene extends Phaser.Scene {
       solo,
       footsteps: steps?.update,
       showHearts: startHearts(this),
+      showOrb: startRiftOrb(this),
       showHealth: startHealth(lifetime.signal),
     })
   }

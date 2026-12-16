@@ -10,12 +10,14 @@ function between(a: Point, b: Point, t: number): Point {
 
 function interpolate(row: Neighbour, next: Neighbour, t: number): Neighbour {
   const [x, y] = between([row[1], row[2]], [next[1], next[2]], t)
-  const result: Neighbour = [row[0], x, y, row[3]]
+  const result: Neighbour = [...row]
+  result[1] = x
+  result[2] = y
   const [, , , , from] = row
-  if (from !== undefined) {
+  if (typeof from === 'number') {
     // Take the short arc across the left-facing seam at ±π.
     const delta = (next[4] ?? from) - from
-    result.push(from + Math.atan2(Math.sin(delta), Math.cos(delta)) * t)
+    result[4] = from + Math.atan2(Math.sin(delta), Math.cos(delta)) * t
   }
   return result
 }
