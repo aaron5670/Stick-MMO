@@ -258,15 +258,22 @@ async function together(a, b) {
   await Promise.all([expectPistol(a, 595, 395), expectPistol(b, 61, 417)])
   await shot(b, 'online-aim')
   await Promise.all([clearShots(a), clearShots(b)])
-  await a.mouse.click(740, 395)
-  // Extra presses during recovery must not exhaust the room's message budget.
+  // Dispatch the burst on the same press. A second Playwright round trip can
+  // outlast the 100 ms recovery and turn a rejected press into a real shot.
   await a.locator('#game canvas').evaluate((canvas) => {
-    for (let i = 0; i < 50; i += 1) {
-      canvas.dispatchEvent(
-        new PointerEvent('pointerdown', { pointerType: 'mouse', button: 0, clientX: 400, clientY: 400 })
-      )
-    }
+    canvas.addEventListener(
+      'pointerdown',
+      () => {
+        for (let i = 0; i < 50; i += 1) {
+          canvas.dispatchEvent(
+            new PointerEvent('pointerdown', { pointerType: 'mouse', button: 0, clientX: 400, clientY: 400 })
+          )
+        }
+      },
+      { once: true }
+    )
   })
+  await a.mouse.click(740, 395)
   await Promise.all([reaction(a, 740, 375), reaction(b, 195, 399)])
   await Promise.all([health(a, 100), health(b, 90)])
   await Promise.all([shot(a, 'online-pistol'), shot(b, 'online-hit')])
