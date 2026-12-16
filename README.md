@@ -1,0 +1,51 @@
+# Stick MMO
+
+Explore **Rift City** in Phaser 4. Walk with WASD or the arrow keys. Escape cancels a pending ride. Choose **Ride cable car** at a terminal to cross the rift.
+
+Click or tap in the city to [fire one shot](src/features/pistol/README.md) in that direction. Move the mouse to aim independently of walking. You can hold **D** to walk right and click left to shoot behind you. Right-click and **Space** also fire toward the cursor. Without a mouse over the city, **Space** fires in the direction you face. Each shot needs a fresh press at least 100 ms after the last one. Nearby players see your aim and shots.
+
+The camera follows the blue player at street scale. Open the same server in a second tab or on a phone to play together. Nearby players have mint rings. Figures without rings are pedestrians. The counter shows everyone in your room, up to 64 players. Each new session starts in Station Square.
+
+Your [health bar](src/features/player-health/README.md) starts at 100 HP. Each confirmed hit from a player or defender costs 10 HP. At zero you return to Station Square after three seconds with full health.
+
+Give Station Square a few seconds. Two friends with matching caps stop by the fountain, wave and trade a smile. Watch the walker with headphones for a musical reply. Across the city, walkers choose different stops around their neighbourhoods, pause along the way and move on.
+
+[Walking pedestrians](src/features/pedestrians/README.md) react when hit, even offline. In Station Square, the mint walker with headphones runs away. The red walker with a blue shoulder bag on the south crossing fights back. Defenders chase you through the streets. A white question mark means they lost sight of you and are checking the last place they saw you. Keep moving away or stay hidden until they give up. Stationary figures stay peaceful.
+
+Watch for matching marks on headwear. In Station Square, look for the twin yellow slashes of the **Crosswalk Crew** on Flip's cap and Bean's beanie. The **Foundry Crew** wears cyan diamonds. Hit a member and nearby members of that gang fight back, one after another. They only target the attacker. Crews pursue farther and longer than solo defenders. Try putting the fountain between you and the crew or escaping across Red Bridge.
+
+Leave the controls alone for about nine seconds in a fresh session. At the south crossing in Station Square, a yellow walker in a bandana and a cyan walker in a cap will spot each other and trade hits. A second patrol can clash near the Foundry. You can watch safely, even as the only player online. Hitting a participant interrupts the duel and calls nearby teammates.
+
+Explore [Rift City in the world map guide](docs/world-map.md) and see the [game art and UI plan](docs/game-ui-plan.md) for the casino mockups and analysis of all ten reference images.
+
+## Development
+
+Use Node.js 24 and npm. Run `npm ci` once on a fresh checkout, then `npm run dev`. Use the Local URL printed by Vite. Restart the command after editing the server.
+
+For a phone on trusted Wi-Fi, run `npm run dev:lan` and open the Network URL. Vite proxies matchmaking and WebSocket traffic under `/colyseus`. The backend stays on loopback. Keep the default command for local-only work.
+
+Start in [GameScene](src/app/game-scene.ts) and [GameRoom](server/room.ts). See [architecture](ARCHITECTURE.md) and [feature placement](src/features/README.md). Use **Build new feature**, **Edit feature** or **Delete feature** for game changes. Run `npm run context` for the owner list.
+
+## Build and verification
+
+```sh
+npm run fix
+npm run check
+npx playwright install chromium webkit
+npm run test:browser
+npm run test:online
+```
+
+Install browsers once per Playwright version. Prefix either browser test with `WEBKIT=1` for WebKit. Inspect screenshots under `tmp/screens/` or `tmp/webkit/`. Phone viewports emulate mobile devices.
+
+The check runs lint, both Knip passes, tests and a build. Use `npm run build` for just type checking and packaging.
+
+- Open `dist/stick-mmo.html` directly to play Rift City offline.
+- Run `npm start` after building to serve the game and room together at [localhost](http://127.0.0.1:8080/).
+- Use [the deployment guide](docs/elastic-beanstalk.md) for `dist/stick-mmo.zip`.
+
+## Before and after recordings
+
+`npm run review` records the offline scene at desktop and mobile sizes in `tmp/review/`. Before the first commit it records the working tree only. After that it compares with local `main` by default. Use `npm run review -- <trusted-ref>` for another local baseline with the same lockfile. The movement review route lives in [review.mjs](scripts/review.mjs).
+
+Use `REVIEW_ONLINE=1 npm run review` to also record the ZIP with a desktop player and an emulated phone playing together. Both recordings start with 19 seconds in Station Square to show the crowd. Offline, the scene then reloads for the [pursuit route](tests/pursuit.mjs). Online, the phone stays put while the desktop player walks through the neighbourhood.

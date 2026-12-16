@@ -1,0 +1,422 @@
+import { cityMask, footprint, overlap } from '../src/core/city/collision.ts'
+import { encounters } from '../src/core/city/encounters.ts'
+import { createNavigation, distance } from '../src/core/city/navigation.ts'
+import type { Reaction } from '../src/core/city/pedestrians.ts'
+import { pedestrianPositions, routePosition, walkers } from '../src/core/city/pedestrians.ts'
+import type { Shot } from '../src/core/city/pistol.ts'
+import { canFire, shoot } from '../src/core/city/pistol.ts'
+import { takeHits } from '../src/core/city/player-health.ts'
+import type { Point } from '../src/core/city/rift-city.ts'
+import { bounds, spawn } from '../src/core/city/rift-city.ts'
+import type { Travel } from '../src/core/city/travel.ts'
+import { createTravel } from '../src/core/city/travel.ts'
+import type { Command, Neighbour, Snapshot } from '../src/core/protocol.ts'
+import { defeated, maxHp, tickMs } from '../src/core/protocol.ts'
+
+const nav = createNavigation(bounds, cityMask())
+const idle: Point = [0, 0]
+const cell = 128
+const columns = Math.ceil(bounds.width / cell)
+const row = (n: number) => Math.floor(n / cell)
+const bucket = ([x, y]: Point) => row(y) * columns + row(x)
+
+interface Walker {
+  ack: number
+  aim?: Point
+  axis: Point
+  expires: number
+  hp: number
+  id: number
+  lastSnapshot?: number
+  look?: number
+  pending?: Command
+  position: Point
+  respawnTick?: number
+  seen: Map<number, Neighbour>
+  shot?: Shot
+  travel: Travel
+}
+
+function healthSnapshot({ hp, respawnTick }: Walker) {
+  return respawnTick === undefined ? { hp } : { hp, respawnTick }
+}
+
+function point(value: unknown): value is Point {
+  return Array.isArray(value) && value.length === 2 && value.every(Number.isFinite)
+}
+
+function command(value: unknown): value is Command {
+  if (!value || typeof value !== 'object' || !('seq' in value) || !Number.isSafeInteger(value.seq)) {
+    return false
+  }
+  if ('axis' in value) {
+    return point(value.axis) && value.axis.every((n) => n === 0 || n === 1 || n === -1)
+  }
+  return (
+    'ride' in value &&
+    typeof value.ride === 'boolean' &&
+    'path' in value &&
+    Array.isArray(value.path) &&
+    value.path.length > 0 &&
+    value.path.length <= 64 &&
+    value.path.every(point)
+  )
+}
+
+// The browser does the expensive route search. The server verifies the entire
+// proposal starting at its own position, with a bounded amount of work per tick.
+function validPath(from: Point, path: Point[]) {
+  let budget = 4096
+  let last = from
+  for (const to of path) {
+    budget -= distance(last, to)
+    if (budget < 0 || !nav.clear(last, to)) {
+      return false
+    }
+    last = to
+  }
+  return true
+}
+
+function applyInput(player: Walker, tick: number) {
+  const input = player.pending
+  if (tick >= player.expires) {
+    player.axis = idle
+  }
+  if (!input) {
+    return
+  }
+  player.pending = undefined
+  player.ack = input.seq
+  player.travel.stop()
+  player.axis = idle
+  if ('axis' in input) {
+    player.axis = input.axis
+    player.expires = tick + 500 / tickMs
+  } else if (validPath(player.travel.feet, input.path)) {
+    player.travel.follow(input.path, input.ride)
+  }
+}
+
+function* arrivals([cx, cy]: Point): Generator<Point> {
+  yield [cx, cy]
+  yield [cx + 40, cy]
+  for (let ring = 1; ring <= 12; ring += 1) {
+    for (let y = -ring; y <= ring; y += 1) {
+      for (let x = -ring; x <= ring; x += 1) {
+        if (Math.max(Math.abs(x), Math.abs(y)) === ring) {
+          yield [cx + x * 32, cy + y * 16]
+        }
+      }
+    }
+  }
+}
+
+export function createCity() {
+  const players = new Map<string, Walker>()
+  const byId = new Map<number, Walker>()
+  const cells = Array.from({ length: columns * Math.ceil(bounds.height / cell) }, () => new Set<Walker>())
+  const crowd = encounters()
+  let reactions: Reaction[] = []
+  let responses: [number, Shot][] = []
+  const damage = new Map<number, number>()
+  let positions = pedestrianPositions(0)
+  let down: number[] = []
+  let tick = 0
+  let serial = 0
+
+  function* nearby([cx, cy]: Point, dx: number, dy: number) {
+    for (let y = Math.max(0, row(cy - dy)); y <= row(cy + dy); y += 1) {
+      for (let x = Math.max(0, row(cx - dx)); x <= Math.min(columns - 1, row(cx + dx)); x += 1) {
+        yield* cells[y * columns + x] ?? []
+      }
+    }
+  }
+
+  function available(p: Point, id: number) {
+    for (const other of nearby(p, footprint.width, footprint.height)) {
+      if (other.id !== id && other.hp && !other.travel.riding && overlap(p, other.position)) {
+        return false
+      }
+    }
+    return true
+  }
+
+  function vacant(origin: Point, id: number): Point {
+    for (const p of arrivals(origin)) {
+      if (nav.open(p) && available(p, id)) {
+        return p
+      }
+    }
+    throw new Error('No open pavement near arrival')
+  }
+
+  function join(session: string) {
+    serial += 1
+    const id = serial
+    const position = vacant(spawn, id)
+    const travel = createTravel(
+      nav,
+      position,
+      (p) => available(p, id),
+      (dock) => vacant(dock, id)
+    )
+    const player: Walker = {
+      id,
+      hp: maxHp,
+      travel,
+      position,
+      axis: idle,
+      expires: 0,
+      ack: 0,
+      seen: new Map(),
+    }
+    players.set(session, player)
+    byId.set(id, player)
+    cells[bucket(position)].add(player)
+  }
+
+  function leave(session: string) {
+    const player = players.get(session)
+    if (player) {
+      cells[bucket(player.position)].delete(player)
+      byId.delete(player.id)
+      players.delete(session)
+    }
+  }
+
+  function input(session: string, value: unknown) {
+    const player = players.get(session)
+    if (!player?.hp) {
+      return
+    }
+    if (value && typeof value === 'object' && 'look' in value) {
+      const { look } = value
+      if (look === null) {
+        player.look = undefined
+      } else if (typeof look === 'number' && Number.isInteger(look) && Math.abs(look) <= 180) {
+        player.look = (look * Math.PI) / 180
+      }
+    }
+    if (command(value) && value.seq > (player.pending?.seq ?? player.ack)) {
+      player.pending = value
+    }
+  }
+
+  function fire(session: string, value: unknown) {
+    const player = players.get(session)
+    if (
+      player?.hp &&
+      !player.travel.riding &&
+      !player.aim &&
+      point(value) &&
+      canFire(value, (tick + 1) * tickMs, player.shot?.at)
+    ) {
+      player.aim = value
+    }
+  }
+
+  function* targets(player: Walker): Generator<[number, Point]> {
+    for (const target of walkers(positions)) {
+      if (!crowd.defeated.has(target[0])) {
+        yield target
+      }
+    }
+    for (const other of nearby(player.position, 192, 192)) {
+      if (other !== player && other.hp && !other.travel.riding) {
+        yield [other.id, other.position]
+      }
+    }
+  }
+
+  function move(player: Walker) {
+    const { travel, position } = player
+    const elapsed = (tick * tickMs) / 1000
+    if (player.respawnTick === undefined) {
+      applyInput(player, tick)
+      travel.advance(tickMs / 1000, player.axis, elapsed)
+    } else {
+      if (tick < player.respawnTick) {
+        return
+      }
+      travel.sync(vacant(spawn, player.id), elapsed, false, false, 0)
+      player.hp = maxHp
+      player.respawnTick = undefined
+    }
+    player.position = travel.riding ? travel.cabin : travel.feet
+    if (bucket(position) !== bucket(player.position)) {
+      cells[bucket(position)].delete(player)
+      cells[bucket(player.position)].add(player)
+    }
+  }
+
+  // Resolve every release before applying player damage so simultaneous hits
+  // have the same outcome regardless of join order.
+  function countHit(id: number) {
+    damage.set(id, (damage.get(id) ?? 0) + 1)
+  }
+
+  function locate(id: number) {
+    const target = byId.get(id)
+    return target?.hp && !target.travel.riding ? target.position : undefined
+  }
+
+  function resolveHits() {
+    damage.clear()
+    for (const player of players.values()) {
+      const { aim } = player
+      player.aim = undefined
+      if (!aim || player.travel.riding) {
+        continue
+      }
+      player.shot = shoot(tick * tickMs, player.position, aim, nav.open, targets(player))
+      const { hit } = player.shot
+      if (hit !== undefined && hit > 0) {
+        countHit(hit)
+      } else {
+        crowd.hit(player.shot, player.id, player.position, nav)
+      }
+    }
+    responses = crowd.respond(tick * tickMs, locate, nav)
+    for (const [, shot] of responses) {
+      if (shot.hit !== undefined && shot.hit > 0) {
+        countHit(shot.hit)
+      }
+    }
+    for (const [id, hits] of damage) {
+      const player = byId.get(id)
+      if (!player) {
+        continue
+      }
+      takeHits(player, hits, tick)
+      if (!player.hp) {
+        player.travel.stop()
+        player.axis = idle
+        player.look = undefined
+      }
+    }
+  }
+
+  function advance() {
+    tick += 1
+    down = crowd.down(tick * tickMs)
+    positions = pedestrianPositions(tick * tickMs, reactions)
+    for (const player of players.values()) {
+      move(player)
+    }
+    resolveHits()
+    // Visibility follows the new position after this tick’s pursuit step.
+    reactions = crowd.reactions()
+    for (const { id, feet } of reactions) {
+      if (feet) {
+        positions[-id - 1] = feet
+      }
+    }
+  }
+
+  function localCrowd([x, y]: Point, fresh: boolean, shots: [number, Shot][]) {
+    function visible([px, py]: Point) {
+      return Math.abs(x - px) <= 320 && Math.abs(y - py) <= 256
+    }
+    if (fresh) {
+      for (const event of responses) {
+        if (visible(positions[-event[0] - 1])) {
+          shots.push(event)
+        }
+      }
+    }
+    // Hide a distant pursuer's ordinary route without sending its location.
+    const hidden = down.slice()
+    const local = reactions.filter(({ id, feet }) => {
+      if (visible(positions[-id - 1])) {
+        return true
+      }
+      if (feet && visible(routePosition(id, tick * tickMs))) {
+        hidden.push(id)
+      }
+      return false
+    })
+    return {
+      ...(local.length ? { reactions: local } : {}),
+      ...(hidden.length ? { down: hidden } : {}),
+    }
+  }
+
+  // Include a margin around the largest camera. Send only entries, changes and
+  // exits over the ordered socket, never the positions of distant players.
+  function snapshot(session: string): Snapshot | undefined {
+    const viewer = players.get(session)
+    if (!viewer) {
+      return
+    }
+    // Send an explicit initial list, even when empty. Older rooms omit it and
+    // disconnect clients that send a message they don't handle.
+    const initial = viewer.lastSnapshot === undefined
+    const fresh = viewer.lastSnapshot !== tick
+    viewer.lastSnapshot = tick
+    const {
+      position: [cx, cy],
+      seen,
+      travel,
+      ack,
+    } = viewer
+    const shots: [number, Shot][] = []
+    function collect({ id, shot }: Walker) {
+      if (fresh && shot?.at === tick * tickMs) {
+        shots.push([id, shot])
+      }
+    }
+    collect(viewer)
+    const changed: Neighbour[] = []
+    const current = new Map<number, Neighbour>()
+    for (const other of nearby(viewer.position, 320, 256)) {
+      const {
+        id,
+        position: [px, py],
+      } = other
+      if (
+        other === viewer ||
+        defeated(tick, other.respawnTick) ||
+        Math.abs(px - cx) > 320 ||
+        Math.abs(py - cy) > 256
+      ) {
+        continue
+      }
+      collect(other)
+      const prev = seen.get(id)
+      if (
+        prev &&
+        prev[1] === px &&
+        prev[2] === py &&
+        prev[3] === other.travel.riding &&
+        prev[4] === other.look
+      ) {
+        current.set(id, prev)
+      } else {
+        const entry: Neighbour = [id, px, py, other.travel.riding]
+        if (other.look !== undefined) {
+          entry.push(other.look)
+        }
+        current.set(id, entry)
+        changed.push(entry)
+      }
+    }
+    const removed = Array.from(seen.keys()).filter((id) => !current.has(id))
+    viewer.seen = current
+    return {
+      tick,
+      id: viewer.id,
+      ...healthSnapshot(viewer),
+      ...localCrowd(viewer.position, fresh, shots),
+      ...(initial || shots.length ? { shots } : {}),
+      ack,
+      feet: travel.feet,
+      riding: travel.riding,
+      waiting: travel.waiting,
+      remaining: travel.path.length,
+      changed,
+      removed,
+    }
+  }
+  return { join, leave, input, fire, advance, snapshot }
+}

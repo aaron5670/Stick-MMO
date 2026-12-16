@@ -1,0 +1,84 @@
+import type { Routine } from './destinations.ts'
+import { routines } from './destinations.ts'
+import { gangOf } from './gangs.ts'
+import { distance } from './navigation.ts'
+import type { Point } from './rift-city.ts'
+import { people } from './rift-city.ts'
+import { approach } from './travel.ts'
+
+export interface Stop {
+  at: number
+  until: number
+}
+
+// Random access by visit number keeps the room, offline simulation and late
+// arrivals in step. No mutable random stream, pathfinding or visit history.
+function variety(id: number, visit: number) {
+  const n = (visit * 7919 - id * 104_729) % 65_521
+  return (n * n) % 65_521
+}
+
+function destination(plan: Routine, id: number, visit: number) {
+  const choices = visit % 2 ? plan.near : plan.far
+  // Walk each side in shuffled groups. Vary the starting point and direction
+  // while guaranteeing every destination gets a turn before the next shuffle.
+  const turn = Math.floor((visit - 1) / 2)
+  const round = Math.floor(turn / choices.length)
+  const seed = variety(plan.partner ?? id, 2 * round + (visit % 2))
+  const start = round ? seed % choices.length : 0
+  const step = seed % 2 ? 1 : choices.length - 1
+  return choices[(start + turn * step) % choices.length]
+}
+
+function outing(plan: Routine, id: number, origin: Point, ms: number, stops?: Map<number, Stop>) {
+  const elapsed = ms - plan.depart
+  const visit = Math.floor(elapsed / plan.interval) + 1
+  const time = elapsed % plan.interval
+  const from = visit === 1 ? origin : destination(plan, id, visit - 1)
+  const to = destination(plan, id, visit)
+  const seed = variety(plan.partner ?? id, visit)
+  const dwell = 1600 + (seed % 1050)
+  const length = distance(from, to)
+  // Leave enough walking time to respect the speed limit, even with a pause.
+  const minimum = (1000 * length) / 55
+  const duration = Math.max(plan.interval - dwell, minimum)
+  if (time >= duration) {
+    stops?.set(id, { at: ms - time + duration, until: ms - time + plan.interval })
+    return to
+  }
+  const pause = visit > 1 && seed % 4 === 0 && duration - 1100 > minimum ? 550 + (seed % 550) : 0
+  const walking = duration - pause
+  const stop = walking * (0.25 + (seed / 65_521) * 0.5)
+  if (time >= stop && time < stop + pause) {
+    stops?.set(id, { at: ms - time + stop, until: ms - time + stop + pause })
+  }
+  const progress = (time - Math.min(pause, Math.max(0, time - stop))) / walking
+  return approach(from, to, length * progress)
+}
+
+const routes = people.map((trip, i) => {
+  const id = -i - 1
+  const plan = routines.get(id)
+  const speed = gangOf(id) ? 24 : 28 + (i % 5) * 7
+  const lengths = trip.slice(1).map((p, j) => distance(trip[j], p))
+  const length = lengths.reduce((sum, n) => sum + n, 0)
+  const origin = trip.at(-1) ?? trip[0]
+  return (ms: number, stops?: Map<number, Stop>) => {
+    if (plan && ms >= plan.depart) {
+      return outing(plan, id, origin, ms, stops)
+    }
+    let along = (ms / 1000) * speed
+    for (const [j, segment] of lengths.entries()) {
+      if (along < segment) {
+        return approach(trip[j], trip[j + 1], along)
+      }
+      along -= segment
+    }
+    stops?.set(id, { at: (length * 1000) / speed, until: plan?.depart ?? Number.POSITIVE_INFINITY })
+    return origin
+  }
+})
+
+export function routinePosition(id: number, ms: number, stops?: Map<number, Stop>) {
+  return routes[-id - 1](ms, stops)
+}

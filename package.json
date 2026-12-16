@@ -1,0 +1,46 @@
+{
+  "name": "stick-mmo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && node scripts/standalone.mjs && node scripts/beanstalk.mjs",
+    "check": "npm run lint && npm run knip && npm run knip:strict && npm test && npm run build",
+    "context": "node scripts/context.mjs",
+    "dev": "node scripts/dev.mjs",
+    "dev:lan": "node scripts/dev.mjs --host",
+    "fix": "ultracite fix",
+    "knip": "knip --treat-config-hints-as-errors --treat-tag-hints-as-errors",
+    "knip:strict": "knip --strict --treat-config-hints-as-errors --treat-tag-hints-as-errors",
+    "lint": "ultracite check --error-on-warnings",
+    "preview": "npm start",
+    "review": "node scripts/review.mjs",
+    "start": "node server/index.ts",
+    "test": "node --experimental-strip-types --test \"tests/*.test.mjs\" \"src/features/**/*.test.mjs\"",
+    "test:browser": "node tests/play.mjs",
+    "test:online": "node tests/online.mjs"
+  },
+  "dependencies": {
+    "@colyseus/core": "0.18.30",
+    "@colyseus/schema": "5.0.53",
+    "@colyseus/sdk": "0.18.10",
+    "@colyseus/ws-transport": "0.18.5",
+    "phaser": "4.3.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "24.19.5",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4",
+    "knip": "6.56.0",
+    "playwright": "^1.56.0",
+    "typescript": "^5.9.3",
+    "ultracite": "8.3.2",
+    "vite": "^7.3.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "msgpackr-extract": false,
+    "fsevents": false
+  }
+}

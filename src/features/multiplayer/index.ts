@@ -1,0 +1,94 @@
+import type { CityLink, Command, LobbyState, Snapshot } from '../../core/protocol.ts'
+import { roomName, tickMs } from '../../core/protocol.ts'
+import { streetFrames } from './frames.ts'
+
+async function join() {
+  const { Client } = await import('@colyseus/sdk')
+  const endpoint = import.meta.env.DEV ? import.meta.env.VITE_GAME_URL : location.origin
+  return new Client(endpoint).joinOrCreate<LobbyState>(roomName)
+}
+
+export function connect(signal: AbortSignal, status: (message: string) => void): CityLink | undefined {
+  if (location.protocol === 'file:') {
+    status('Offline')
+    return
+  }
+
+  let room: Awaited<ReturnType<typeof join>> | undefined
+  let timer: number | undefined
+  let delay = 1000
+  let frames = streetFrames()
+  let seq = 0
+  let pending: Command | undefined
+  let nextSend = 0
+  let look: number | null = null
+  let sentLook: number | null = null
+
+  function retry() {
+    room = undefined
+    pending = undefined
+    sentLook = null
+    frames = streetFrames()
+    if (signal.aborted) {
+      return
+    }
+    status('Reconnecting…')
+    timer = window.setTimeout(() => void start(), delay)
+    delay = Math.min(delay * 2, 15_000)
+  }
+
+  async function start() {
+    try {
+      const live = await join()
+      live.reconnection.enabled = false
+      if (signal.aborted) {
+        await live.leave()
+        return
+      }
+      room = live
+      delay = 1000
+      live.onLeave(retry)
+      live.onMessage<Snapshot>('street', frames.push)
+      live.onStateChange(({ online }) => {
+        if (!signal.aborted) {
+          status(`${online} online`)
+        }
+      })
+    } catch {
+      retry()
+    }
+  }
+
+  const leave = () => {
+    window.clearTimeout(timer)
+    void room?.leave()
+  }
+  signal.addEventListener('abort', leave, { once: true })
+  window.addEventListener('pagehide', leave, { signal })
+  status('Connecting…')
+  void start()
+  return {
+    fire(aim) {
+      room?.send('pistol', aim)
+    },
+    look(angle) {
+      look = angle === undefined ? null : Math.round((angle * 180) / Math.PI)
+    },
+    send(movement) {
+      seq += 1
+      pending = { ...movement, seq }
+      return seq
+    },
+    sample() {
+      const now = performance.now()
+      if (room && now >= nextSend && (pending || look !== sentLook)) {
+        // Share the movement budget. Looking around never issues a walk command.
+        room.send('move', look === sentLook ? pending : { ...pending, look })
+        sentLook = look
+        pending = undefined
+        nextSend = now + tickMs
+      }
+      return frames.sample(now)
+    },
+  }
+}

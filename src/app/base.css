@@ -1,0 +1,30 @@
+body {
+  margin: 0;
+  font:
+    600 14px / 1.5 system-ui,
+    sans-serif;
+  color: #f5f6f7;
+  background: #12151b;
+}
+
+#game {
+  width: 100vw;
+  height: 100dvh;
+}
+
+canvas {
+  display: block;
+}
+
+aside {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  left: max(20px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+
+output {
+  margin-left: 12px;
+  font-weight: 400;
+  color: #b7c1ce;
+}

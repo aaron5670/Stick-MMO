@@ -1,0 +1,11 @@
+# Architecture
+
+[main.ts](src/main.ts) boots a resizable Phaser canvas. [GameScene](src/app/game-scene.ts) is the starting scene. Its abort signal ends the multiplayer connection on shutdown or destruction. Wire features together here. Keep new gameplay in [feature folders](src/features/README.md).
+
+The [world map](src/features/world-map/README.md) owns controls, scenery, animation and the locked street camera. The [city rules](src/core/city/travel.ts) and [collision mask](src/core/city/collision.ts) run in both environments. Offline play advances locally. Online, the browser plans routes and [the server](server/city.ts) validates them, simulates movement and controls the cabin.
+
+The [browser connection](src/features/multiplayer/index.ts) loads the SDK only over HTTP or HTTPS. [GameRoom](server/room.ts) sends the room count through Colyseus schema updates and nearby movement through per-session messages. [GameScene](src/app/game-scene.ts) passes a [CityLink](src/core/protocol.ts) to the map. The scene signal releases the map and connection together.
+
+The room and the [standalone simulation](src/features/pedestrians/README.md) share [encounter rules](src/core/city/encounters.ts) and [player damage](src/core/city/player-health.ts). The room owns online health and respawns. The app supplies the standalone target list and hit callback to the pistol and the simulation to the map. Only one simulation drives each frame. [GameScene](src/app/game-scene.ts) passes the [health display](src/features/player-health/index.ts) to the map. One street sample drives movement, hit reactions and the local health bar. The scene signal releases the display and its animations.
+
+[Development](scripts/dev.mjs) uses Vite and a loopback Colyseus server in one Node process. [Packaging](scripts/standalone.mjs) inlines the browser code, styles, SDK and license notices. Keep future resources inline for offline use. The production build uses Phaser with Arcade Physics. The [ZIP builder](scripts/beanstalk.mjs) adds the bundled Node server and nginx configuration.

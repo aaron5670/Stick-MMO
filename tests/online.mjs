@@ -1,0 +1,324 @@
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { mkdirSync, mkdtempDisposableSync, readFileSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { setTimeout as wait } from 'node:timers/promises'
+import { unzipSync } from 'fflate'
+import { chromium, webkit } from 'playwright'
+import { expectPistol } from './aim.mjs'
+import { watchGreeting } from './greetings.mjs'
+import { reachTerminal } from './keyboard.mjs'
+import { fleeSquare } from './pursuit.mjs'
+import { watchRivals } from './rivals.mjs'
+
+const [, , mode, recording, label, archive] = process.argv
+if (mode !== undefined) {
+  assert.equal(mode, '--record')
+  assert(recording && archive && (label === 'before' || label === 'after'))
+}
+const folder = process.env.WEBKIT ? 'tmp/webkit/' : 'tmp/screens/'
+const engine = process.env.WEBKIT ? webkit : chromium
+const errors = []
+const bundle = mkdtempDisposableSync(join(tmpdir(), 'stick-mmo-'))
+mkdirSync(folder, { recursive: true })
+const files = unzipSync(readFileSync(archive ?? 'dist/stick-mmo.zip'))
+const command = Buffer.from(files.Procfile).toString().trim()
+assert.equal(command, 'web: node server/index.mjs')
+assert.ok(files['.platform/nginx/conf.d/elasticbeanstalk/01-game.conf'])
+for (const [name, bytes] of Object.entries(files)) {
+  assert.ok(!(name.startsWith('/') || name.includes('..') || name.includes('node_modules')))
+  const path = join(bundle.path, name)
+  mkdirSync(dirname(path), { recursive: true })
+  writeFileSync(path, bytes)
+}
+const listener = createServer()
+listener.listen(0, '127.0.0.1')
+await once(listener, 'listening')
+const { port } = listener.address()
+await new Promise((resolve) => listener.close(resolve))
+const origin = `http://127.0.0.1:${port}`
+function boot() {
+  return spawn(process.execPath, ['server/index.mjs'], {
+    cwd: bundle.path,
+    env: { NODE_ENV: 'production', PORT: String(port) },
+    stdio: 'inherit',
+  })
+}
+async function stop(child) {
+  if (child.exitCode !== null || child.signalCode !== null) {
+    return
+  }
+  const exit = once(child, 'exit')
+  child.kill('SIGTERM')
+  await exit
+}
+async function ready() {
+  for (let i = 0; i < 60; i += 1) {
+    // biome-ignore lint/performance/noAwaitInLoops: Retry readiness sequentially until the process is listening.
+    const res = await fetch(`${origin}/__healthcheck`).catch(() => null)
+    if (res?.ok) {
+      return
+    }
+    await wait(100)
+  }
+  throw new Error('Packaged server did not start')
+}
+async function shot(page, name) {
+  await page.screenshot({ path: `${folder}${name}.png` })
+}
+async function visit(browser, phone = false) {
+  const viewport = phone ? { width: 390, height: 844 } : { width: 1280, height: 800 }
+  const page = await browser.newPage({
+    viewport,
+    hasTouch: phone,
+    isMobile: phone,
+    recordVideo: recording ? { dir: recording, size: viewport } : undefined,
+  })
+  page.setDefaultTimeout(10_000)
+  page.on('pageerror', (err) => {
+    errors.push(err.message)
+    console.error(err)
+  })
+  page.on('request', (req) => {
+    if (req.url().startsWith('http') && !req.url().startsWith(origin)) {
+      errors.push(req.url())
+    }
+  })
+  await page.goto(origin)
+
+  await page.locator('#game canvas').waitFor()
+  return page
+}
+
+async function online(page, count) {
+  await page.getByText(`${count} online`, { exact: true }).waitFor()
+}
+
+// The mint head and ring belong only to remote players. Check actual canvas
+// pixels in the other browser, independent of both clients' simulation state.
+async function walker(page, area) {
+  await page.waitForFunction((box) => {
+    const canvas = document.querySelector('#game canvas')
+    const { data } = canvas.getContext('2d').getImageData(...(box ?? [0, 0, canvas.width, canvas.height]))
+    let mint = 0
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] === 45 && data[i + 1] === 255 && data[i + 2] === 177) {
+        mint += 1
+      }
+    }
+    return box ? mint > 80 : mint < 10
+  }, area)
+}
+
+// Include up to ten pixels of sideways stagger on each side of the lit head.
+async function reaction(page, x, y) {
+  await page.waitForFunction(
+    ([cx, cy]) => {
+      const canvas = document.querySelector('#game canvas')
+      const { data } = canvas.getContext('2d').getImageData(cx - 22, cy - 12, 44, 24)
+      let white = 0
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] >= 249 && data[i + 1] >= 242 && data[i + 2] >= 200) {
+          white += 1
+        }
+      }
+      return white > 200
+    },
+    [x, y],
+    { timeout: 4000 }
+  )
+}
+
+async function health(page, hp) {
+  const bar = page.getByRole('meter', { name: 'Health' })
+  await bar.and(page.locator(`[aria-valuenow="${hp}"]`)).waitFor()
+  assert.equal(await bar.textContent(), `${hp}/100`)
+}
+
+async function defeat(a, b) {
+  await health(b, 80)
+  async function nextHit(hp) {
+    await wait(180)
+    await a.mouse.click(740, 395)
+    await health(b, hp)
+    if (hp === 20) {
+      await shot(b, 'health-low')
+    }
+    if (hp > 0) {
+      await nextHit(hp - 10)
+    }
+  }
+  await nextHit(70)
+  await b.getByText('Defeated · Station Square in 3s').waitFor()
+  await walker(a, null)
+  await b.touchscreen.tap(103, 417)
+  await b.getByText('Defeated · Station Square in 2s').waitFor()
+  await shot(b, 'health-defeated')
+  await health(b, 100)
+  await health(a, 90)
+  await walker(a, [720, 340, 50, 65])
+  await shot(b, 'health-respawn')
+}
+
+// Read the walker's current position from the rendered scene, including the
+// pre-accessory red head colour when recording an older build.
+async function headX(page, box, colours, crossing) {
+  const centre = await page.waitForFunction(
+    ({ area, palette, south }) => {
+      const canvas = document.querySelector('#game canvas')
+      const { data, width } = canvas.getContext('2d').getImageData(...area)
+      let sum = 0
+      let count = 0
+      for (let i = 0; i < data.length; i += 4) {
+        const rgb = data[i] * 65_536 + data[i + 1] * 256 + data[i + 2]
+        if (palette.includes(rgb)) {
+          sum += (i / 4) % width
+          count += 1
+        }
+      }
+      const x = area[0] + sum / count
+      if (south) {
+        return count > 100 && x > 605 && x < 690 && x
+      }
+      return count > 40 && x
+    },
+    { area: box, palette: colours, south: crossing }
+  )
+  return centre.jsonValue()
+}
+
+// Bean's reply follows the first hit by 250 ms, before Flip can answer again.
+async function gangEncounter(a, b) {
+  const x = await headX(a, [710, 302, 170, 50], [0xc3_70_ff], false)
+  await a.mouse.click(x, 340)
+  // Sample on animation frames so locator backoff cannot skip the short
+  // interval between the two replies.
+  await a.waitForFunction(() => document.querySelector('[role="meter"]')?.textContent === '80/100')
+  await health(a, 70)
+  await health(b, 100)
+  await Promise.all([shot(a, 'gang-desktop'), shot(b, 'gang-mobile')])
+}
+
+async function together(a, b) {
+  await Promise.all([walker(a, [720, 340, 50, 65]), walker(b, [80, 370, 50, 65])])
+  await shot(a, 'online-desktop')
+  await shot(b, 'online-mobile')
+  const reconnects = []
+  const reopened = (socket) => reconnects.push(socket.url())
+  a.on('websocket', reopened)
+  b.on('websocket', reopened)
+  await a.mouse.move(300, 395)
+  await Promise.all([expectPistol(a, 595, 395), expectPistol(b, 61, 417)])
+  await shot(b, 'online-aim')
+  await a.mouse.click(740, 395)
+  // Extra presses during recovery must not exhaust the room's message budget.
+  await a.locator('#game canvas').evaluate((canvas) => {
+    for (let i = 0; i < 50; i += 1) {
+      canvas.dispatchEvent(
+        new PointerEvent('pointerdown', { pointerType: 'mouse', button: 0, clientX: 400, clientY: 400 })
+      )
+    }
+  })
+  await Promise.all([reaction(a, 740, 375), reaction(b, 195, 399)])
+  await Promise.all([health(a, 100), health(b, 90)])
+  await Promise.all([shot(a, 'online-pistol'), shot(b, 'online-hit')])
+  await wait(125)
+  await a.mouse.click(740, 395)
+  await Promise.all([reaction(a, 740, 375), reaction(b, 195, 399)])
+  await wait(150)
+  await b.touchscreen.tap(103, 417)
+  await Promise.all([reaction(a, 640, 375), reaction(b, 103, 399)])
+  await health(a, 90)
+  await shot(a, 'health-hit')
+  await defeat(a, b)
+  await gangEncounter(a, b)
+  await a.mouse.move(270, 395)
+  await a.keyboard.down('d')
+  await walker(b, [145, 370, 32, 55])
+  await expectPistol(a, 595, 395)
+  await wait(400)
+  await a.keyboard.up('d')
+  await walker(b, [145, 370, 32, 55])
+  await b.keyboard.down('s')
+  await b.touchscreen.tap(345, 417)
+  await walker(a, [640, 550, 80, 65])
+  await b.keyboard.up('s')
+  await shot(a, 'online-walking')
+  assert.deepEqual(reconnects, [], 'Shooting should keep both original connections')
+  a.off('websocket', reopened)
+  b.off('websocket', reopened)
+  await b.reload()
+  await Promise.all([online(a, 2), online(b, 2)])
+  await walker(a, [525, 340, 100, 65])
+  await b.close()
+  await online(a, 1)
+  await walker(a, null)
+}
+
+// Presence can arrive before the first street frame on reconnect. Wait for
+// the red walker to reach the open part of the south crossing.
+async function provokeWalker(page) {
+  const x = await headX(page, [425, 508, 390, 56], [0xff_54_4b, 0xff_65_4b], true)
+  await page.mouse.click(x, 553)
+}
+
+async function rideAfterReconnect(page) {
+  await reachTerminal(page)
+  const location = page.locator('.location span')
+  await location.filter({ hasText: 'West Cable Car' }).and(page.locator('[aria-busy="false"]')).waitFor()
+  await page.getByRole('button', { name: 'Ride cable car' }).click()
+  await page.locator('.location').getByText('Cable Car', { exact: true }).waitFor()
+  await page.locator('.location').getByText('East Cable Car', { exact: true }).waitFor()
+}
+
+async function recordWalk(a, b) {
+  // Watch shared visits from both cameras before following the south crossing.
+  await wait(19_000)
+  await fleeSquare(a)
+  await Promise.all([a.close(), b.close()])
+  await a.video().saveAs(join(recording, `online-desktop-${label}.webm`))
+  await b.video().saveAs(join(recording, `online-mobile-${label}.webm`))
+}
+
+const instance = await engine.launch()
+let server = boot()
+try {
+  await ready()
+  const a = await visit(instance)
+  await online(a, 1)
+  if (!recording) {
+    await watchGreeting(a)
+    await shot(a, 'greeting-online')
+    await watchRivals(a)
+    await health(a, 100)
+    await shot(a, 'rivals-online')
+  }
+  const b = await visit(instance, true)
+  await Promise.all([online(a, 2), online(b, 2)])
+  if (recording) {
+    await recordWalk(a, b)
+  } else {
+    await together(a, b)
+    await stop(server)
+    await a.getByText('Reconnecting…', { exact: true }).waitFor()
+    server = boot()
+    await ready()
+    await online(a, 1)
+    await health(a, 100)
+    await provokeWalker(a)
+    await health(a, 90)
+    await shot(a, 'online-defender')
+    await rideAfterReconnect(a)
+    console.log(
+      'Clean ZIP passed health check, greetings, autonomous rivals, gang and solo retaliation, two-way damage, defeat, respawn, pistol flashes and movement, collision, reload, leave, reconnect and cable car'
+    )
+  }
+  assert.deepEqual(errors, [])
+} finally {
+  await instance.close()
+  await stop(server)
+  bundle.remove()
+}

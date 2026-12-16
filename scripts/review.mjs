@@ -1,0 +1,189 @@
+import assert from 'node:assert/strict'
+import { execFileSync, spawnSync } from 'node:child_process'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { fleeSquare } from '../tests/pursuit.mjs'
+
+function resolveBase(ref = 'main') {
+  const result = spawnSync('git', ['rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`], {
+    encoding: 'utf8',
+  })
+  if (result.status !== 0 || process.argv.length > 3) {
+    throw new Error(`Expected one local commit (received: ${ref}). Usage: npm run review -- <trusted-ref>`)
+  }
+  return result.stdout.trim()
+}
+
+function extractBase(hash, dir) {
+  const base = `${dir}/base`
+  mkdirSync(base)
+  execFileSync('git', ['archive', '--format=tar', `--output=${dir}/base.tar`, hash])
+  execFileSync('tar', ['-xf', `${dir}/base.tar`, '-C', base])
+  if (!readFileSync(`${base}/package-lock.json`).equals(readFileSync('package-lock.json'))) {
+    throw new Error('Review requires the same package-lock.json in both versions to reuse node_modules.')
+  }
+  const { packages } = JSON.parse(readFileSync('package-lock.json', 'utf8'))
+  const locked = packages['']
+  for (const root of [base, '.']) {
+    const manifest = JSON.parse(readFileSync(`${root}/package.json`, 'utf8'))
+    for (const key of ['dependencies', 'devDependencies']) {
+      assert.deepEqual(
+        manifest[key],
+        locked[key],
+        `${root}/package.json ${key} differ from package-lock.json`
+      )
+    }
+  }
+  for (const name of Object.keys({ ...locked.dependencies, ...locked.devDependencies })) {
+    const dirName = `node_modules/${name}`
+    const file = `${dirName}/package.json`
+    const installed = existsSync(file) && JSON.parse(readFileSync(file, 'utf8')).version
+    if (installed !== packages[dirName]?.version) {
+      throw new Error(`Installed ${name} differs from package-lock.json. Run npm ci before recording.`)
+    }
+  }
+  symlinkSync(resolve('node_modules'), `${base}/node_modules`, 'junction')
+  return base
+}
+
+function build(cwd) {
+  const file = resolve(cwd, 'dist/stick-mmo.html')
+  rmSync(file, { force: true })
+  execFileSync('npm', ['run', 'build'], { cwd, stdio: 'inherit' })
+  assert.ok(statSync(file).size, `Missing standalone build: ${file}`)
+  return pathToFileURL(file).href
+}
+
+async function route(page) {
+  await page.locator('#game canvas').waitFor()
+  await page.getByText('Offline', { exact: true }).waitFor()
+  // Watch the square undisturbed before replaying the pursuit in a fresh city.
+  await page.waitForTimeout(19_000)
+  await page.reload()
+  await page.getByText('Offline', { exact: true }).waitFor()
+  await page.waitForTimeout(1150)
+  const { width, height } = page.viewportSize()
+  const aim = (x, y) => (width < 500 ? page.touchscreen.tap(x, y) : page.mouse.click(x, y))
+  // Provoke the Crosswalk Crew and lead them around obstacles.
+  const zoom = Math.max(width / 512, height / 366)
+  const point = (x, y) => aim(Math.round(width / 2 + x * zoom), Math.round(height / 2 + y * zoom))
+  await point(54, -24)
+  await fleeSquare(page)
+  await aim(Math.round(width * 0.84), height / 2 - 5)
+  await page.waitForTimeout(1400)
+  await page.keyboard.down('s')
+  await aim(Math.round(width * 0.17), Math.round(height * 0.58))
+  await page.waitForTimeout(170)
+  await aim(Math.round(width * 0.88), height / 2 - 5)
+  await page.waitForTimeout(170)
+  await aim(Math.round(width * 0.75), Math.round(height * 0.67))
+  await page.waitForTimeout(410)
+  await page.keyboard.up('s')
+  if (width >= 500) {
+    await page.mouse.move(960, 125, { steps: 22 })
+    await page.mouse.move(305, 125, { steps: 30 })
+    await page.mouse.move(230, 355, { steps: 18 })
+  } else {
+    await page.waitForTimeout(1700)
+  }
+  const menu = page.locator('.city summary')
+  if (await menu.count()) {
+    await menu.click()
+    await page.waitForTimeout(700)
+    await page.getByRole('button', { name: 'Red Bridge', exact: true }).click()
+  }
+  await page.waitForTimeout(1500)
+  await page.keyboard.down('ArrowRight')
+  if (width >= 500) {
+    await page.mouse.move(230, 355)
+    await page.waitForTimeout(350)
+    await page.keyboard.press('Space')
+  }
+  await page.waitForTimeout(800)
+  await page.keyboard.up('ArrowRight')
+}
+
+async function record(browser, url, dir, viewport, isMobile) {
+  const page = await browser.newPage({
+    viewport,
+    isMobile,
+    hasTouch: isMobile,
+    offline: true,
+    recordVideo: { dir, size: viewport },
+  })
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('requestfailed', (request) => errors.push(request.url()))
+  await page.goto(url)
+  await route(page)
+  const video = page.video()
+  await page.close()
+  assert.deepEqual(errors, [])
+  assert.ok(video, 'Playwright did not record a video')
+  const file = await video.path()
+  assert.ok(statSync(file).size, `Empty recording: ${file}`)
+  return file
+}
+
+const initial = !process.argv[2] && spawnSync('git', ['rev-parse', '--verify', 'HEAD']).status !== 0
+const commit = initial ? undefined : resolveBase(process.argv[2])
+const output = 'tmp/review'
+mkdirSync(output, { recursive: true })
+const scratch = mkdtempSync('tmp/review-')
+try {
+  console.log(commit ? `Before: ${commit} · After: working tree` : 'Initial working tree recording')
+  const before = commit && build(extractBase(commit, scratch))
+  const after = build('.')
+  const { chromium } = await import('playwright')
+  const browser = await chromium.launch()
+  async function pair(url, label) {
+    const [desktop, mobile] = await Promise.all([
+      record(browser, url, scratch, { width: 1280, height: 720 }, false),
+      record(browser, url, scratch, { width: 390, height: 844 }, true),
+    ])
+    return { [`desktop-${label}`]: desktop, [`mobile-${label}`]: mobile }
+  }
+  try {
+    const first = before ? await pair(before, 'before') : {}
+    const second = await pair(after, 'after')
+    if (process.env.REVIEW_ONLINE) {
+      function online(label, archive) {
+        execFileSync(process.execPath, ['tests/online.mjs', '--record', scratch, label, archive], {
+          stdio: 'inherit',
+        })
+        for (const size of ['desktop', 'mobile']) {
+          const key = `online-${size}-${label}`
+          second[key] = `${scratch}/${key}.webm`
+        }
+      }
+      if (before) {
+        online('before', `${scratch}/base/dist/stick-mmo.zip`)
+      }
+      online('after', 'dist/stick-mmo.zip')
+    }
+    const marker = `${output}/base.txt`
+    writeFileSync(`${scratch}/base.txt`, `${commit ?? 'No base commit'}\n`)
+    rmSync(marker, { force: true })
+    for (const [name, file] of Object.entries({ ...first, ...second })) {
+      const target = `${output}/${name}.webm`
+      renameSync(file, target)
+      console.log(target)
+    }
+    renameSync(`${scratch}/base.txt`, marker)
+  } finally {
+    await browser.close()
+  }
+} finally {
+  rmSync(scratch, { recursive: true, force: true })
+}

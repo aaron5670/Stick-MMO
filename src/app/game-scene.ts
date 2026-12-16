@@ -1,0 +1,39 @@
+import Phaser from 'phaser'
+import { connect } from '../features/multiplayer/index.ts'
+import { startPedestrians } from '../features/pedestrians/index.ts'
+import { loadPistol, startPistol } from '../features/pistol/index.ts'
+import { startHealth } from '../features/player-health/index.ts'
+import { loadCity, startCity } from '../features/world-map/index.ts'
+
+export class GameScene extends Phaser.Scene {
+  constructor() {
+    super('Game')
+  }
+
+  preload() {
+    loadPistol(this)
+    loadCity(this)
+  }
+
+  create() {
+    const status = document.querySelector<HTMLOutputElement>('#connection')
+    if (!status) {
+      throw new Error('Missing connection indicator')
+    }
+    const lifetime = new AbortController()
+    const { SHUTDOWN, DESTROY } = Phaser.Scenes.Events
+    const dispose = () => {
+      this.events.off(SHUTDOWN, dispose)
+      this.events.off(DESTROY, dispose)
+      lifetime.abort()
+    }
+    this.events.once(SHUTDOWN, dispose)
+    this.events.once(DESTROY, dispose)
+    const link = connect(lifetime.signal, (message) => {
+      status.value = message
+    })
+    const solo = startPedestrians()
+    const pistol = startPistol(this, lifetime.signal, solo, link)
+    startCity(this, lifetime.signal, { pistol, link, solo, showHealth: startHealth(lifetime.signal) })
+  }
+}

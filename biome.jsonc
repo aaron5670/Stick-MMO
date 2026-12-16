@@ -1,0 +1,67 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "extends": ["ultracite/biome/core", "ultracite/biome/type-aware"],
+  "files": {
+    "includes": [
+      "!!node_modules",
+      "!!dist",
+      "!!tmp",
+      "!!src/generated",
+      "!!package-lock.json",
+      "!!.agents",
+      "!!.idea",
+      "!!.git"
+    ]
+  },
+  "formatter": {
+    "lineWidth": 110
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "semicolons": "asNeeded"
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["src/**/*.ts"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "error"
+          },
+          "correctness": {
+            "noNodejsModules": "error",
+            "noProcessGlobal": "error"
+          },
+          "style": {
+            "noDefaultExport": "error",
+            "noProcessEnv": "error"
+          }
+        }
+      }
+    }
+  ],
+  "linter": {
+    "rules": {
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error",
+        "useAwaitThenable": "error",
+        "noUnresolvedDefaultImport": "error"
+      },
+      "security": {
+        "noSecrets": "error"
+      },
+      "style": {
+        "noCommonJs": "error"
+      },
+      "suspicious": {
+        "noImportCycles": "error"
+      },
+      "performance": {
+        "noReExportAll": "error"
+      }
+    }
+  }
+}

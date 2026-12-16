@@ -1,0 +1,29 @@
+# Dependencies and generated output
+node_modules/
+/dist/
+/tmp/
+/preview/
+/coverage/
+*.log
+
+# Local tools and editor state
+/.agents/*
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/stick-mmo-vfx/
+/.agents/skills/stick-mmo-vfx/*
+!/.agents/skills/stick-mmo-vfx/SKILL.md
+/.codex/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local configuration and credentials
+.aws/
+.elasticbeanstalk/
+.npmrc
+*.local
+.env
+.env.*
+!.env.example

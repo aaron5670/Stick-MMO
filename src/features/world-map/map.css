@@ -1,0 +1,145 @@
+#game canvas {
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.city,
+aside {
+  --edge: 16px;
+  --panel: #0c141bf5;
+  --ice: #59edff;
+  --low: max(var(--edge), env(safe-area-inset-bottom));
+  --high: max(var(--edge), env(safe-area-inset-top));
+  --left: max(var(--edge), env(safe-area-inset-left));
+  --right: max(var(--edge), env(safe-area-inset-right));
+  color: #fffaf0;
+}
+aside,
+.city .location,
+.city .map-hint {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 15px;
+  background: var(--panel);
+  border: 2px solid #0a1018;
+  border-radius: 8px;
+  box-shadow:
+    inset 0 0 0 1px #688498,
+    0 3px 4px #10132155;
+}
+body aside {
+  top: var(--high);
+  left: var(--left);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  box-shadow:
+    inset 0 0 0 2px #19cfe8,
+    0 3px 4px #10132155;
+}
+aside output {
+  margin-left: 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ice);
+  letter-spacing: 0;
+}
+.city .location,
+.city .map-hint {
+  position: fixed;
+}
+.city .location svg {
+  color: var(--ice);
+}
+.city button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-radius: 6px;
+}
+.city [hidden] {
+  display: none;
+}
+.city button:hover,
+.city button:focus-visible {
+  color: var(--ice);
+  background: #243843;
+}
+
+.city .location {
+  bottom: var(--low);
+  left: var(--left);
+  gap: 8px;
+  font-size: 15px;
+  pointer-events: none;
+}
+.city .location button {
+  padding: 0 6px;
+  color: var(--ice);
+  pointer-events: auto;
+}
+.city .map-hint {
+  bottom: calc(var(--low) + 6px);
+  left: 50%;
+  min-height: 32px;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: dismiss 1s 5s both;
+}
+@keyframes dismiss {
+  to {
+    opacity: 0;
+  }
+}
+@media (max-width: 740px) {
+  .city,
+  body aside {
+    --edge: 9px;
+  }
+  body aside {
+    gap: 6px;
+    padding: 0 10px;
+    font-size: 16px;
+  }
+  aside output {
+    margin: 0;
+    font-size: 13px;
+  }
+
+  .city .location {
+    gap: 6px;
+    max-width: calc(100vw - var(--right) - var(--left) - 22px);
+    padding: 0 9px;
+    font-size: 14px;
+  }
+
+  .city .map-hint {
+    bottom: calc(var(--low) + 54px);
+    left: var(--left);
+    font-size: 12px;
+    transform: none;
+  }
+}
+@media (max-width: 510px) {
+  body aside {
+    flex-direction: column;
+    gap: 1px;
+    justify-content: center;
+    line-height: 1.15;
+  }
+}
+@media (max-height: 420px) {
+  .city .map-hint {
+    display: none;
+  }
+}

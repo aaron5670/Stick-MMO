@@ -1,0 +1,71 @@
+import type { Reaction } from './city/pedestrians.ts'
+import type { Pose, Shot } from './city/pistol.ts'
+import type { Point } from './city/rift-city.ts'
+import type { Travel } from './city/travel.ts'
+
+export const roomName = 'lobby'
+export interface LobbyState {
+  online: number
+}
+
+export const tickMs = 50
+export const maxHp = 100
+export const respawnTicks = 3000 / tickMs
+
+// Keep the final contact and stagger visible before removing the figure.
+export function defeated(tick: number, respawnTick?: number) {
+  return respawnTick !== undefined && tick >= respawnTick - respawnTicks + 4
+}
+type Movement = { axis: Point } | { path: Point[]; ride: boolean }
+export type Command = Movement & { seq: number }
+export type Neighbour = [id: number, x: number, y: number, riding: boolean, angle?: number]
+
+export interface Snapshot {
+  ack: number
+  changed: Neighbour[]
+  down?: number[]
+  feet: Point
+  hp?: number
+  id: number
+  reactions?: Reaction[]
+  remaining: number
+  removed: number[]
+  respawnTick?: number
+  riding: boolean
+  shots?: [number, Shot][]
+  tick: number
+  waiting: boolean
+}
+
+export interface StreetView extends Omit<Snapshot, 'changed' | 'removed'> {
+  nearby: Map<number, Neighbour>
+}
+
+// Only the online room carries movement acknowledgements. Both simulations
+// supply the same render data, with player zero reserved for standalone play.
+export type StreetFrame = Pick<
+  StreetView,
+  'down' | 'hp' | 'id' | 'nearby' | 'reactions' | 'respawnTick' | 'shots' | 'tick'
+>
+
+export interface Solo {
+  advance: (travel: Travel, dt: number, input: Point) => StreetFrame
+  hit: (shot: Shot, travel: Travel) => void
+  reset: () => void
+  targets: (positions: Point[]) => Iterable<[number, Point]>
+}
+
+export interface CityLink {
+  fire: (aim: Point) => void
+  look: (angle: number | undefined) => void
+  sample: () => StreetView | undefined
+  send: (movement: Movement) => number
+}
+
+export interface Pistol {
+  fire: (offset: Point) => void
+  paint: PaintPistol
+  track: (offset?: Point) => void
+}
+
+export type PaintPistol = (travel: Travel, view: StreetFrame, crowd: Point[]) => Map<number, Pose>

@@ -1,0 +1,247 @@
+import assert from 'node:assert/strict'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { chromium, webkit } from 'playwright'
+import { expectPistol } from './aim.mjs'
+import { watchGreeting } from './greetings.mjs'
+import { reachTerminal } from './keyboard.mjs'
+import { watchRivals } from './rivals.mjs'
+
+const remoteView = /zoom|entire city/iu
+const browser = await (process.env.WEBKIT ? webkit : chromium).launch()
+const folder = process.env.WEBKIT ? 'tmp/webkit' : 'tmp/screens'
+const url = pathToFileURL(resolve('dist/stick-mmo.html')).href
+async function checkCamera(page, canvas, viewport, isMobile) {
+  const x = viewport.width / 2
+  const y = viewport.height / 2
+  const center = () =>
+    canvas.evaluate((element) => {
+      const { width, height } = element
+      const context = element.getContext('2d')
+      const [r, g, b] = context.getImageData(width / 2, height / 2 - 24, 1, 1).data
+      return r < 30 && g > 110 && b > 240
+    })
+  assert(await center(), 'Blue player should be in the centre at street scale')
+  assert.equal(await page.getByRole('button', { name: remoteView }).count(), 0)
+  await page.mouse.move(x, y)
+  if (isMobile && process.env.WEBKIT) {
+    // Playwright mobile WebKit has no mouse.wheel protocol command.
+    await canvas.dispatchEvent('wheel', { clientX: x, clientY: y, deltaY: 2000 })
+  } else {
+    await page.mouse.wheel(0, 2000)
+  }
+  await page.mouse.down()
+  await page.mouse.move(x + 150, y + 150, { steps: 5 })
+  await page.mouse.up()
+  if (isMobile) {
+    await canvas.evaluate((element) => {
+      const finger = (type, id, fingerX) =>
+        element.dispatchEvent(
+          new PointerEvent(type, {
+            pointerType: 'touch',
+            pointerId: id,
+            clientX: fingerX,
+            clientY: 240,
+            isPrimary: id === 1,
+          })
+        )
+      finger('pointerdown', 1, 20)
+      finger('pointerdown', 2, 330)
+      finger('pointermove', 1, 140)
+      finger('pointermove', 2, 190)
+      finger('pointerup', 1, 140)
+      finger('pointerup', 2, 190)
+    })
+  }
+  await page.waitForTimeout(300)
+  assert(await center(), 'Dragging and scrolling must not reveal the city')
+}
+// Inspect pixels across both chunk joins where there should be unbroken asphalt.
+// The odd viewport makes both the centre and the camera scale fractional.
+async function checkSeams(page, canvas) {
+  await page.setViewportSize({ width: 1507, height: 1091 })
+  await page.waitForTimeout(300)
+  const samples = await canvas.evaluate((element) => {
+    const context = element.getContext('2d')
+    const zoom = element.height / 366
+    const roadY = Math.floor(element.height / 2 + (664 - 537) * zoom)
+    // Sample unlit stone, clear of the lamp glow centred at (782, 525).
+    const pavingX = Math.floor(element.width / 2 + (752 - 600) * zoom)
+    const pavingY = Math.floor(element.height / 2 + (512 - 537) * zoom)
+    const paving = [...context.getImageData(pavingX, pavingY - 3, 1, 7).data]
+    const road = [512, 768].map((worldX) => {
+      const x = Math.floor(element.width / 2 + (worldX - 600) * zoom)
+      return [...context.getImageData(x - 3, roadY, 7, 1).data]
+    })
+    return { paving, road }
+  })
+  for (let i = 4; i < samples.paving.length; i += 4) {
+    assert.deepEqual(samples.paving.slice(i, i + 4), samples.paving.slice(0, 4), 'Sky seam in the paving')
+  }
+  for (const row of samples.road) {
+    assert.deepEqual(row, Array.from({ length: 7 }, () => [69, 65, 74, 255]).flat(), 'Sky seam in the road')
+  }
+}
+async function pistol(page, name, isMobile) {
+  assert.equal(await page.getByRole('button', { name: 'Fire' }).count(), 0)
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('#game canvas')
+    return canvas.getContext('2d').getImageData(canvas.width / 2, canvas.height / 2 - 24, 1, 1).data[2] > 240
+  })
+  if (isMobile) {
+    await page.touchscreen.tap(345, 417)
+  } else {
+    await page.mouse.move(260, 355)
+    await expectPistol(page, 595, 355)
+    await page.mouse.move(890, 105)
+    await expectPistol(page, 672, 323)
+    await page.screenshot({ path: `${folder}/aim-${name}.png` })
+    await page.mouse.click(975, 355)
+  }
+  // The gold streak crosses bare pavement to the right of the hero.
+  await page.waitForFunction(
+    () => {
+      const canvas = document.querySelector('#game canvas')
+      const { width, height } = canvas
+      const scale = Math.max(width / 512, height / 366)
+      const { data } = canvas
+        .getContext('2d')
+        .getImageData(width / 2 + scale * 24, height / 2 - 12, scale * 29, 20)
+      let hot = 0
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] === 255 && data[i + 1] > 240 && data[i + 2] > 210) {
+          hot += 1
+        }
+      }
+      return hot > 12
+    },
+    undefined,
+    { timeout: 400 }
+  )
+  await page.screenshot({ path: `${folder}/pistol-${name}.png` })
+  assert.equal(await page.locator('.location span').getAttribute('aria-busy'), 'false')
+}
+async function checkHealth(page) {
+  const meter = page.getByRole('meter', { name: 'Health' })
+  assert.equal(await meter.textContent(), '100/100')
+  const box = await meter.boundingBox()
+  const status = await page.locator('aside').boundingBox()
+  assert(box.x > status.x + status.width && box.x + box.width <= page.viewportSize().width)
+  assert.equal(await meter.evaluate((node) => getComputedStyle(node).pointerEvents), 'none')
+}
+
+// At this distance both patrol routes are offscreen. The marked heads
+// must have followed the player south from Station Square.
+async function pursuit(page, name, isMobile) {
+  await page.reload()
+  await page.getByText('Offline', { exact: true }).waitFor()
+  await page.waitForTimeout(1150)
+  const { width, height } = page.viewportSize()
+  const zoom = Math.max(width / 512, height / 366)
+  const x = width / 2 + 54 * zoom
+  const y = height / 2 - 24 * zoom
+  if (isMobile) {
+    await page.touchscreen.tap(x, y)
+  } else {
+    await page.mouse.click(x, y)
+  }
+  await page.waitForTimeout(420)
+  await page.keyboard.down('s')
+  await page.waitForTimeout(1600)
+  await page.keyboard.up('s')
+  await page.waitForFunction(
+    () => {
+      const canvas = document.querySelector('#game canvas')
+      const { data } = canvas.getContext('2d').getImageData(0, 60, canvas.width, canvas.height / 2 - 60)
+      let purple = 0
+      let orange = 0
+      for (let i = 0; i < data.length; i += 4) {
+        const rgb = data[i] * 65_536 + data[i + 1] * 256 + data[i + 2]
+        purple += Number(rgb === 0xc3_70_ff)
+        orange += Number(rgb === 0xff_9f_24)
+      }
+      return purple > 40 && orange > 40
+    },
+    undefined,
+    { timeout: 2000 }
+  )
+  await page.screenshot({ path: `${folder}/chase-${name}.png` })
+}
+
+async function verify(name, viewport, isMobile) {
+  const page = await browser.newPage({ viewport, isMobile, hasTouch: isMobile, offline: true })
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('request', (request) => {
+    if (request.url() !== url && !request.url().startsWith('data:')) {
+      errors.push(request.url())
+    }
+  })
+  page.on('websocket', (socket) => errors.push(socket.url()))
+  await page.goto(url)
+  await page.getByText('Offline', { exact: true }).waitFor({ timeout: 10_000 })
+  const canvas = page.locator('#game canvas')
+  assert.deepEqual(await canvas.boundingBox(), { x: 0, y: 0, ...viewport })
+  await checkHealth(page)
+  await page.screenshot({ path: `${folder}/offline-${name}.png` })
+  assert.equal(await page.locator('.city summary, .city nav').count(), 0)
+  assert.equal(await page.locator('.map-hint').count(), 1)
+  await watchGreeting(page)
+  await page.screenshot({ path: `${folder}/greeting-${name}.png` })
+  await watchRivals(page)
+  await checkHealth(page)
+  await page.screenshot({ path: `${folder}/rivals-${name}.png` })
+  await pistol(page, name, isMobile)
+  await checkCamera(page, canvas, viewport, isMobile)
+  await page.waitForTimeout(1700)
+  if (isMobile) {
+    await reachTerminal(page)
+    await page.getByRole('button', { name: 'Ride cable car' }).tap()
+    await page.locator('.location').getByText('Cable Car', { exact: true }).waitFor({ timeout: 12_000 })
+    await page.locator('.location').getByText('East Cable Car', { exact: true }).waitFor({ timeout: 8000 })
+    await page.setViewportSize({ width: 667, height: 320 })
+    await page.waitForTimeout(350)
+    assert(
+      await page.evaluate(
+        () => document.body.scrollHeight <= innerHeight && document.body.scrollWidth <= innerWidth
+      )
+    )
+    await checkHealth(page)
+    await page.screenshot({ path: `${folder}/cable-landscape.png` })
+  } else {
+    await checkSeams(page, canvas)
+    await page.keyboard.down('s')
+    await page.waitForTimeout(680)
+    await page.keyboard.up('s')
+    await page.keyboard.down('ArrowRight')
+    await page.locator('.location span').filter({ hasText: 'Red Bridge' }).waitFor({ timeout: 6000 })
+    await page.screenshot({ path: `${folder}/red-bridge.png` })
+    // Continue to the eastern boundary, then turn south onto the boardwalk.
+    await page.waitForTimeout(9500)
+    await page.keyboard.up('ArrowRight')
+    await page.keyboard.down('ArrowDown')
+    await page.waitForTimeout(2840)
+    await page.keyboard.up('ArrowDown')
+    await page.keyboard.down('a')
+    async function capture(place, file) {
+      await page.locator('.location span').filter({ hasText: place }).waitFor({ timeout: 8000 })
+      await page.screenshot({ path: `${folder}/${file}.png` })
+    }
+    await capture('Mill Street', 'mill-street')
+    await capture('Swing Bridge', 'swing-bridge')
+    await capture('Casino', 'casino')
+    await page.keyboard.up('a')
+  }
+  await page.setViewportSize(viewport)
+  await pursuit(page, name, isMobile)
+  assert.deepEqual(errors, [])
+  await page.close()
+}
+
+try {
+  await verify('desktop', { width: 1280, height: 720 }, false)
+  await verify('mobile', { width: 390, height: 844 }, true)
+  console.log('Standalone Phaser canvas passed offline on desktop and emulated mobile')
+} finally {
+  await browser.close()
+}
