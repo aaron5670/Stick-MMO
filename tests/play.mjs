@@ -266,7 +266,30 @@ async function verify(name, viewport, isMobile) {
   await page.close()
 }
 
+async function checkInstalledViewport() {
+  // Model an iPhone reporting portrait screen dimensions and a stale landscape height.
+  const page = await browser.newPage({
+    isMobile: true,
+    hasTouch: true,
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
+    screen: { width: 402, height: 874 },
+    viewport: { width: 874, height: 340 },
+    offline: true,
+  })
+  await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
+  await page.goto(url)
+  await page.getByText('Offline', { exact: true }).waitFor()
+  const canvas = page.locator('#game canvas')
+  assert.deepEqual(await canvas.boundingBox(), { x: 0, y: 0, width: 874, height: 402 })
+  assert.equal(await canvas.evaluate((element) => element.height), 402)
+  const location = await page.locator('.location').boundingBox()
+  assert.ok(location.y + location.height > 340)
+  await page.screenshot({ path: `${folder}/installed-landscape.png`, fullPage: true })
+  await page.close()
+}
+
 try {
+  await checkInstalledViewport()
   await verify('desktop', { width: 1280, height: 720 }, false)
   await verify('mobile', { width: 390, height: 844 }, true)
   console.log('Standalone Phaser canvas passed offline on desktop and emulated mobile')

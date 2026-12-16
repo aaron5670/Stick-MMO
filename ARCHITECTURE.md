@@ -1,6 +1,6 @@
 # Architecture
 
-[main.ts](src/main.ts) boots a resizable Phaser canvas. Its fixed container follows the same viewport as the HUD so rotation keeps the player centred even if dynamic viewport units lag. [GameScene](src/app/game-scene.ts) is the starting scene. Its abort signal ends the multiplayer connection on shutdown or destruction. Wire features together here. Keep new gameplay in [feature folders](src/features/README.md).
+[main.ts](src/main.ts) boots a resizable Phaser canvas. Its fixed container follows the same viewport as the HUD so rotation keeps the player centred even if dynamic viewport units lag. Installed iPhone apps use the screen height for the current orientation when the viewport stays short after rotation or resume. Browser tabs keep the available viewport height. [GameScene](src/app/game-scene.ts) is the starting scene. Its abort signal ends the multiplayer connection on shutdown or destruction. Wire features together here. Keep new gameplay in [feature folders](src/features/README.md).
 
 [Audio startup](src/app/audio.ts) requests iOS playback mode before Phaser creates the shared Web Audio context. On supported iPhones this allows effects in Silent Mode and may pause other media. GameScene retries interrupted audio on foreground and touch events. Check both effects after locking and reopening the installed app on a real iPhone. The packaged browser test simulates the session and blocked resume.
 
