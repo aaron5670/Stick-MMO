@@ -4,6 +4,7 @@ import type { Reaction } from './pedestrians.ts'
 import { escapeFeet, pedestrianHealth, returnMs, routePosition, sprintMs } from './pedestrians.ts'
 import type { Shot } from './pistol.ts'
 import { range, shoot } from './pistol.ts'
+import { absentWalkers } from './population.ts'
 import { pursuit } from './pursuit.ts'
 import type { Point } from './rift-city.ts'
 import { rivalries } from './rivalries.ts'
@@ -82,8 +83,19 @@ export function encounters(director?: {
   const scan = rivalries()
   const ambient = witnesses((id) => available(id) && !director?.owns(id))
 
+  let absent: number[] = []
+  function resize(players: number, ms: number) {
+    absent = absentWalkers(players)
+    for (const id of absent) {
+      endDuel(id)
+      active.delete(id)
+      ambient.cancel(id)
+      director?.release(id, ms)
+    }
+  }
+
   function available(id: number) {
-    return !(active.has(id) || health.defeated.has(id))
+    return !(absent.includes(id) || active.has(id) || health.defeated.has(id))
   }
 
   function position(id: number, at: number) {
@@ -111,7 +123,12 @@ export function encounters(director?: {
     const origin = position(id, at)
     let delay = backupDelayMs
     for (const ally of members) {
-      if (ally === id || health.defeated.has(ally) || distance(origin, position(ally, at)) > alertRadius) {
+      if (
+        ally === id ||
+        absent.includes(ally) ||
+        health.defeated.has(ally) ||
+        distance(origin, position(ally, at)) > alertRadius
+      ) {
         continue
       }
       endDuel(ally)
@@ -328,7 +345,7 @@ export function encounters(director?: {
     for (const id of ids) {
       active.delete(id)
     }
-    return ids
+    return absent.concat(ids.filter((id) => !absent.includes(id)))
   }
 
   function reactions() {
@@ -338,9 +355,22 @@ export function encounters(director?: {
   function street(ms: number, nav: Travel['nav'], near: (p: Point) => boolean) {
     const rows = reactions()
     if (director) {
-      rows.push(...director.step(ms, nav, rows, health.defeated, near, ambient.reserved))
+      const unavailable = new Map(health.defeated)
+      for (const id of absent) {
+        unavailable.set(id, ms)
+      }
+      rows.push(...director.step(ms, nav, rows, unavailable, near, ambient.reserved))
     }
     return rows
   }
-  return { hit, respond, street, reactions, witnesses: ambient.sample, defeated: health.defeated, down }
+  return {
+    resize,
+    hit,
+    respond,
+    street,
+    reactions,
+    witnesses: ambient.sample,
+    defeated: health.defeated,
+    down,
+  }
 }

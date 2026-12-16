@@ -15,7 +15,12 @@ export function startPedestrians(
 ): Solo {
   let hearts = createHearts()
   let orb = createRiftOrb()
-  let crowd = encounters(createDirector?.())
+  function createCrowd() {
+    const simulation = encounters(createDirector?.())
+    simulation.resize(1, 0)
+    return simulation
+  }
+  let crowd = createCrowd()
   let life: { hp: number; orbAt?: number; healing?: StreetFrame['healing']; respawnTick?: number } = {
     hp: maxHp,
   }
@@ -28,7 +33,7 @@ export function startPedestrians(
     reset() {
       hearts = createHearts()
       orb = createRiftOrb()
-      crowd = encounters(createDirector?.())
+      crowd = createCrowd()
       life = { hp: maxHp }
       shots = []
       points = 0
@@ -37,7 +42,7 @@ export function startPedestrians(
     // Defeated walkers stop
     // receiving hits immediately, even while their final stagger is visible.
     *targets(positions) {
-      for (const [id, position] of walkers(positions)) {
+      for (const [id, position] of walkers(positions, crowd.down(ms))) {
         if (!crowd.defeated.has(id)) {
           yield [id, position]
         }

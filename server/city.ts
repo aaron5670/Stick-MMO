@@ -186,6 +186,13 @@ export function createCity(seed?: number) {
     throw new Error('No open pavement near arrival')
   }
 
+  function resizeCrowd() {
+    crowd.resize(players.size, tick * tickMs)
+    down = crowd.down(tick * tickMs)
+    reactions = reactions.filter((reaction) => !down.includes(reaction.id))
+    witnesses = crowd.witnesses()
+  }
+
   function join(session: string) {
     serial += 1
     const id = serial
@@ -207,6 +214,7 @@ export function createCity(seed?: number) {
       seen: new Map(),
     }
     players.set(session, player)
+    resizeCrowd()
     byId.set(id, player)
     scores.join(id)
     cells[bucket(position)].add(player)
@@ -219,6 +227,7 @@ export function createCity(seed?: number) {
       byId.delete(player.id)
       scores.leave(player.id)
       players.delete(session)
+      resizeCrowd()
     }
   }
 
@@ -254,7 +263,7 @@ export function createCity(seed?: number) {
   }
 
   function* targets(player: Walker): Generator<[number, Point]> {
-    for (const target of walkers(positions)) {
+    for (const target of walkers(positions, down)) {
       if (!crowd.defeated.has(target[0])) {
         yield target
       }

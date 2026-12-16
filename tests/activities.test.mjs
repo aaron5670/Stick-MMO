@@ -46,7 +46,7 @@ test('Defeat releases the conversation and respawn allows the next walk', () => 
 })
 
 test('A late observer sees the same fountain conversation, which yields to a witness reaction', () => {
-  const city = createCity(44)
+  const city = createCity(3)
   city.join('first')
   for (let ms = 0; ms < 60_000; ms += tickMs) {
     city.advance()

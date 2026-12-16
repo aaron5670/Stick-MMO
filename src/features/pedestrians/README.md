@@ -2,6 +2,10 @@
 
 [GameScene](../../app/game-scene.ts) provides the standalone simulation to the map and its target list and hit callback to the pistol. [The adapter](index.ts) advances travel, encounters, local HP and respawn while the room is unavailable. The first online sample clears this state. Online, the [room](../../../server/city.ts) makes every gameplay decision.
 
+## Population
+
+The [roster](../../core/city/population.ts) starts with 15 walkers. Each connected player replaces one from the end, down to two permanent patrol slots per crew. Leaving restores the same slot. Standalone counts the local player, leaving 14 walkers. Defeat still hides a walker temporarily until respawn. The room includes absent routes in the existing hidden list and excludes them from encounters and visits.
+
 ## Daily routines
 
 Each walking entry in [Rift City](../../core/city/rift-city.ts) has an opening walk and [destinations](../../core/city/destinations.ts) keyed by the same negative ID. The walker visits alternate sides of their neighbourhood, choosing among three destinations on each side. Each set of three gets a new order after all its stops have been visited. Walkers linger at destinations and sometimes hesitate mid-trip. The clock, walker ID and visit number determine the choices. A crew partner can share the same sequence with a separate set of feet and a slight delay.
