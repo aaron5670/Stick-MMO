@@ -6,6 +6,7 @@ import type { Point } from '../../core/city/rift-city.ts'
 import type { CityLink, PaintPistol, Pistol, Solo, StreetFrame } from '../../core/protocol.ts'
 import { tickMs } from '../../core/protocol.ts'
 import { effects } from './effects.ts'
+import { pistolAudio } from './sound.ts'
 
 export { loadPistol } from './effects.ts'
 
@@ -27,6 +28,7 @@ export function startPistol(
   link?: CityLink
 ): Pistol {
   const draw = effects(scene)
+  const audio = pistolAudio(scene, signal)
   const local: Shot[] = []
   let pending: Point | undefined
   let cursor: Point | undefined
@@ -90,6 +92,10 @@ export function startPistol(
     shared = online
   }
 
+  function aimAngle() {
+    return cursor && !disabled ? Math.atan2(cursor[1], cursor[0]) : undefined
+  }
+
   const paint: PaintPistol = (travel, view, crowd) => {
     const now = view.id === 0 ? view.tick * tickMs : performance.now()
     if (travel.feet[0] !== feet[0]) {
@@ -106,10 +112,12 @@ export function startPistol(
         solo.hit(shot, travel)
       }
       local.push(shot)
+      audio?.local()
       facing = Math.sign(pending[0]) || facing
       pending = undefined
     }
-    const angle = cursor && !disabled ? Math.atan2(cursor[1], cursor[0]) : undefined
+    audio?.street(view, travel.riding ? travel.cabin : feet, crowd)
+    const angle = aimAngle()
     link?.look(angle)
     const poses = draw(local, now, view, angle)
     for (const id of view.down ?? []) {

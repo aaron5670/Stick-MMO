@@ -9,6 +9,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { unzipSync } from 'fflate'
 import { chromium, webkit } from 'playwright'
 import { expectPistol } from './aim.mjs'
+import { checkExchange, checkReplies, clearShots, monitorShots } from './audio.mjs'
 import { watchGreeting } from './greetings.mjs'
 import { reachTerminal } from './keyboard.mjs'
 import { fleeSquare } from './pursuit.mjs'
@@ -88,6 +89,9 @@ async function visit(browser, phone = false) {
       errors.push(req.url())
     }
   })
+  if (!recording) {
+    await monitorShots(page)
+  }
   await page.goto(origin)
 
   await page.locator('#game canvas').waitFor()
@@ -201,12 +205,14 @@ async function gangEncounter(a, b) {
   // Wait for clear space above the second player. The pair now leaves
   // the square and the height of the purple cap changes along the way.
   const [x, y] = await headPosition(a, [660, 240, 165, 94], [0xc3_70_ff], false)
+  await Promise.all([clearShots(a), clearShots(b)])
   await a.mouse.click(x, y + 17)
   // Sample on animation frames so locator backoff cannot skip the short
   // interval between the two replies.
   await a.waitForFunction(() => document.querySelector('[role="meter"]')?.textContent === '80/100')
   await health(a, 70)
   await health(b, 100)
+  await Promise.all([checkReplies(a, 2), checkReplies(b, 3)])
   await Promise.all([shot(a, 'gang-desktop'), shot(b, 'gang-mobile')])
 }
 
@@ -221,6 +227,7 @@ async function together(a, b) {
   await a.mouse.move(300, 395)
   await Promise.all([expectPistol(a, 595, 395), expectPistol(b, 61, 417)])
   await shot(b, 'online-aim')
+  await Promise.all([clearShots(a), clearShots(b)])
   await a.mouse.click(740, 395)
   // Extra presses during recovery must not exhaust the room's message budget.
   await a.locator('#game canvas').evaluate((canvas) => {
@@ -245,6 +252,7 @@ async function together(a, b) {
   await Promise.all([reaction(a, 640, 375), reaction(b, 103, 399)])
   await health(a, 90)
   await shot(a, 'health-hit')
+  await Promise.all([checkExchange(a, 1, 2, 1), checkExchange(b, -1, 1, 2)])
   await defeat(a, b)
   await gangEncounter(a, b)
   await a.mouse.move(270, 395)
@@ -314,9 +322,11 @@ try {
   const a = await visit(instance)
   await online(a, 1)
   if (!recording) {
+    await a.keyboard.press('Shift')
     await watchGreeting(a)
     await shot(a, 'greeting-online')
     await watchRivals(a)
+    await checkReplies(a, 2)
     await health(a, 100)
     await shot(a, 'rivals-online')
   }
@@ -325,6 +335,7 @@ try {
   if (recording) {
     await recordWalk(a, b)
   } else {
+    await b.keyboard.press('Shift')
     await together(a, b)
     await stop(server)
     await a.getByText('Reconnecting…', { exact: true }).waitFor()
@@ -332,12 +343,14 @@ try {
     await ready()
     await online(a, 1)
     await health(a, 100)
+    await clearShots(a)
     await provokeWalker(a)
     await health(a, 90)
+    await checkReplies(a, 1)
     await shot(a, 'online-defender')
     await rideAfterReconnect(a)
     console.log(
-      'Clean ZIP passed health check, greetings, autonomous rivals, gang and solo retaliation, two-way damage, defeat, respawn, pistol flashes and movement, collision, reload, leave, reconnect and cable car'
+      'Clean ZIP passed health check, greetings, autonomous rivals, gang and solo retaliation, two-way damage, defeat, respawn, pistol flashes, positional player and NPC audio, movement, collision, reload, leave, reconnect and cable car'
     )
   }
   assert.deepEqual(errors, [])

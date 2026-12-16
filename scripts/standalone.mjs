@@ -26,10 +26,10 @@ const read = (file) => readFileSync(file, 'utf8')
 const data = (file, mime) => `data:${mime};base64,${readFileSync(file).toString('base64')}`
 function inlineScript(path) {
   // The SDK is the sole lazy import. Keep it in the HTML without another server route.
-  // Let Vite emit the large sprite sheets as assets. Inline them only in
+  // Let Vite emit the sprite sheets and audio as assets. Inline them only in
   // the standalone document so the JS chunk budget measures executable code.
-  const source = read(`dist/${path}`).replaceAll(/"\/assets\/(?<file>[\w-]+\.png)"/gu, (_, file) =>
-    JSON.stringify(data(`dist/assets/${file}`, 'image/png'))
+  const source = read(`dist/${path}`).replaceAll(/"\/assets\/(?<file>[\w-]+\.(?:png|wav))"/gu, (_, file) =>
+    JSON.stringify(data(`dist/assets/${file}`, file.endsWith('.wav') ? 'audio/wav' : 'image/png'))
   )
   return source.replaceAll(
     /import\("\.\/(?<file>[\w-]+\.js)"\)/gu,

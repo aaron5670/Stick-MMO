@@ -7,6 +7,7 @@ import { tickMs } from '../../core/protocol.ts'
 import damage from './damage.png?url'
 import flash from './flash.png?url'
 import spark from './spark.png?url'
+import street from './street.wav?url'
 import tracer from './tracer.png?url'
 
 const sheets = {
@@ -18,6 +19,9 @@ const sheets = {
 type Sheet = keyof typeof sheets
 
 export function loadPistol(scene: Phaser.Scene) {
+  if ('context' in scene.sound) {
+    scene.load.audio('pistol', street)
+  }
   for (const [name, { url, frameWidth, frameHeight }] of Object.entries(sheets)) {
     scene.load.spritesheet(name, url, { frameWidth, frameHeight })
   }

@@ -69,6 +69,19 @@ function build(cwd) {
 async function route(page) {
   await page.locator('#game canvas').waitFor()
   await page.getByText('Offline', { exact: true }).waitFor()
+  if (process.env.REVIEW_AUDIO) {
+    const { width, height } = page.viewportSize()
+    const zoom = Math.max(width / 512, height / 366)
+    const shoot = (x, y) => (width < 500 ? page.touchscreen.tap(x, y) : page.mouse.click(x, y))
+    await page.waitForTimeout(1150)
+    await shoot(width / 2 + 54 * zoom, height / 2 - 24 * zoom)
+    await page.waitForTimeout(1700)
+    await shoot(width * 0.17, height / 2)
+    await page.waitForTimeout(170)
+    await shoot(width * 0.84, height / 2)
+    await fleeSquare(page)
+    return
+  }
   if (process.env.REVIEW_STICKS) {
     await page.waitForTimeout(750)
     if (page.viewportSize().width < 500) {

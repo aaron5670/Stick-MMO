@@ -1,0 +1,82 @@
+import type Phaser from 'phaser'
+import { shotMix, streetShots } from './mix.ts'
+
+export function pistolAudio(scene: Phaser.Scene, signal: AbortSignal) {
+  const clip: AudioBuffer | undefined = scene.cache.audio.get('pistol')
+  if (!(clip && 'context' in scene.sound)) {
+    return
+  }
+  const buffer = clip
+  const { context, destination } = scene.sound
+  const limiter = context.createDynamicsCompressor()
+  limiter.threshold.value = -5
+  limiter.knee.value = 2
+  limiter.ratio.value = 16
+  limiter.attack.value = 0.002
+  limiter.release.value = 0.1
+  limiter.connect(destination)
+  const active = new Set<AudioBufferSourceNode>()
+  function silence() {
+    for (const source of active) {
+      source.stop()
+    }
+    active.clear()
+  }
+  window.addEventListener('blur', silence, { signal })
+  signal.addEventListener(
+    'abort',
+    () => {
+      silence()
+      limiter.disconnect()
+    },
+    { once: true }
+  )
+
+  const local = shotMix(0, 0)
+  let take = 0
+  function play({ gain, cutoff, echo, pan }: NonNullable<typeof local>) {
+    const start = context.currentTime
+    const rate = 0.985 + Math.random() * 0.03
+    const offset = take * 0.8
+    take = (take + 1 + Math.floor(Math.random() * 5)) % 6
+    function layer(at: number, duration: number, volume: number, balance: number) {
+      const source = context.createBufferSource()
+      source.buffer = buffer
+      source.playbackRate.value = rate
+      const filter = context.createBiquadFilter()
+      filter.frequency.value = Math.min(cutoff, context.sampleRate / 2)
+      filter.Q.value = -3
+      const level = context.createGain()
+      level.gain.value = volume
+      const stereo = context.createStereoPanner()
+      if (at === 0) {
+        stereo.channelCountMode = 'explicit'
+        stereo.channelCount = 1
+      }
+      stereo.pan.value = balance
+      source.connect(filter).connect(level).connect(stereo).connect(limiter)
+      active.add(source)
+      source.onended = () => {
+        active.delete(source)
+        stereo.disconnect()
+      }
+      source.start(start, offset + at, duration)
+    }
+    // Leave a short guard between the dry crack and its wider street reflections.
+    layer(0, 0.19, gain, pan)
+    layer(0.2, 0.59, gain * echo, pan * 0.4)
+  }
+
+  return {
+    local() {
+      if (local && !document.hidden && (context.state === 'running' || !active.size)) {
+        play(local)
+      }
+    },
+    street: streetShots((mix) => {
+      if (context.state === 'running' && !document.hidden && active.size < 32) {
+        play(mix)
+      }
+    }),
+  }
+}

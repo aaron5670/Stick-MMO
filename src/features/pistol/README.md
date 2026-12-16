@@ -16,3 +16,11 @@ The original 30 fps transparent frames come from [PixelFX](https://github.com/pa
 | spark  | impacts/hit-spark         | 3, 6           | 15              | 6       |
 
 Follow [verification](../../../AGENTS.md#verify-the-change). Inspect the clips for hand alignment, left and right travel, flash visibility on paving and asphalt, and smoke clearing. Compare both clients during quick follow-up shots in the packaged online test.
+
+## Street audio
+
+The original Option A recording in [street.wav](street.wav) contains six 800 ms stereo slots at 48 kHz. Each slot starts with the dry sound and stores its matching street reflections at 200 ms. Both layers start together at playback, with a shared pitch variation. The standalone build embeds the WAV. Phaser unlocks Web Audio on user input and routes the mix through its master volume.
+
+Play local audio on launch. Play room and standalone NPC releases once on the street clock. Ignore the local echo, old visual tails and shots missed while audio was locked. [The mix](mix.ts) measures world pixels from the listener to the shooter at release. The direct sound reaches −4 dB at 48 pixels, −11 dB at 132 and −20 dB at 240, with softer high frequencies and proportionally wider reflections. It fades out at 320 pixels or when the room stops sharing the shooter. The shared compressor and remote voice limit leave room for local input.
+
+Run `npm run test:online` to check two-way stereo direction, local and remote shot counts and audible NPC replies on both clients. Use `REVIEW_AUDIO=1 npm run review` for the crew response and quick follow-up shots. The videos capture visuals only.
