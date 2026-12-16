@@ -31,6 +31,11 @@ function aimArms(g: Ink, pose: Pose, lean: number, y: number, ink: number) {
     .lineTo(x, wrist)
     .strokePath()
   g.save().translateCanvas(x, wrist).rotateCanvas(tilt)
+  if (pose.rpg) {
+    launcher(g)
+    g.restore()
+    return
+  }
   if (pose.orb) {
     // The two arcs cradle a floating core that contracts on release.
     g.translateCanvas(6, 0).scaleCanvas(1 - kick * 0.25, 1 - kick * 0.25)
@@ -53,6 +58,30 @@ function aimArms(g: Ink, pose: Pose, lean: number, y: number, ink: number) {
     .fillStyle(0xff_b4_33)
     .fillRect(6, -3, 2, 1)
   g.restore()
+}
+
+function launcher(g: Ink) {
+  g.fillStyle(charcoal)
+    .fillRect(-18, -4, 27, 8)
+    .fillRect(-21, -6, 5, 12)
+    .fillRect(5, -6, 4, 12)
+    .fillTriangle(8, -5, 8, 5, 16, 0)
+    .fillRect(-4, 3, 4, 5)
+  g.fillStyle(0x40_4d_24)
+    .fillRect(-17, -3, 22, 6)
+    .fillStyle(0x79_8c_38)
+    .fillRect(-17, -3, 22, 4)
+    .fillStyle(0xd5_e5_75)
+    .fillRect(-16, -3, 20, 1)
+  for (const x of [-20, 6]) {
+    g.fillStyle(0x6a_6e_85).fillRect(x, -5, 2, 10).fillStyle(ivory).fillRect(x, -5, 2, 2)
+  }
+  g.fillStyle(0xfc_6d_20)
+    .fillRect(-13, -3, 2, 6)
+    .fillRect(1, -3, 2, 6)
+    .fillTriangle(9, -3, 9, 3, 14, 0)
+    .fillStyle(0xff_de_56)
+    .fillTriangle(9, -3, 9, 0, 14, 0)
 }
 
 function playerMarker(g: Ink, y: number, angle = 0) {

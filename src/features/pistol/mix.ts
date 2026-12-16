@@ -34,7 +34,7 @@ type Mix = NonNullable<ReturnType<typeof shotMix>>
 
 // Both simulations retain the same shot objects for the lifetime of the smoke.
 // Consume each launch once, even when the audio context is still locked.
-export function streetShots(play: (mix: Mix, orb?: true) => void) {
+export function streetShots(play: (mix: Mix, shot: Shot) => void) {
   const heard = new WeakSet<Shot>()
   return (view: StreetFrame, listener: Point, crowd: Point[]) => {
     for (const [id, shot] of view.shots ?? []) {
@@ -47,7 +47,7 @@ export function streetShots(play: (mix: Mix, orb?: true) => void) {
       const [x, y] = player ? [player[1], player[2]] : (crowd[-id - 1] ?? shot.from)
       const mix = shotMix(x - listener[0], y - listener[1])
       if (mix) {
-        play(mix, shot.orb)
+        play(mix, shot)
       }
     }
   }

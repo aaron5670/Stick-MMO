@@ -1,0 +1,73 @@
+import { distance } from './navigation.ts'
+import type { Shot } from './pistol.ts'
+import { range, shoot } from './pistol.ts'
+import type { Point } from './rift-city.ts'
+import type { Travel } from './travel.ts'
+import type { Equipment } from './weapon-pickup.ts'
+import { weaponPickup } from './weapon-pickup.ts'
+
+const blastRadius = 34
+export const rocketReach = range + blastRadius
+
+const spots: Point[] = [
+  [675, 647],
+  [252, 463],
+  [403, 650],
+  [415, 1020],
+  [530, 556],
+  [1094, 645],
+  [968, 1020],
+  [1390, 996],
+  [1710, 620],
+  [1790, 1030],
+]
+
+export function createRpg(draw?: (limit: number) => number) {
+  return weaponPickup(spots, 'rpgAt', draw)
+}
+
+// Keep one release for playback, with a separate hit record for each nearby actor.
+export function contacts(shot: Shot) {
+  return shot.splash ? [shot, ...shot.splash] : [shot]
+}
+
+export function playerShot(
+  at: number,
+  origin: Point,
+  aim: Point,
+  nav: Travel['nav'],
+  targets: Iterable<[number, Point]>,
+  equipment: Equipment
+): Shot {
+  if (equipment.rpgAt === undefined) {
+    return shoot(at, origin, aim, nav.open, targets, equipment.orbAt)
+  }
+  const actors = Array.from(targets)
+  const shot = shoot(at, origin, aim, nav.open, actors)
+  shot.rpg = true
+  shot.contact = true
+  // A wall contact is the first blocked pixel. Keep the blast on the open side.
+  const dx = Math.cos(shot.angle)
+  const dy = Math.sin(shot.angle)
+  if (!nav.open(shot.to)) {
+    shot.to = [shot.to[0] - dx, shot.to[1] - dy]
+  }
+  const splash: Shot[] = []
+  for (const [hit, feet] of actors) {
+    if (hit === shot.hit || distance(shot.to, feet) > blastRadius || !nav.clear(shot.to, feet)) {
+      continue
+    }
+    const angle = Math.atan2(feet[1] - shot.to[1], feet[0] - shot.to[0])
+    splash.push({
+      ...shot,
+      hit,
+      hitDistance: distance(origin, feet),
+      angle,
+      to: [feet[0] - 6 * Math.cos(angle), feet[1] - 6 * Math.sin(angle)],
+    })
+  }
+  if (splash.length) {
+    shot.splash = splash
+  }
+  return shot
+}

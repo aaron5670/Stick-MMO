@@ -9,6 +9,8 @@ export interface Shot {
   hitDistance?: number
   orb?: true
   remainingHp?: number
+  rpg?: true
+  splash?: Shot[]
   to: Point
   variant: number
 }
@@ -21,11 +23,18 @@ export interface Pose {
   kick?: number
   lift?: number
   orb?: true
+  rpg?: true
   stagger?: number
 }
 
 export const handHeight = 21
-export function shotIntervalMs(orbAt?: number) {
+const rocketInterval = 1200
+export const rocketFlight = 140
+export const blastLife = 1000
+export function shotIntervalMs(orbAt?: number, rpgAt?: number) {
+  if (rpgAt !== undefined) {
+    return rocketInterval
+  }
   return orbAt === undefined ? 800 : 400
 }
 const recovery = 100
@@ -33,15 +42,22 @@ export const reach = 24
 export const flight = 60
 export const smokeLife = 720
 export function shotLife(shot: Shot) {
+  if (shot.rpg) {
+    return rocketFlight + Math.max(blastLife, 1050)
+  }
   return shot.remainingHp === undefined ? smokeLife : flight + 1050
 }
 export const range = 180
 const closeRange = 85
 
 const pistolDamage = { player: 10, walker: 27 }
+const rpgDamage = { player: 40, walker: 54 }
 const orbDamage = { player: 20, walker: 36 }
 
 export function maxDamage(shot: Shot, target: 'player' | 'walker') {
+  if (shot.rpg) {
+    return rpgDamage[target]
+  }
   return (shot.orb ? orbDamage : pistolDamage)[target]
 }
 
@@ -51,9 +67,9 @@ export function hitDamage(shot: Shot, target: 'player' | 'walker') {
   return Math.round(maxDamage(shot, target) * (1 - progress / 2))
 }
 
-export function canFire(aim: Point, now: number, last = Number.NEGATIVE_INFINITY) {
+export function canFire(aim: Point, now: number, last = Number.NEGATIVE_INFINITY, rocket = false) {
   const length = Math.hypot(...aim)
-  return length >= 1 && length <= 1024 && now - last >= recovery
+  return length >= 1 && length <= 1024 && now - last >= (rocket ? rocketInterval : recovery)
 }
 
 // Sample the shared street mask at ground level,

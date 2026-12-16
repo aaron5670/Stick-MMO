@@ -1,4 +1,6 @@
 import type Phaser from 'phaser'
+import type { Shot } from '../../core/city/pistol.ts'
+import type { Point } from '../../core/city/rift-city.ts'
 import { shotMix, streetShots } from './mix.ts'
 
 export function pistolAudio(scene: Phaser.Scene, signal: AbortSignal, onShot?: () => void) {
@@ -8,6 +10,8 @@ export function pistolAudio(scene: Phaser.Scene, signal: AbortSignal, onShot?: (
   }
   const buffer = clip
   const pulse: AudioBuffer | undefined = scene.cache.audio.get('rift-pulse')
+  const rocket: AudioBuffer | undefined = scene.cache.audio.get('rpg-launch')
+  const explosion: AudioBuffer | undefined = scene.cache.audio.get('rpg-blast')
   const { context, destination } = scene.sound
   const limiter = context.createDynamicsCompressor()
   limiter.threshold.value = -5
@@ -35,15 +39,17 @@ export function pistolAudio(scene: Phaser.Scene, signal: AbortSignal, onShot?: (
 
   const local = shotMix(0, 0)
   let take = 0
-  function play({ gain, cutoff, echo, pan }: NonNullable<typeof local>, orb?: true) {
-    onShot?.()
+  function play({ gain, cutoff, echo, pan }: NonNullable<typeof local>, sample?: AudioBuffer) {
+    if (!sample || sample !== explosion) {
+      onShot?.()
+    }
     const start = context.currentTime
     const rate = 0.985 + Math.random() * 0.03
-    const offset = orb ? 0 : take * 0.8
+    const offset = sample ? 0 : take * 0.8
     take = (take + 1 + Math.floor(Math.random() * 5)) % 6
     function layer(at: number, duration: number, volume: number, balance: number) {
       const source = context.createBufferSource()
-      source.buffer = orb && pulse ? pulse : buffer
+      source.buffer = sample ?? buffer
       source.playbackRate.value = rate
       const filter = context.createBiquadFilter()
       filter.frequency.value = Math.min(cutoff, context.sampleRate / 2)
@@ -64,20 +70,37 @@ export function pistolAudio(scene: Phaser.Scene, signal: AbortSignal, onShot?: (
       }
       source.start(start, offset + at, duration)
     }
+    if (sample && sample === explosion) {
+      layer(0, sample.duration, gain, pan)
+      return
+    }
     // Leave a short guard between the dry crack and its wider street reflections.
     layer(0, 0.19, gain, pan)
     layer(0.2, 0.59, gain * echo, pan * 0.4)
   }
 
+  function clipFor(shot: Shot) {
+    if (shot.rpg) {
+      return rocket
+    }
+    return shot.orb ? pulse : undefined
+  }
+
   return {
-    local(orb?: true) {
-      if (local && !document.hidden && (context.state === 'running' || !active.size)) {
-        play(local, orb)
+    blast([x, y]: Point, [u, v]: Point) {
+      const mix = shotMix(x - u, y - v)
+      if (explosion && mix && context.state === 'running' && !document.hidden && active.size < 32) {
+        play(mix, explosion)
       }
     },
-    street: streetShots((mix, orb) => {
+    local(shot: Shot) {
+      if (local && !document.hidden && (context.state === 'running' || !active.size)) {
+        play(local, clipFor(shot))
+      }
+    },
+    street: streetShots((mix, shot) => {
       if (context.state === 'running' && !document.hidden && active.size < 32) {
-        play(mix, orb)
+        play(mix, clipFor(shot))
       }
     }),
   }

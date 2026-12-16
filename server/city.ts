@@ -6,14 +6,16 @@ import { createNavigation, distance } from '../src/core/city/navigation.ts'
 import type { Reaction } from '../src/core/city/pedestrians.ts'
 import { pedestrianPositions, routePosition, walkers } from '../src/core/city/pedestrians.ts'
 import type { Shot } from '../src/core/city/pistol.ts'
-import { canFire, shoot } from '../src/core/city/pistol.ts'
+import { canFire } from '../src/core/city/pistol.ts'
 import { takeHit } from '../src/core/city/player-health.ts'
 import type { Point } from '../src/core/city/rift-city.ts'
 import { bounds, spawn } from '../src/core/city/rift-city.ts'
 import { createRiftOrb } from '../src/core/city/rift-orb.ts'
 import { createRound, randomArrival } from '../src/core/city/round.ts'
+import { contacts, createRpg, playerShot, rocketReach } from '../src/core/city/rpg.ts'
 import type { Travel } from '../src/core/city/travel.ts'
 import { createTravel } from '../src/core/city/travel.ts'
+import { equippedWeapon } from '../src/core/city/weapon-pickup.ts'
 import type { Command, Neighbour, Snapshot } from '../src/core/protocol.ts'
 import { defeated, maxHp, tickMs } from '../src/core/protocol.ts'
 
@@ -42,28 +44,39 @@ interface Walker {
   pending?: Command
   position: Point
   respawnTick?: number
+  rpgAt?: number
   scores?: Snapshot['scores']
   seen: Map<number, Neighbour>
   shot?: Shot
   travel: Travel
 }
 
-function neighbour({ id, position: [x, y], travel, look, orbAt }: Walker, prev?: Neighbour): Neighbour {
-  const equipped = orbAt !== undefined
+function neighbour(
+  { id, position: [x, y], travel, look, orbAt, rpgAt }: Walker,
+  prev?: Neighbour
+): Neighbour {
+  const equipped = equippedWeapon({ orbAt, rpgAt })
   if (
     prev &&
     prev[1] === x &&
     prev[2] === y &&
     prev[3] === travel.riding &&
     (prev[4] ?? undefined) === look &&
-    !!prev[5] === equipped
+    prev[5] === equipped
   ) {
     return prev
   }
   if (equipped) {
-    return [id, x, y, travel.riding, look ?? null, true]
+    return [id, x, y, travel.riding, look ?? null, equipped]
   }
   return look === undefined ? [id, x, y, travel.riding] : [id, x, y, travel.riding, look]
+}
+
+function equipmentSnapshot({ rpgAt, orbAt }: Walker) {
+  if (rpgAt !== undefined) {
+    return { rpgAt }
+  }
+  return orbAt === undefined ? {} : { orbAt }
 }
 
 function healthSnapshot({ hp, respawnTick }: Walker) {
@@ -151,6 +164,7 @@ export function createCity(seed?: number, round = createRound()) {
   const cells = Array.from({ length: columns * Math.ceil(bounds.height / cell) }, () => new Set<Walker>())
   const hearts = createHearts()
   const orb = createRiftOrb()
+  const rpg = createRpg()
   const crowd = encounters(cityDirector({ seed }))
   let witnesses: ReturnType<typeof crowd.witnesses> = []
   let reactions: Reaction[] = []
@@ -204,6 +218,7 @@ export function createCity(seed?: number, round = createRound()) {
     player.aim = undefined
     player.look = undefined
     player.orbAt = undefined
+    player.rpgAt = undefined
     player.healing = undefined
     player.shot = undefined
   }
@@ -270,12 +285,15 @@ export function createCity(seed?: number, round = createRound()) {
 
   function fire(session: string, value: unknown) {
     const player = players.get(session)
+    // Held input uses a browser clock. Allow one queued press across up to three
+    // ticks of delivery jitter, but never shorten the room's rocket cooldown.
+    const queuedTicks = player?.shot?.rpg ? 3 : 0
     if (
       player?.hp &&
       !player.travel.riding &&
       !player.aim &&
       point(value) &&
-      canFire(value, (tick + 1) * tickMs, player.shot?.at)
+      canFire(value, (tick + 1 + queuedTicks) * tickMs, player.shot?.at, player.shot?.rpg)
     ) {
       player.aim = value
     }
@@ -287,7 +305,8 @@ export function createCity(seed?: number, round = createRound()) {
         yield target
       }
     }
-    for (const other of nearby(player.position, 192, 192)) {
+    const extent = player.rpgAt === undefined ? 192 : rocketReach
+    for (const other of nearby(player.position, extent, extent)) {
       if (other !== player && other.hp && !other.travel.riding) {
         yield [other.id, other.position]
       }
@@ -329,15 +348,21 @@ export function createCity(seed?: number, round = createRound()) {
   function playerShots() {
     for (const player of players.values()) {
       const { aim } = player
-      player.aim = undefined
-      if (!aim || player.travel.riding) {
+      if (!(aim && player.hp) || player.travel.riding) {
+        player.aim = undefined
         continue
       }
-      player.shot = shoot(tick * tickMs, player.position, aim, nav.open, targets(player), player.orbAt)
-      crowd.hit(player.shot, player.id, player.position, nav)
-      if (player.shot.remainingHp === 0) {
-        round.kill(player.id, tick)
-        scores.npcKill(player.id)
+      if (!canFire(aim, tick * tickMs, player.shot?.at, player.shot?.rpg)) {
+        continue
+      }
+      player.aim = undefined
+      player.shot = playerShot(tick * tickMs, player.position, aim, nav, targets(player), player)
+      for (const contact of contacts(player.shot)) {
+        crowd.hit(contact, player.id, player.position, nav)
+        if (contact.remainingHp === 0) {
+          round.kill(player.id, tick)
+          scores.npcKill(player.id)
+        }
       }
     }
   }
@@ -364,7 +389,9 @@ export function createCity(seed?: number, round = createRound()) {
     deaths.clear()
     for (const player of players.values()) {
       if (player.shot?.at === tick * tickMs) {
-        applyHit(player.id, player.shot)
+        for (const contact of contacts(player.shot)) {
+          applyHit(player.id, contact)
+        }
       }
     }
     for (const [source, shot] of responses) {
@@ -405,6 +432,7 @@ export function createCity(seed?: number, round = createRound()) {
       const feet = locate(player.id)
       hearts.collect(tick * tickMs, player, feet)
       orb.collect(tick * tickMs, player, feet)
+      rpg.collect(tick * tickMs, player, feet)
     }
     // Visibility follows the new position after this tick’s pursuit step.
     reactions = crowd.street(tick * tickMs, nav, (p) =>
@@ -446,6 +474,7 @@ export function createCity(seed?: number, round = createRound()) {
     const observers = witnesses.filter(nearbyReaction)
     return {
       hearts: hearts.visible(visible),
+      ...(visible(rpg.position) ? { rpgPickup: rpg.position } : {}),
       ...(visible(orb.position) ? { orbPickup: orb.position } : {}),
       ...(observers.length ? { witnesses: observers } : {}),
       ...(local.length ? { reactions: local } : {}),
@@ -531,7 +560,7 @@ export function createCity(seed?: number, round = createRound()) {
       ...(changedScores ? { scores: rows } : {}),
       ...leaderDirection(viewer),
       ...healthSnapshot(viewer),
-      ...(viewer.orbAt === undefined ? {} : { orbAt: viewer.orbAt }),
+      ...equipmentSnapshot(viewer),
       ...(viewer.healing ? { healing: viewer.healing } : {}),
       ...localCrowd(viewer.position, fresh, shots),
       ...(initial || shots.length ? { shots } : {}),

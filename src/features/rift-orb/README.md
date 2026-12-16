@@ -1,6 +1,6 @@
 # Rift Orb
 
-One violet orb hovers at one of eleven random [street locations](../../core/city/rift-orb.ts). Walk within 16 pixels to equip it. It immediately reappears elsewhere for the next player. Riders, defeated players and current owners leave it in place. Boarding keeps the orb. Defeat or a new session restores the pistol.
+One violet orb hovers at one of eleven random [street locations](../../core/city/rift-orb.ts). Walk within 16 pixels to equip it. It immediately reappears elsewhere for the next player. Riders, defeated players and current owners leave it in place. Picking up an [RPG](../rpg/README.md) swaps the orb for the launcher and vice versa. Boarding keeps the orb. Defeat or a new session restores the pistol.
 
 Hold either mouse button, Space or the aim stick for a pulse every 400 ms. Single presses keep the [pistol's](../pistol/README.md) recovery and range. Each pulse takes 10–20 HP from a player or 18–36 HP from a walking pedestrian, following the pistol’s distance rule. At close range three pulses defeat a full-health walker. Both simulations collect after damage. The room stamps each shot with the equipped state at release. The collector gets the pickup time for a single chime, ring and name above their head. Nearby players get the held pose even when joining late.
 

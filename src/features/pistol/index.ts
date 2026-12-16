@@ -1,8 +1,9 @@
 import type Phaser from 'phaser'
 import { walkers } from '../../core/city/pedestrians.ts'
 import type { Shot } from '../../core/city/pistol.ts'
-import { canFire, handHeight, shoot, shotIntervalMs, shotLife } from '../../core/city/pistol.ts'
+import { canFire, handHeight, shotIntervalMs, shotLife } from '../../core/city/pistol.ts'
 import type { Point } from '../../core/city/rift-city.ts'
+import { playerShot } from '../../core/city/rpg.ts'
 import type { CityLink, PaintPistol, Pistol, Solo, StreetFrame } from '../../core/protocol.ts'
 import { tickMs } from '../../core/protocol.ts'
 import { effects } from './effects.ts'
@@ -28,10 +29,11 @@ export function startPistol(
   link?: CityLink,
   onShot?: () => void
 ): Pistol {
-  const draw = effects(scene)
   const audio = pistolAudio(scene, signal, onShot)
+  const draw = effects(scene, audio?.blast)
   const local: Shot[] = []
   const held = new Set<'mouse' | 'space'>()
+  let lastRocket = false
   let pending: Point | undefined
   let cursor: Point | undefined
   let lastPress = Number.NEGATIVE_INFINITY
@@ -42,7 +44,7 @@ export function startPistol(
 
   function fire(offset: Point) {
     const now = performance.now()
-    if (disabled || pending || !canFire(offset, now, lastPress)) {
+    if (disabled || pending || !canFire(offset, now, lastPress, lastRocket)) {
       return
     }
     lastPress = now
@@ -124,7 +126,7 @@ export function startPistol(
       pending = undefined
     }
     shared = online
-    if (held.size && performance.now() - lastPress >= shotIntervalMs(view.orbAt)) {
+    if (held.size && performance.now() - lastPress >= shotIntervalMs(view.orbAt, view.rpgAt)) {
       fireAtCursor()
     }
   }
@@ -144,19 +146,20 @@ export function startPistol(
     if (pending) {
       // Launch on the first frame after input, anchored to the displayed feet.
       const targets = view.id === 0 ? solo.targets(crowd) : onlineTargets(view, crowd)
-      const shot = shoot(now, feet, pending, travel.nav.open, targets, view.orbAt)
+      const shot = playerShot(now, feet, pending, travel.nav, targets, view)
       if (view.id === 0) {
         solo.hit(shot, travel)
       }
       local.push(shot)
-      audio?.local(shot.orb)
+      lastRocket = !!shot.rpg
+      audio?.local(shot)
       facing = Math.sign(pending[0]) || facing
       pending = undefined
     }
     audio?.street(view, travel.riding ? travel.cabin : feet, crowd)
     const angle = aimAngle()
     link?.look(angle)
-    const poses = draw(local, now, view, angle)
+    const poses = draw(local, now, travel.riding ? travel.cabin : feet, view, angle)
     for (const id of view.down ?? []) {
       poses.set(id, { hidden: true })
     }

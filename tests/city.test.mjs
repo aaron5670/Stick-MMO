@@ -138,7 +138,7 @@ test('Server steering stops at the cliff, and player footprints block both steer
 })
 
 test('Walking across the bridge removes distant players and sends them again on return', (t) => {
-  // Keep the random orb off the bridge for this unequipped round trip.
+  // Keep both random weapon pickups off this route so the returning walker is unequipped.
   t.mock.method(crypto, 'getRandomValues', (values) => values.fill(1))
   const city = createCity()
   city.join('a')

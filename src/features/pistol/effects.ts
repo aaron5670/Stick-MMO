@@ -1,7 +1,16 @@
 import Phaser from 'phaser'
 import type { Pose, Shot } from '../../core/city/pistol.ts'
-import { flight, handHeight, hitDamage, maxDamage, smokeLife } from '../../core/city/pistol.ts'
+import {
+  blastLife,
+  flight,
+  handHeight,
+  hitDamage,
+  maxDamage,
+  rocketFlight,
+  smokeLife,
+} from '../../core/city/pistol.ts'
 import type { Point } from '../../core/city/rift-city.ts'
+import { equippedWeapon } from '../../core/city/weapon-pickup.ts'
 import type { StreetFrame } from '../../core/protocol.ts'
 import { tickMs } from '../../core/protocol.ts'
 import blood from './blood.png?url'
@@ -19,7 +28,15 @@ const sheets = {
   tracer: { url: tracer, frameWidth: 200, frameHeight: 40 },
   spark: { url: spark, frameWidth: 136, frameHeight: 80 },
 }
-type Sheet = keyof typeof sheets | 'rift-pulse' | 'rift-burst' | 'rift-impact' | 'rift-damage'
+type Sheet =
+  | keyof typeof sheets
+  | 'rift-pulse'
+  | 'rift-burst'
+  | 'rift-impact'
+  | 'rift-damage'
+  | 'rpg-rocket'
+  | 'rpg-blast'
+  | 'rpg-damage'
 
 export function loadPistol(scene: Phaser.Scene) {
   if ('context' in scene.sound) {
@@ -33,11 +50,16 @@ export function loadPistol(scene: Phaser.Scene) {
 const sparkLife = 200
 
 function pose(shot: Shot, age: number, model: Pose) {
-  if (age >= 180) {
+  const duration = shot.rpg ? 300 : 180
+  if (age >= duration) {
     return
   }
   model.angle = shot.angle
-  model.lift = Math.min(1, (180 - age) / 80)
+  model.lift = Math.min(1, (duration - age) / 80)
+  if (shot.rpg) {
+    model.kick = 1.2 * Math.max(0, 1 - age / 220) ** 2
+    return
+  }
   model.kick = age < 20 ? 0 : Math.max(0, (90 - age) / 70)
 }
 
@@ -46,20 +68,26 @@ function aimPoses(model: (id: number) => Pose, view?: StreetFrame, angle?: numbe
   if (angle !== undefined) {
     model(0).aim = angle
   }
-  if (view?.orbAt !== undefined) {
-    model(0).orb = true
-  }
-  for (const [id, , , , look, orb] of view?.nearby.values() ?? []) {
-    if (orb) {
+  function equip(id: number, weapon: ReturnType<typeof equippedWeapon>) {
+    if (weapon === 'rpg') {
+      model(id).rpg = true
+    } else if (weapon) {
       model(id).orb = true
     }
+  }
+  if (view) {
+    equip(0, equippedWeapon(view))
+  }
+  for (const [id, , , , look, weapon] of view?.nearby.values() ?? []) {
+    equip(id, weapon)
     if (typeof look === 'number') {
       model(id).aim = look
     }
   }
 }
 
-export function effects(scene: Phaser.Scene) {
+export function effects(scene: Phaser.Scene, blast?: (at: Point, listener: Point) => void) {
+  const heard = new WeakSet<Shot>()
   const splashes = bloodEffects()
   const pool: Phaser.GameObjects.Image[] = []
   let used = 0
@@ -132,11 +160,62 @@ export function effects(scene: Phaser.Scene) {
       .setCrop(108 - tail, 0, 36 + tail, 60)
   }
 
+  function rocket(shot: Shot, age: number) {
+    if (age >= rocketFlight) {
+      return
+    }
+    const {
+      from: [x, y],
+      to: [u, v],
+      angle,
+    } = shot
+    const t = 0.06 + (0.94 * age) / rocketFlight
+    const z = y + (v - y) * t
+    const tail = Math.min(252, Math.ceil((t * Math.hypot(u - x, v - y)) / 0.65) + 16)
+    sprite(
+      'rpg-rocket',
+      Math.floor((8 * age) / rocketFlight),
+      x + (u - x) * t,
+      z - handHeight,
+      252,
+      42,
+      z + 2
+    )
+      .setScale(0.65)
+      .setRotation(angle)
+      .setCrop(252 - tail, 0, 36 + tail, 76)
+  }
+
+  function explosion(shot: Shot, since: number, listener: Point) {
+    if (!heard.has(shot)) {
+      heard.add(shot)
+      if (since < 150) {
+        blast?.(shot.to, listener)
+      }
+    }
+    if (since >= blastLife || !visible(shot.to)) {
+      return
+    }
+    const [x, y] = shot.to
+    if (reducedMotion.matches) {
+      if (since < 150) {
+        sprite('rpg-blast', 6, x, y - 5, 150, 196, y + 3).setScale(0.35)
+      }
+      return
+    }
+    const frame = Math.floor((since * 30) / blastLife)
+    sprite('rpg-blast', frame, x, y - 5, 150, 196, y + 3).setScale(0.6)
+  }
+
   function launch(shot: Shot, age: number, model: Pose) {
     if (age < 0 || age >= smokeLife) {
       return
     }
     pose(shot, age, model)
+    if (shot.rpg) {
+      rocket(shot, age)
+      return
+    }
     if (shot.orb) {
       pulse(shot, age)
       return
@@ -197,9 +276,10 @@ export function effects(scene: Phaser.Scene) {
     const side = lane % 2 === 0 ? 1 : -1
     const left = x + side * (below ? 38 : 20) - 10
     const top = y - (below ? 21 : 36) - Math.floor(lane / 2) * 23
+    const sheet = shot.orb ? 'rift-damage' : 'damage'
     const sequence = maxDamage(shot, 'walker') - hitDamage(shot, 'walker')
     sprite(
-      shot.orb ? 'rift-damage' : 'damage',
+      shot.rpg ? 'rpg-damage' : sheet,
       sequence * 33 + Math.floor(since * 0.03),
       left,
       top,
@@ -238,7 +318,7 @@ export function effects(scene: Phaser.Scene) {
       return
     }
     const age = Math.max(0, since - 16)
-    if (shot.orb || age >= sparkLife) {
+    if (shot.orb || shot.rpg || age >= sparkLife) {
       return
     }
     const sign = Math.cos(angle) < 0 ? -1 : 1
@@ -256,7 +336,7 @@ export function effects(scene: Phaser.Scene) {
     }
   }
 
-  return (local: Shot[], now: number, view?: StreetFrame, angle?: number) => {
+  return (local: Shot[], now: number, listener: Point, view?: StreetFrame, angle?: number) => {
     // Real elapsed time keeps stains from outliving ten minutes when a tab sleeps.
     const clock = performance.now()
     rows.clear()
@@ -268,11 +348,7 @@ export function effects(scene: Phaser.Scene) {
       poses.set(key, value)
       return value
     }
-    function contact(shot: Shot, age: number, own: boolean) {
-      const since = age - flight
-      if (!shot.contact || since < 0) {
-        return
-      }
+    function react(shot: Shot, since: number, own: boolean) {
       splashes.hit(shot, clock - since)
       impact(shot, since, own)
       if (shot.hit !== undefined && since < 120) {
@@ -281,10 +357,23 @@ export function effects(scene: Phaser.Scene) {
         target.stagger = Math.cos(shot.angle) * 4 * (1 - since / 120)
       }
     }
+    function contact(shot: Shot, age: number, own: boolean) {
+      const since = age - (shot.rpg ? rocketFlight : flight)
+      if (!shot.contact || since < 0) {
+        return
+      }
+      if (shot.rpg) {
+        explosion(shot, since, listener)
+      }
+      react(shot, since, own)
+      for (const hit of shot.splash ?? []) {
+        react(hit, since, own)
+      }
+    }
     for (const shot of local) {
       const age = now - shot.at
       launch(shot, age, model(0))
-      if (!view?.shots || view.id === 0) {
+      if (!(view?.shots && view.id !== 0)) {
         contact(shot, age, true)
       }
     }
