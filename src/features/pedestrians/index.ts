@@ -2,7 +2,7 @@ import { encounters } from '../../core/city/encounters.ts'
 import { createHearts } from '../../core/city/hearts.ts'
 import { walkers } from '../../core/city/pedestrians.ts'
 import { shotLife } from '../../core/city/pistol.ts'
-import { takeHits } from '../../core/city/player-health.ts'
+import { takeHit } from '../../core/city/player-health.ts'
 import { spawn } from '../../core/city/rift-city.ts'
 import { createRiftOrb } from '../../core/city/rift-orb.ts'
 import type { Solo, StreetFrame } from '../../core/protocol.ts'
@@ -62,7 +62,11 @@ export function startPedestrians(
       const locate = () => (life.hp && !travel.riding ? travel.feet : undefined)
       const replies = crowd.respond(ms, locate, travel.nav)
       shots = shots.filter(([, shot]) => ms - shot.at < shotLife(shot)).concat(replies)
-      takeHits(life, replies.filter(([, shot]) => shot.hit === 0).length, tick)
+      for (const [, shot] of replies) {
+        if (shot.hit === 0) {
+          takeHit(life, shot, tick)
+        }
+      }
       hearts.advance(ms)
       hearts.collect(ms, life, locate())
       orb.collect(ms, life, locate())

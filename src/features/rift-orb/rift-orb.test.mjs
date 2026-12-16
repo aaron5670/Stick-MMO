@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHearts } from '../../core/city/hearts.ts'
 import { distance } from '../../core/city/navigation.ts'
+import { pedestrianHealth } from '../../core/city/pedestrians.ts'
 import { shotIntervalMs } from '../../core/city/pistol.ts'
 import { createRiftOrb } from '../../core/city/rift-orb.ts'
 import { createTravel } from '../../core/city/travel.ts'
@@ -46,4 +47,18 @@ test('One living walker wins a contested orb, which immediately moves and skips 
   assert.equal(shotIntervalMs(player.orbAt), 800)
   orb.collect(250, other, second)
   assert.equal(other.orbAt, 250)
+})
+
+test('Three pulses defeat a walker and mixed damage stops at zero after respawn', () => {
+  const health = pedestrianHealth()
+  function hit(at, orb) {
+    const shot = { at, hit: -1, orb }
+    health.apply(shot)
+    return shot.remainingHp
+  }
+  assert.deepEqual([hit(0, true), hit(400, true), hit(800, true)], [72, 36, 0])
+  assert.deepEqual(health.down(1000), [-1])
+  assert.deepEqual(health.down(3800), [])
+  assert.deepEqual([hit(3800), hit(4600), hit(5400), hit(5800, true)], [81, 54, 27, 0])
+  assert.deepEqual(health.down(6000), [-1])
 })

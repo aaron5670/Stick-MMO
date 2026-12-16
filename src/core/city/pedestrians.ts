@@ -112,7 +112,7 @@ export function pedestrianHealth() {
     if (!id || id >= 0 || defeated.has(id) || people[-id - 1].length === 1) {
       return
     }
-    const remaining = (health.get(id) ?? 108) - 27
+    const remaining = Math.max(0, (health.get(id) ?? 108) - (shot.orb ? 36 : 27))
     health.set(id, remaining)
     shot.remainingHp = remaining
     if (!remaining) {

@@ -2,11 +2,11 @@
 
 One violet orb hovers at one of eleven random [street locations](../../core/city/rift-orb.ts). Walk within 16 pixels to equip it. It immediately reappears elsewhere for the next player. Riders, defeated players and current owners leave it in place. Boarding keeps the orb. Defeat or a new session restores the pistol.
 
-Hold either mouse button, Space or the aim stick for a pulse every 400 ms. Single presses keep the [pistol's](../pistol/README.md) recovery, range and damage. Both simulations collect after damage. The room stamps each shot with the equipped state at release. The collector gets the pickup time for a single chime, ring and name above their head. Nearby players get the held pose even when joining late.
+Hold either mouse button, Space or the aim stick for a pulse every 400 ms. Single presses keep the [pistol's](../pistol/README.md) recovery and range. Each pulse takes 20 HP from a player or 36 HP from a walking pedestrian. Three pulses defeat a full-health walker. Both simulations collect after damage. The room stamps each shot with the equipped state at release. The collector gets the pickup time for a single chime, ring and name above their head. Nearby players get the held pose even when joining late.
 
 ## Art and sound
 
-A violet core contracts in the hand as a white pulse sheds a broken tail, then a ring opens at contact and dissolves into stars. Travel takes 60 ms. The hand flare lasts 180 ms and contact lasts 320 ms. Smaller rings mark scenery, larger ones mark hits and misses leave no ring. The shared painter pools these images and keeps the normal damage cues. Reduced motion holds the pickup still and skips the collection ring, label rise and release flare.
+A violet core contracts in the hand as a white pulse sheds a broken tail, then a white diamond breaks into a violet ring and nine spinning shards on contact. Travel takes 60 ms. The hand flare lasts 180 ms. The custom PixelFX impact plays 12 frames at 30 fps around the center of a 96 × 96 tile. Its baked glow fades as the shards turn to glints. The shared painter pools the sprites, scales scenery impacts to 60% and skips misses. Confirmed walker hits show a violet −36. Reduced motion shows a single impact frame for 100 ms, holds the pickup still and skips the collection ring, label rise and release flare.
 
 Render [PixelFX](https://github.com/patch-gg/pixelfx/tree/5294518ce7c72e48b6100a744596e0acf57f2826) with the bundled [MIT notice](../pistol/LICENSE). The transparent sheets include light.
 

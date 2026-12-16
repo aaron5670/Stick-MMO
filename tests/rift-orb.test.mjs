@@ -47,7 +47,7 @@ test('The room owns orb placement, shot identity, visibility and loss on defeat'
   city.fire('a', [90, 0])
   city.advance()
   const hit = city.snapshot('b')
-  assert.equal(hit.hp, 90)
+  assert.equal(hit.hp, 80)
   assert.equal(hit.shots[0][1].orb, true)
   assert.equal(city.snapshot('b').shots, undefined)
   for (let i = 0; i < 10; i += 1) {

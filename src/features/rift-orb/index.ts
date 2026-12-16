@@ -4,7 +4,9 @@ import type { StreetFrame } from '../../core/protocol.ts'
 import { tickMs } from '../../core/protocol.ts'
 import orb from './arcane-orb.png?url'
 import burst from './collect-burst.png?url'
+import damage from './damage-36.png?url'
 import equip from './equip.wav?url'
+import impact from './impact.png?url'
 import bolt from './plasma-shot.png?url'
 import pulse from './pulse.wav?url'
 
@@ -12,6 +14,8 @@ export function loadRiftOrb(scene: Phaser.Scene) {
   scene.load.spritesheet('rift-orb', orb, { frameWidth: 136, frameHeight: 112, endFrame: 35 })
   scene.load.spritesheet('rift-burst', burst, { frameWidth: 112, frameHeight: 108, endFrame: 41 })
   scene.load.spritesheet('rift-pulse', bolt, { frameWidth: 144, frameHeight: 60, endFrame: 23 })
+  scene.load.spritesheet('rift-impact', impact, { frameWidth: 96, frameHeight: 96, endFrame: 11 })
+  scene.load.spritesheet('rift-damage', damage, { frameWidth: 76, frameHeight: 68, endFrame: 32 })
   if ('context' in scene.sound) {
     scene.load.audio('rift-equip', equip)
     scene.load.audio('rift-pulse', pulse)
@@ -19,7 +23,7 @@ export function loadRiftOrb(scene: Phaser.Scene) {
 }
 
 export function startRiftOrb(scene: Phaser.Scene) {
-  for (const key of ['rift-orb', 'rift-burst', 'rift-pulse']) {
+  for (const key of ['rift-orb', 'rift-burst', 'rift-pulse', 'rift-impact', 'rift-damage']) {
     scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST)
   }
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')

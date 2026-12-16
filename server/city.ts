@@ -6,7 +6,7 @@ import type { Reaction } from '../src/core/city/pedestrians.ts'
 import { pedestrianPositions, routePosition, walkers } from '../src/core/city/pedestrians.ts'
 import type { Shot } from '../src/core/city/pistol.ts'
 import { canFire, shoot } from '../src/core/city/pistol.ts'
-import { takeHits } from '../src/core/city/player-health.ts'
+import { takeHit } from '../src/core/city/player-health.ts'
 import type { Point } from '../src/core/city/rift-city.ts'
 import { bounds, spawn } from '../src/core/city/rift-city.ts'
 import { createRiftOrb } from '../src/core/city/rift-orb.ts'
@@ -312,7 +312,7 @@ export function createCity(seed?: number) {
     if (!player?.hp) {
       return
     }
-    takeHits(player, 1, tick)
+    takeHit(player, shot, tick)
     if (!player.hp) {
       deaths.set(player.id, source)
       player.travel.stop()

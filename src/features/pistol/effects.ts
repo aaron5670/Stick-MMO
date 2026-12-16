@@ -19,7 +19,7 @@ const sheets = {
   tracer: { url: tracer, frameWidth: 200, frameHeight: 40 },
   spark: { url: spark, frameWidth: 136, frameHeight: 80 },
 }
-type Sheet = keyof typeof sheets | 'rift-pulse' | 'rift-burst'
+type Sheet = keyof typeof sheets | 'rift-pulse' | 'rift-burst' | 'rift-impact' | 'rift-damage'
 
 export function loadPistol(scene: Phaser.Scene) {
   if ('context' in scene.sound) {
@@ -197,7 +197,19 @@ export function effects(scene: Phaser.Scene) {
     const side = lane % 2 === 0 ? 1 : -1
     const left = x + side * (below ? 38 : 20) - 10
     const top = y - (below ? 21 : 36) - Math.floor(lane / 2) * 23
-    sprite('damage', Math.floor(since * 0.03), left, top, 30, 52, y + 5)
+    sprite(shot.orb ? 'rift-damage' : 'damage', Math.floor(since * 0.03), left, top, 30, 52, y + 5)
+  }
+
+  function orbImpact(shot: Shot, since: number) {
+    const reduced = reducedMotion.matches
+    if (since >= (reduced ? 100 : 400)) {
+      return
+    }
+    const [x, y] = shot.to
+    const frame = reduced ? 3 : Math.floor(since * 0.03)
+    sprite('rift-impact', frame, x, y - handHeight, 48, 48, y + 3)
+      .setScale(shot.hit === undefined ? 0.6 : 1)
+      .setRotation(shot.angle)
   }
 
   function impact(shot: Shot, since: number, local: boolean) {
@@ -209,10 +221,8 @@ export function effects(scene: Phaser.Scene) {
     if (!visible(shot.to)) {
       return
     }
-    if (shot.orb && since < 320) {
-      sprite('rift-burst', Math.floor(since / 8), x, y - handHeight, 56, 64, y + 3).setScale(
-        shot.hit === undefined ? 0.45 : 0.65
-      )
+    if (shot.orb) {
+      orbImpact(shot, since)
     }
     if (shot.remainingHp !== undefined) {
       drawDamage(shot, since)
