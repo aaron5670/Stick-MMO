@@ -16,14 +16,26 @@ const url = pathToFileURL(resolve('dist/stick-mmo.html')).href
 async function checkCamera(page, canvas, viewport, isMobile) {
   const x = viewport.width / 2
   const y = viewport.height / 2
-  const center = () =>
-    canvas.evaluate((element) => {
-      const { width, height } = element
-      const context = element.getContext('2d')
-      const [r, g, b] = context.getImageData(width / 2, height / 2 - 24, 1, 1).data
-      return r < 30 && g > 110 && b > 240
-    })
-  assert(await center(), 'Blue player should be in the centre at street scale')
+  function centered({ width, height }) {
+    const element = document.querySelector('canvas')
+    if (element.width !== width || element.height !== height) {
+      return false
+    }
+    const context = element.getContext('2d')
+    const [r, g, b] = context.getImageData(width / 2, height / 2 - 24, 1, 1).data
+    return r < 30 && g > 110 && b > 240
+  }
+  assert(await page.evaluate(centered, viewport), 'Blue player should be in the centre at street scale')
+  if (isMobile) {
+    async function rotate(size) {
+      await page.setViewportSize(size)
+      // Resizing clears the canvas until Phaser paints its next frame.
+      await page.waitForFunction(centered, size, { timeout: 2000 })
+      assert.deepEqual(await canvas.boundingBox(), { x: 0, y: 0, ...size })
+    }
+    await rotate({ width: 852, height: 393 })
+    await rotate(viewport)
+  }
   assert.equal(await page.getByRole('button', { name: remoteView }).count(), 0)
   await page.mouse.move(x, y)
   if (isMobile && process.env.WEBKIT) {
@@ -56,7 +68,7 @@ async function checkCamera(page, canvas, viewport, isMobile) {
     })
   }
   await page.waitForTimeout(300)
-  assert(await center(), 'Dragging and scrolling must not reveal the city')
+  assert(await page.evaluate(centered, viewport), 'Dragging and scrolling must not reveal the city')
 }
 // Inspect pixels across both chunk joins where there should be unbroken asphalt.
 // The odd viewport makes both the centre and the camera scale fractional.
