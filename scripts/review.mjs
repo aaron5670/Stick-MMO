@@ -102,7 +102,7 @@ async function reviewRound(page) {
 async function route(page) {
   await page.locator('#game canvas').waitFor()
   await page.getByText('Offline', { exact: true }).waitFor()
-  if (process.env.REVIEW_RPG) {
+  if (process.env.REVIEW_RPG || process.env.REVIEW_AK) {
     // Seed 44 puts the RPG west of the station. Compare a pistol shot with the crossing blast.
     const { width, height } = page.viewportSize()
     const fire = (x, y) => (width < 500 ? page.touchscreen.tap(x, y) : page.mouse.click(x, y))
@@ -110,9 +110,20 @@ async function route(page) {
     await fire(width * 0.82, height / 2 - 5)
     await page.waitForTimeout(450)
     await page.keyboard.down('a')
-    await page.waitForTimeout(540)
+    if (process.env.REVIEW_AK) {
+      await page.keyboard.down('s')
+      await page.waitForTimeout(350)
+      await page.keyboard.up('s')
+    } else {
+      await page.waitForTimeout(540)
+    }
     await page.keyboard.up('a')
     await page.waitForTimeout(850)
+    if (process.env.REVIEW_AK) {
+      await page.keyboard.down('Space')
+      await page.waitForTimeout(1080)
+      await page.keyboard.up('Space')
+    }
     await fire(width * 0.79, height / 2 + 180)
     await page.waitForTimeout(1350)
     await fire(width * 0.18, height / 2 - 5)
@@ -359,13 +370,14 @@ async function record(browser, url, dir, viewport, isMobile) {
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('requestfailed', (request) => errors.push(request.url()))
+  const weaponSeed = process.env.REVIEW_AK ? 42 : 44
   await page.addInitScript(
     (seed) => {
       const draw = crypto.getRandomValues.bind(crypto)
       crypto.getRandomValues = (values) =>
         values instanceof Uint32Array && values.length === 1 ? values.fill(seed) : draw(values)
     },
-    process.env.REVIEW_CITY ? 11 : 44
+    process.env.REVIEW_CITY ? 11 : weaponSeed
   )
   if (isMobile && process.env.REVIEW_UNLOCK) {
     await requireTap(page)

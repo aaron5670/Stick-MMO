@@ -1,5 +1,6 @@
 import { encounters } from '../../core/city/encounters.ts'
 import { createHearts } from '../../core/city/hearts.ts'
+import { createKalashnikov } from '../../core/city/kalashnikov.ts'
 import { walkers } from '../../core/city/pedestrians.ts'
 import { shotLife } from '../../core/city/pistol.ts'
 import { takeHit } from '../../core/city/player-health.ts'
@@ -17,6 +18,7 @@ export function startPedestrians(
 ): Solo {
   let hearts = createHearts()
   let orb = createRiftOrb()
+  let ak = createKalashnikov()
   let rpg = createRpg()
   function createCrowd() {
     const simulation = encounters(createDirector?.())
@@ -26,6 +28,7 @@ export function startPedestrians(
   let crowd = createCrowd()
   let life: {
     hp: number
+    akAt?: number
     rpgAt?: number
     orbAt?: number
     healing?: StreetFrame['healing']
@@ -60,6 +63,7 @@ export function startPedestrians(
       round.reset()
       hearts = createHearts()
       orb = createRiftOrb()
+      ak = createKalashnikov()
       rpg = createRpg()
       crowd = createCrowd()
       life = { hp: maxHp }
@@ -103,6 +107,7 @@ export function startPedestrians(
       hearts.advance(ms)
       hearts.collect(ms, life, locate())
       orb.collect(ms, life, locate())
+      ak.collect(ms, life, locate())
       rpg.collect(ms, life, locate())
       if (!life.hp) {
         if (points) {
@@ -120,6 +125,7 @@ export function startPedestrians(
         tick,
         ...life,
         hearts: hearts.visible(visible),
+        akPickup: visible(ak.position) ? ak.position : undefined,
         rpgPickup: visible(rpg.position) ? rpg.position : undefined,
         orbPickup: visible(orb.position) ? orb.position : undefined,
         down,

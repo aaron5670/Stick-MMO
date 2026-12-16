@@ -33,7 +33,7 @@ export function startPistol(
   const draw = effects(scene, audio?.blast)
   const local: Shot[] = []
   const held = new Set<'mouse' | 'space'>()
-  let lastRocket = false
+  let previous: Shot | undefined
   let pending: Point | undefined
   let cursor: Point | undefined
   let lastPress = Number.NEGATIVE_INFINITY
@@ -44,7 +44,7 @@ export function startPistol(
 
   function fire(offset: Point) {
     const now = performance.now()
-    if (disabled || pending || !canFire(offset, now, lastPress, lastRocket)) {
+    if (disabled || pending || !canFire(offset, now, lastPress, previous?.rpg, previous?.ak)) {
       return
     }
     lastPress = now
@@ -126,7 +126,7 @@ export function startPistol(
       pending = undefined
     }
     shared = online
-    if (held.size && performance.now() - lastPress >= shotIntervalMs(view.orbAt, view.rpgAt)) {
+    if (held.size && performance.now() - lastPress >= shotIntervalMs(view.orbAt, view.rpgAt, view.akAt)) {
       fireAtCursor()
     }
   }
@@ -151,7 +151,7 @@ export function startPistol(
         solo.hit(shot, travel)
       }
       local.push(shot)
-      lastRocket = !!shot.rpg
+      previous = shot
       audio?.local(shot)
       facing = Math.sign(pending[0]) || facing
       pending = undefined

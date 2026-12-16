@@ -1,6 +1,7 @@
 import type { Point } from './rift-city.ts'
 
 export interface Shot {
+  ak?: true
   angle: number
   at: number
   contact: boolean
@@ -17,6 +18,7 @@ export interface Shot {
 
 export interface Pose {
   aim?: number
+  ak?: true
   angle?: number
   flash?: boolean
   hidden?: boolean
@@ -28,10 +30,14 @@ export interface Pose {
 }
 
 export const handHeight = 21
+const akInterval = 200
 const rocketInterval = 1200
 export const rocketFlight = 140
 export const blastLife = 1000
-export function shotIntervalMs(orbAt?: number, rpgAt?: number) {
+export function shotIntervalMs(orbAt?: number, rpgAt?: number, akAt?: number) {
+  if (akAt !== undefined) {
+    return akInterval
+  }
   if (rpgAt !== undefined) {
     return rocketInterval
   }
@@ -67,9 +73,16 @@ export function hitDamage(shot: Shot, target: 'player' | 'walker') {
   return Math.round(maxDamage(shot, target) * (1 - progress / 2))
 }
 
-export function canFire(aim: Point, now: number, last = Number.NEGATIVE_INFINITY, rocket = false) {
+export function canFire(
+  aim: Point,
+  now: number,
+  last = Number.NEGATIVE_INFINITY,
+  rocket = false,
+  ak = false
+) {
+  const interval = ak ? akInterval : recovery
   const length = Math.hypot(...aim)
-  return length >= 1 && length <= 1024 && now - last >= (rocket ? rocketInterval : recovery)
+  return length >= 1 && length <= 1024 && now - last >= (rocket ? rocketInterval : interval)
 }
 
 // Sample the shared street mask at ground level,

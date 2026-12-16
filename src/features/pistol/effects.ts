@@ -34,6 +34,7 @@ type Sheet =
   | 'rift-burst'
   | 'rift-impact'
   | 'rift-damage'
+  | 'ak-fork'
   | 'rpg-rocket'
   | 'rpg-blast'
   | 'rpg-damage'
@@ -51,6 +52,12 @@ const sparkLife = 200
 
 function pose(shot: Shot, age: number, model: Pose) {
   const duration = shot.rpg ? 300 : 180
+  if (shot.ak && age < duration) {
+    model.angle = shot.angle
+    model.lift = 1 - age / duration
+    model.kick = 0.46 * Math.max(0, 1 - age / 100)
+    return
+  }
   if (age >= duration) {
     return
   }
@@ -69,7 +76,9 @@ function aimPoses(model: (id: number) => Pose, view?: StreetFrame, angle?: numbe
     model(0).aim = angle
   }
   function equip(id: number, weapon: ReturnType<typeof equippedWeapon>) {
-    if (weapon === 'rpg') {
+    if (weapon === 'ak') {
+      model(id).ak = true
+    } else if (weapon === 'rpg') {
       model(id).rpg = true
     } else if (weapon) {
       model(id).orb = true
@@ -207,6 +216,35 @@ export function effects(scene: Phaser.Scene, blast?: (at: Point, listener: Point
     sprite('rpg-blast', frame, x, y - 5, 150, 196, y + 3).setScale(0.6)
   }
 
+  function drawFlash(shot: Shot, age: number) {
+    const {
+      from: [x, y],
+      angle,
+      variant,
+    } = shot
+    const sign = Math.cos(angle) < 0 ? -1 : 1
+    if (!visible(shot.from)) {
+      return
+    }
+    if (shot.ak) {
+      if (age >= 100) {
+        return
+      }
+      sprite('ak-fork', reducedMotion.matches ? 1 : Math.floor(age / 25), x, y - handHeight, 32, 32, y + 2)
+        .setRotation(angle)
+        .setScale(reducedMotion.matches ? 0.35 : 0.75)
+      return
+    }
+    const flashFrame = Math.floor((54 * age) / smokeLife)
+    const image = sprite('flash', 54 * variant + flashFrame, x, y - handHeight, 44, 66 - handHeight, y + 2)
+    if (flashFrame < 2) {
+      image.setRotation(angle).setScale(1, sign)
+    } else {
+      // Let the hit pose read through lingering smoke at close range.
+      image.setScale(sign, 1).setDepth(y - 0.5)
+    }
+  }
+
   function launch(shot: Shot, age: number, model: Pose) {
     if (age < 0 || age >= smokeLife) {
       return
@@ -220,23 +258,12 @@ export function effects(scene: Phaser.Scene, blast?: (at: Point, listener: Point
       pulse(shot, age)
       return
     }
+    drawFlash(shot, age)
     const {
       from: [x, y],
       to: [u, v],
       angle,
-      variant,
     } = shot
-    const sign = Math.cos(angle) < 0 ? -1 : 1
-    if (visible(shot.from)) {
-      const flashFrame = Math.floor((54 * age) / smokeLife)
-      const image = sprite('flash', 54 * variant + flashFrame, x, y - handHeight, 44, 66 - handHeight, y + 2)
-      if (flashFrame < 2) {
-        image.setRotation(angle).setScale(1, sign)
-      } else {
-        // Let the hit pose read through lingering smoke at close range.
-        image.setScale(sign, 1).setDepth(y - 0.5)
-      }
-    }
     const since = age - flight
     if (since < 0) {
       const t = 0.15 + 0.85 * (age / flight)
@@ -244,7 +271,7 @@ export function effects(scene: Phaser.Scene, blast?: (at: Point, listener: Point
       if (length < 3) {
         return
       }
-      const tail = Math.min(184, Math.ceil(t * length))
+      const tail = Math.min(shot.ak ? 36 : 184, Math.ceil(t * length))
       const z = y + (v - y) * t
       sprite('tracer', Math.floor((4 * age) / flight), x + (u - x) * t, z - handHeight, 184, 19, z + 2)
         .setRotation(angle)
@@ -301,6 +328,27 @@ export function effects(scene: Phaser.Scene, blast?: (at: Point, listener: Point
       .setRotation(shot.angle)
   }
 
+  function rifleImpact(shot: Shot, since: number) {
+    if (since >= 200) {
+      return
+    }
+    const {
+      to: [x, y],
+      angle,
+    } = shot
+    sprite(
+      'ak-fork',
+      reducedMotion.matches ? 5 : 4 + Math.floor(since / 25),
+      x,
+      y - handHeight,
+      32,
+      32,
+      y + 3
+    )
+      .setRotation(angle)
+      .setScale(shot.hit === undefined || reducedMotion.matches ? 0.44 : 0.78)
+  }
+
   function impact(shot: Shot, since: number, local: boolean) {
     const {
       angle,
@@ -312,13 +360,15 @@ export function effects(scene: Phaser.Scene, blast?: (at: Point, listener: Point
     }
     if (shot.orb) {
       orbImpact(shot, since)
+    } else if (shot.ak) {
+      rifleImpact(shot, since)
     }
     if (shot.remainingHp !== undefined) {
       drawDamage(shot, since)
       return
     }
     const age = Math.max(0, since - 16)
-    if (shot.orb || shot.rpg || age >= sparkLife) {
+    if (shot.ak || shot.orb || shot.rpg || age >= sparkLife) {
       return
     }
     const sign = Math.cos(angle) < 0 ? -1 : 1

@@ -10,6 +10,7 @@ export function pistolAudio(scene: Phaser.Scene, signal: AbortSignal, onShot?: (
   }
   const buffer = clip
   const pulse: AudioBuffer | undefined = scene.cache.audio.get('rift-pulse')
+  const rifle: AudioBuffer | undefined = scene.cache.audio.get('ak-fire')
   const rocket: AudioBuffer | undefined = scene.cache.audio.get('rpg-launch')
   const explosion: AudioBuffer | undefined = scene.cache.audio.get('rpg-blast')
   const { context, destination } = scene.sound
@@ -76,10 +77,13 @@ export function pistolAudio(scene: Phaser.Scene, signal: AbortSignal, onShot?: (
     }
     // Leave a short guard between the dry crack and its wider street reflections.
     layer(0, 0.19, gain, pan)
-    layer(0.2, 0.59, gain * echo, pan * 0.4)
+    layer(0.2, sample && sample === rifle ? 0.29 : 0.59, gain * echo, pan * 0.4)
   }
 
   function clipFor(shot: Shot) {
+    if (shot.ak) {
+      return rifle
+    }
     if (shot.rpg) {
       return rocket
     }

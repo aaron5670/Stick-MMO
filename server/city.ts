@@ -2,6 +2,7 @@ import { bearing } from '../src/core/city/bearing.ts'
 import { cityMask, footprint, overlap } from '../src/core/city/collision.ts'
 import { encounters } from '../src/core/city/encounters.ts'
 import { createHearts } from '../src/core/city/hearts.ts'
+import { createKalashnikov } from '../src/core/city/kalashnikov.ts'
 import { createNavigation, distance } from '../src/core/city/navigation.ts'
 import type { Reaction } from '../src/core/city/pedestrians.ts'
 import { pedestrianPositions, routePosition, walkers } from '../src/core/city/pedestrians.ts'
@@ -33,6 +34,7 @@ const bucket = ([x, y]: Point) => row(y) * columns + row(x)
 interface Walker {
   ack: number
   aim?: Point
+  akAt?: number
   axis: Point
   expires: number
   healing?: Snapshot['healing']
@@ -52,10 +54,10 @@ interface Walker {
 }
 
 function neighbour(
-  { id, position: [x, y], travel, look, orbAt, rpgAt }: Walker,
+  { id, position: [x, y], travel, look, akAt, orbAt, rpgAt }: Walker,
   prev?: Neighbour
 ): Neighbour {
-  const equipped = equippedWeapon({ orbAt, rpgAt })
+  const equipped = equippedWeapon({ akAt, orbAt, rpgAt })
   if (
     prev &&
     prev[1] === x &&
@@ -72,7 +74,10 @@ function neighbour(
   return look === undefined ? [id, x, y, travel.riding] : [id, x, y, travel.riding, look]
 }
 
-function equipmentSnapshot({ rpgAt, orbAt }: Walker) {
+function equipmentSnapshot({ akAt, rpgAt, orbAt }: Walker) {
+  if (akAt !== undefined) {
+    return { akAt }
+  }
   if (rpgAt !== undefined) {
     return { rpgAt }
   }
@@ -165,6 +170,7 @@ export function createCity(seed?: number, round = createRound()) {
   const hearts = createHearts()
   const orb = createRiftOrb()
   const rpg = createRpg()
+  const ak = createKalashnikov()
   const crowd = encounters(cityDirector({ seed }))
   let witnesses: ReturnType<typeof crowd.witnesses> = []
   let reactions: Reaction[] = []
@@ -218,6 +224,7 @@ export function createCity(seed?: number, round = createRound()) {
     player.aim = undefined
     player.look = undefined
     player.orbAt = undefined
+    player.akAt = undefined
     player.rpgAt = undefined
     player.healing = undefined
     player.shot = undefined
@@ -287,13 +294,13 @@ export function createCity(seed?: number, round = createRound()) {
     const player = players.get(session)
     // Held input uses a browser clock. Allow one queued press across up to three
     // ticks of delivery jitter, but never shorten the room's rocket cooldown.
-    const queuedTicks = player?.shot?.rpg ? 3 : 0
+    const queuedTicks = player?.shot?.rpg ? 3 : Number(!!player?.shot?.ak)
     if (
       player?.hp &&
       !player.travel.riding &&
       !player.aim &&
       point(value) &&
-      canFire(value, (tick + 1 + queuedTicks) * tickMs, player.shot?.at, player.shot?.rpg)
+      canFire(value, (tick + 1 + queuedTicks) * tickMs, player.shot?.at, player.shot?.rpg, player.shot?.ak)
     ) {
       player.aim = value
     }
@@ -352,7 +359,7 @@ export function createCity(seed?: number, round = createRound()) {
         player.aim = undefined
         continue
       }
-      if (!canFire(aim, tick * tickMs, player.shot?.at, player.shot?.rpg)) {
+      if (!canFire(aim, tick * tickMs, player.shot?.at, player.shot?.rpg, player.shot?.ak)) {
         continue
       }
       player.aim = undefined
@@ -432,6 +439,7 @@ export function createCity(seed?: number, round = createRound()) {
       const feet = locate(player.id)
       hearts.collect(tick * tickMs, player, feet)
       orb.collect(tick * tickMs, player, feet)
+      ak.collect(tick * tickMs, player, feet)
       rpg.collect(tick * tickMs, player, feet)
     }
     // Visibility follows the new position after this tick’s pursuit step.
@@ -445,6 +453,14 @@ export function createCity(seed?: number, round = createRound()) {
       if (feet) {
         positions[-id - 1] = feet
       }
+    }
+  }
+
+  function visibleWeapons(visible: (p: Point) => boolean) {
+    return {
+      ...(visible(ak.position) ? { akPickup: ak.position } : {}),
+      ...(visible(rpg.position) ? { rpgPickup: rpg.position } : {}),
+      ...(visible(orb.position) ? { orbPickup: orb.position } : {}),
     }
   }
 
@@ -474,8 +490,7 @@ export function createCity(seed?: number, round = createRound()) {
     const observers = witnesses.filter(nearbyReaction)
     return {
       hearts: hearts.visible(visible),
-      ...(visible(rpg.position) ? { rpgPickup: rpg.position } : {}),
-      ...(visible(orb.position) ? { orbPickup: orb.position } : {}),
+      ...visibleWeapons(visible),
       ...(observers.length ? { witnesses: observers } : {}),
       ...(local.length ? { reactions: local } : {}),
       ...(hidden.length ? { down: hidden } : {}),

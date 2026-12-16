@@ -40,7 +40,11 @@ export function playerShot(
   equipment: Equipment
 ): Shot {
   if (equipment.rpgAt === undefined) {
-    return shoot(at, origin, aim, nav.open, targets, equipment.orbAt)
+    const shot = shoot(at, origin, aim, nav.open, targets, equipment.orbAt)
+    if (equipment.akAt !== undefined) {
+      shot.ak = true
+    }
+    return shot
   }
   const actors = Array.from(targets)
   const shot = shoot(at, origin, aim, nav.open, actors)

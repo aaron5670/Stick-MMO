@@ -26,7 +26,7 @@ export type Neighbour = [
   y: number,
   riding: boolean,
   angle?: number | null,
-  weapon?: true | 'rpg',
+  weapon?: true | 'ak' | 'rpg',
 ]
 
 export type Scores = [id: number, points: number][]
@@ -39,6 +39,8 @@ export interface Finale {
 
 export interface Snapshot {
   ack: number
+  akAt?: number
+  akPickup?: Point
   changed: Neighbour[]
   distantLeader?: readonly [id: number, direction: Bearing]
   down?: number[]
@@ -84,6 +86,8 @@ export type StreetFrame = Pick<
   | 'hp'
   | 'id'
   | 'nearby'
+  | 'akAt'
+  | 'akPickup'
   | 'orbAt'
   | 'orbPickup'
   | 'rpgAt'

@@ -31,6 +31,20 @@ function aimArms(g: Ink, pose: Pose, lean: number, y: number, ink: number) {
     .lineTo(x, wrist)
     .strokePath()
   g.save().translateCanvas(x, wrist).rotateCanvas(tilt)
+  if (pose.ak) {
+    g.fillStyle(charcoal)
+      .fillRect(-16, -3, 21, 6)
+      .fillRect(-16, 1, 6, 4)
+      .fillRect(5, -2, 8, 3)
+      .fillRect(9, -4, 2, 3)
+      .fillRect(-7, 1, 3, 6)
+    g.lineStyle(4, charcoal).beginPath().moveTo(-1, 2).lineTo(0, 6).lineTo(3, 9).strokePath()
+    g.fillStyle(0xd8_61_20).fillRect(-15, -2, 6, 5).fillRect(0, -2, 5, 4)
+    g.fillStyle(0xff_b4_55).fillRect(-15, -2, 6, 1).fillRect(0, -2, 5, 1)
+    g.fillStyle(0x63_ff_da).fillRect(-8, -2, 7, 1)
+    g.restore()
+    return
+  }
   if (pose.rpg) {
     launcher(g)
     g.restore()

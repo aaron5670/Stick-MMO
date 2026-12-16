@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import { cityDirector } from '../features/city-director/index.ts'
 import { loadFootsteps, startFootsteps } from '../features/footsteps/index.ts'
 import { loadHearts, startHearts } from '../features/hearts/index.ts'
+import { loadKalashnikov, startKalashnikov } from '../features/kalashnikov/index.ts'
 import { startLeaderboard } from '../features/leaderboard/index.ts'
 import { connect } from '../features/multiplayer/index.ts'
 import { startPedestrians } from '../features/pedestrians/index.ts'
@@ -25,6 +26,7 @@ export class GameScene extends Phaser.Scene {
     loadRiftOrb(this)
     loadRounds(this)
     loadRpg(this)
+    loadKalashnikov(this)
     loadCity(this)
   }
 
@@ -72,6 +74,7 @@ export class GameScene extends Phaser.Scene {
         showRound(view)
       },
       showRpg: startRpg(this),
+      showAk: startKalashnikov(this),
     })
   }
 }

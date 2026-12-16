@@ -183,8 +183,8 @@ export function touchControls(
   document.addEventListener('visibilitychange', reset, { signal })
   return {
     axis: () => axis,
-    update(suspended: boolean, orbAt?: number, rpgAt?: number) {
-      interval = shotIntervalMs(orbAt, rpgAt)
+    update(suspended: boolean, orbAt?: number, rpgAt?: number, akAt?: number) {
+      interval = shotIntervalMs(orbAt, rpgAt, akAt)
       if (disabled !== suspended) {
         disabled = suspended
         hud.classList.toggle('suspended', disabled)

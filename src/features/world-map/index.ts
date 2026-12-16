@@ -64,6 +64,7 @@ interface CityFeatures {
   footsteps?: Footsteps
   link?: CityLink
   pistol: Pistol
+  showAk: (view: StreetFrame, feet: Point, riding: boolean) => void
   showCrown: (view: StreetFrame, feet: Point, riding: boolean) => void
   showHealth: (view: StreetFrame) => void
   showHearts: (view: StreetFrame, feet: Point) => void
@@ -75,7 +76,19 @@ interface CityFeatures {
 export function startCity(
   scene: Phaser.Scene,
   signal: AbortSignal,
-  { pistol, link, solo, showCrown, showHealth, showHearts, showOrb, showRpg, cues, footsteps }: CityFeatures
+  {
+    pistol,
+    link,
+    solo,
+    showCrown,
+    showHealth,
+    showHearts,
+    showOrb,
+    showAk,
+    showRpg,
+    cues,
+    footsteps,
+  }: CityFeatures
 ) {
   const render = scenery(scene, signal)
   const travel = createTravel()
@@ -171,11 +184,12 @@ export function startCity(
     }
     const view = step(time, dt, input)
     knockedOut = view.hp === 0
-    touch.update(knockedOut || travel.riding, view.orbAt, view.rpgAt)
+    touch.update(knockedOut || travel.riding, view.orbAt, view.rpgAt, view.akAt)
     showHealth(view)
     showCrown(view, travel.feet, travel.riding)
     showHearts(view, travel.feet)
     showOrb(view, travel.feet, travel.riding)
+    showAk(view, travel.feet, travel.riding)
     showRpg(view, travel.feet, travel.riding)
     const focus = travel.riding ? travel.cabin : travel.feet
     follow(focus)
