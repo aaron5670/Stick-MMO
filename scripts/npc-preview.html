@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8">
+  <title>Rift City · Gesture rehearsal</title>
+  <style>
+  body {
+    margin: 0;
+    font: 16px system-ui;
+    color: white;
+    background: #282735;
+  }
+  canvas {
+    display: block;
+    max-width: 100%;
+    margin: auto;
+  }
+  footer {
+    padding: 12px;
+    text-align: center;
+  }
+  </style>
+  <main id="stage"></main>
+  <footer>Space pauses · S toggles quarter speed · M mirrors · Arrow keys step through poses</footer>
+  <script type="module">
+  import Phaser from 'phaser'
+  import { accent } from '../src/features/world-map/animation/accents.ts'
+  import { act, actor } from '../src/features/world-map/animation/acting.ts'
+  import { figure } from '../src/features/world-map/animation/figure.ts'
+  import { posture } from '../src/features/world-map/animation/gait.ts'
+  import { keys } from '../src/features/world-map/animation/gestures.ts'
+  import { dress, outfit } from '../src/features/world-map/art/accessories.ts'
+
+  let ms = 0,
+    rate = 1,
+    facing = 1,
+    paused = false
+  const names = Object.keys(keys)
+  const rows = Math.ceil(names.length / 7)
+  const stage = []
+  function create() {
+    names.forEach((gesture, i) => {
+      const row = Math.floor(i / 7),
+        x = 80 + (i % 7) * 160,
+        y = 182 + row * 220
+      const dark = row % 2 === 1
+      this.add.rectangle(x, y - 72, 160, 220, dark ? 0x45_41_4a : 0xf2_d5_be)
+      this.add
+        .text(x, y + 8, gesture, { color: dark ? '#fff' : '#292632', font: 'bold 16px system-ui' })
+        .setOrigin(0.5, 0)
+      stage.push({
+        a: actor(i),
+        g: this.add.graphics({ x, y }).setScale(3.5),
+        look: outfit(i),
+        cue: { at: 0, duration: 1900, gesture, layer: 'activity' },
+      })
+    })
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        paused = !paused
+      }
+      if (e.code === 'KeyS') {
+        rate = rate === 1 ? 0.25 : 1
+      }
+      if (e.code === 'KeyM') {
+        facing *= -1
+      }
+      if (e.code.startsWith('Arrow')) {
+        paused = true
+        ms += e.code === 'ArrowLeft' ? -40 : 40
+      }
+    })
+  }
+  function update(_time, delta) {
+    if (!paused) {
+      ms += delta * rate
+    }
+    for (const { a, g, look, cue } of stage) {
+      act(a, ((ms % 2200) + 2200) % 2200, undefined, undefined, undefined, cue)
+      posture(a)
+      g.scaleX = facing * 3.5
+      const { lean, y } = figure(g, look.colour, 0, false, {}, a)
+      dress(g, look, lean, y, a.tilt, a.flutter)
+      accent(g, a, lean, y)
+    }
+  }
+  void new Phaser.Game({
+    type: Phaser.CANVAS,
+    backgroundColor: '#45414a',
+    width: 1120,
+    height: rows * 220,
+    parent: 'stage',
+    banner: false,
+    scene: { create, update },
+  })
+  </script>
+</html>

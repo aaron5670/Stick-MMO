@@ -131,23 +131,30 @@ async function route(page) {
   await page.reload()
   await page.getByText('Offline', { exact: true }).waitFor()
   await page.waitForTimeout(550)
-  async function walk(key, ms) {
+  async function marketWalk(key, ms) {
     await page.keyboard.down(key)
     await page.waitForTimeout(ms)
     await page.keyboard.up(key)
   }
-  await walk('s', 680)
-  await walk('a', 2650)
-  await walk('w', 850)
+  await marketWalk('s', 680)
+  await marketWalk('a', 2650)
+  await marketWalk('w', 850)
   await page.waitForTimeout(8900)
   await page.reload()
   await page.getByText('Offline', { exact: true }).waitFor()
   await page.waitForTimeout(1150)
   const { width, height } = page.viewportSize()
   const aim = (x, y) => (width < 500 ? page.touchscreen.tap(x, y) : page.mouse.click(x, y))
-  // Provoke the Crosswalk Crew and lead them around obstacles.
   const zoom = Math.max(width / 512, height / 366)
   const point = (x, y) => aim(Math.round(width / 2 + x * zoom), Math.round(height / 2 + y * zoom))
+  // Catch the mint visitor on the opening walk. Hold through recoil,
+  // the sprint, the bent recovery pose and the return to the route.
+  await point(33, -60)
+  await page.waitForTimeout(4300)
+  await page.reload()
+  await page.getByText('Offline', { exact: true }).waitFor()
+  await page.waitForTimeout(1150)
+  // Provoke the Crosswalk Crew and lead them around obstacles.
   await point(54, -24)
   await fleeSquare(page)
   await aim(Math.round(width * 0.84), height / 2 - 5)
@@ -195,13 +202,14 @@ async function record(browser, url, dir, viewport, isMobile) {
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('requestfailed', (request) => errors.push(request.url()))
-  if (process.env.REVIEW_CITY) {
-    await page.addInitScript(() => {
+  await page.addInitScript(
+    (seed) => {
       const draw = crypto.getRandomValues.bind(crypto)
       crypto.getRandomValues = (values) =>
-        values instanceof Uint32Array && values.length === 1 ? values.fill(11) : draw(values)
-    })
-  }
+        values instanceof Uint32Array && values.length === 1 ? values.fill(seed) : draw(values)
+    },
+    process.env.REVIEW_CITY ? 11 : 44
+  )
   await page.goto(url)
   await route(page)
   const video = page.video()

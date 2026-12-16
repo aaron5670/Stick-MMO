@@ -123,3 +123,15 @@ test('A faster friend waits on different pavement and the pair can be sampled ou
     assert.deepEqual(routePosition(id, 895_250), late)
   }
 })
+
+test('Longer away trips never reverse a home circuit between two stops', () => {
+  // The Foundry visitor takes nine stops away and eight at home.
+  for (const id of gangMembers()) {
+    let previous = routePosition(id, 35_000)
+    for (let ms = 45_000; ms <= 7_200_000; ms += 10_000) {
+      const feet = routePosition(id, ms)
+      assert(nav.clear(previous, feet), `${id} at ${ms} from ${previous} to ${feet}`)
+      previous = feet
+    }
+  }
+})

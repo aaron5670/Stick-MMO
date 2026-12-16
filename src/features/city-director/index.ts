@@ -1,9 +1,9 @@
-import { activities } from '../../core/city/activities.ts'
-import { personality } from '../../core/city/personalities.ts'
+import { activities, unavailableIds } from '../../core/city/activities.ts'
 import { gangOf } from '../../core/city/gangs.ts'
 import { distance } from '../../core/city/navigation.ts'
 import type { Reaction } from '../../core/city/pedestrians.ts'
 import { pedestrianPositions, routePosition } from '../../core/city/pedestrians.ts'
+import { personality } from '../../core/city/personalities.ts'
 import type { Point } from '../../core/city/rift-city.ts'
 import type { Travel } from '../../core/city/travel.ts'
 import type { CityEvent } from './definitions.ts'
@@ -72,8 +72,19 @@ export function cityDirector({
     for (const trip of running) {
       const visitor = trip.visitors.find((v) => v.id === id)
       if (visitor) {
-        disturbance(visitor.feet, ms)
         trip.visitors.splice(trip.visitors.indexOf(visitor), 1)
+        // Distant companions may finish together. A nearby disturbance or
+        // too few remaining visitors still ends the outing.
+        if (trip.visitors.length < trip.event.minimum && !trip.returning()) {
+          trip.disperse(ms)
+          observe?.(
+            trip.event.id,
+            'interrupt',
+            ms,
+            trip.visitors.map((v) => v.id)
+          )
+        }
+        disturbance(visitor.feet, ms)
         return visitor.feet
       }
     }
@@ -106,9 +117,13 @@ export function cityDirector({
   function recruit(event: CityEvent, ms: number, free: (id: number) => boolean) {
     const capacity = event.beats[0].slots.length
     const size = event.minimum + Math.floor(random() * (capacity - event.minimum + 1))
-    const pool = event.pool
-      .filter(free)
-      .map((id) => ({ id, rank: distance(routePosition(id, ms), anchor(event)) + random() * 240 - 60 * (personality(id).curiosity + personality(id).sociability) }))
+    const pool = event.pool.filter(free).map((id) => ({
+      id,
+      rank:
+        distance(routePosition(id, ms), anchor(event)) +
+        random() * 240 -
+        60 * (personality(id).curiosity + personality(id).sociability),
+    }))
     const ids = pool
       .sort((a, b) => a.rank - b.rank)
       .slice(0, size)
@@ -158,7 +173,9 @@ export function cityDirector({
   }
   function owns(id: number) {
     for (const trip of running) {
-      if (trip.visitors.some(v => v.id === id)) return true
+      if (trip.visitors.some((v) => v.id === id)) {
+        return true
+      }
     }
     return false
   }
@@ -168,21 +185,19 @@ export function cityDirector({
     reactions: Reaction[],
     defeated: ReadonlyMap<number, number>,
     near: (p: Point) => boolean,
-    reserved?: (id:number)=>boolean
+    reserved?: (id: number) => boolean
   ) {
     const busy = (id: number) => defeated.has(id) || reactions.some((r) => r.id === id)
-    const free = (id: number) =>
-      available(id) &&
-      !(gangOf(id) || busy(id) || reserved?.(id) || owns(id))
+    const free = (id: number) => available(id) && !(gangOf(id) || busy(id) || reserved?.(id) || owns(id))
     sampleActivity(ms, reactions)
     advance(ms, nav, busy)
     if (pending && ms >= pending.at) {
       // Check existing claims only at casting time. A pending invitation has no rights over a stop.
       const stops = new Map()
-      const rows = reactions.concat(Array.from(running).flatMap(t => t.rows()))
+      const rows = reactions.concat(Array.from(running).flatMap((t) => t.rows()))
       const positions = pedestrianPositions(ms, rows, stops)
-      const claims = activities(ms, positions, stops, nav.clear, [...defeated.keys(), ...rows.map(r=>r.id)])
-      recruit(pending.event, ms, id => free(id) && !claims.has(id))
+      const claims = activities(ms, positions, stops, nav.clear, unavailableIds(defeated.keys(), rows))
+      recruit(pending.event, ms, (id) => free(id) && !claims.has(id))
       pending = undefined
     }
     if (!pending && ms >= next) {

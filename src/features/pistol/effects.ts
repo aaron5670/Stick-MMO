@@ -4,10 +4,10 @@ import { flight, handHeight, smokeLife } from '../../core/city/pistol.ts'
 import type { Point } from '../../core/city/rift-city.ts'
 import type { StreetFrame } from '../../core/protocol.ts'
 import { tickMs } from '../../core/protocol.ts'
-import damage from './damage.png?inline'
-import flash from './flash.png?inline'
-import spark from './spark.png?inline'
-import tracer from './tracer.png?inline'
+import damage from './damage.png?url'
+import flash from './flash.png?url'
+import spark from './spark.png?url'
+import tracer from './tracer.png?url'
 
 const sheets = {
   damage: { url: damage, frameWidth: 76, frameHeight: 68 },

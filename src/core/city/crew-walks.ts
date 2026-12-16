@@ -33,7 +33,9 @@ export function crewWalk(id: number, handoff: number, origin: Point) {
       return away[slot - homeSlots]
     }
     const leg = slot % local.length
-    const round = Math.floor((index - arrival.length) / local.length)
+    // Count whole circuits. The away walk can have more legs than a home walk.
+    const trips = Math.floor((index - arrival.length) / cycle)
+    const round = trips * district.visitEvery + Math.floor(slot / local.length)
     // Sometimes take the same circuit in reverse, meeting at the same anchor.
     const reverse = ((round * 7919) % 65_521) % 3 === 1
     return local[reverse ? (2 * local.length - 2 - leg) % local.length : leg]

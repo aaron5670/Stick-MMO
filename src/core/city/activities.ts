@@ -1,5 +1,6 @@
-import { personality } from './personalities.ts'
 import { routines } from './destinations.ts'
+import type { Reaction } from './pedestrians.ts'
+import { personality } from './personalities.ts'
 import type { Point } from './rift-city.ts'
 import { cable, fountain, props } from './rift-city.ts'
 import type { Stop } from './routines.ts'
@@ -59,6 +60,18 @@ for (const plan of routines.values()) {
   }
 }
 
+function claim(choices: Spot[], seed: number, claims: Map<Spot, number>) {
+  const preferred = choices[seed % choices.length]
+  const chosen =
+    (claims.get(preferred) ?? 0) < preferred.capacity
+      ? preferred
+      : choices.find((s) => (claims.get(s) ?? 0) < s.capacity)
+  if (chosen) {
+    claims.set(chosen, (claims.get(chosen) ?? 0) + 1)
+  }
+  return { chosen, preferred }
+}
+
 function visits(ms: number, stops: Map<number, Stop>, positions: Point[], result: Map<number, Activity>) {
   const claims = new Map<Spot, number>()
   for (const [id, { at, until, event, visit }] of [...stops].sort((a, b) => a[1].at - b[1].at)) {
@@ -66,25 +79,23 @@ function visits(ms: number, stops: Map<number, Stop>, positions: Point[], result
       continue
     }
     const point = positions[-id - 1]
-    const choices = event ? spots.filter(s=>Math.hypot(s.focus[0]-point[0],s.focus[1]-point[1])<=s.radius) : nearby.get(point.join())
+    const choices = event
+      ? spots.filter((s) => Math.hypot(s.focus[0] - point[0], s.focus[1] - point[1]) <= s.radius)
+      : nearby.get(point.join())
     if (!choices?.length) {
       continue
     }
     const seed = (visit ?? Math.floor(at / 1000)) * 37 - id * 13
     const delay = seed % 4 === 0 ? 320 : 80
-    const duration = Math.min(until - at - delay, 1050 + 850 * personality(id).patience + ((seed * 79) % 2100))
+    const duration = Math.min(
+      until - at - delay,
+      1050 + 850 * personality(id).patience + ((seed * 79) % 2100)
+    )
     const turn = (ms - at - delay) / duration
     if (duration < 600 || turn < 0 || turn >= 1) {
       continue
     }
-    const preferred = choices[seed % choices.length]
-    const chosen =
-      (claims.get(preferred) ?? 0) < preferred.capacity
-        ? preferred
-        : choices.find((s) => (claims.get(s) ?? 0) < s.capacity)
-    if (chosen) {
-      claims.set(chosen, (claims.get(chosen) ?? 0) + 1)
-    }
+    const { chosen, preferred } = claim(choices, seed, claims)
     const { focus } = chosen ?? preferred
     result.set(id, {
       kind: chosen?.kind ?? 'wait',
@@ -132,4 +143,16 @@ export function activities(
     result.set(friend, { kind: 'walkTogether', facing: Math.sign(a[0] - b[0]) || 1, turn })
   }
   return result
+}
+
+// Travelling visitors, encounters and witnesses cannot start ordinary activities.
+// A visitor who arrived at a beat can use the same places as other pedestrians.
+export function unavailableIds(down: Iterable<number>, rows: Reaction[]) {
+  const ids = [...down]
+  for (const row of rows) {
+    if (!row.ambientUntil) {
+      ids.push(row.id)
+    }
+  }
+  return ids
 }

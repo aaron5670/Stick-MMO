@@ -9,3 +9,11 @@ The [browser connection](src/features/multiplayer/index.ts) loads the SDK only o
 The room and the [standalone simulation](src/features/pedestrians/README.md) share [encounter rules](src/core/city/encounters.ts) and [player damage](src/core/city/player-health.ts). The room owns online health and respawns. The app supplies the standalone target list and hit callback to the pistol and the simulation to the map. Only one simulation drives each frame. [GameScene](src/app/game-scene.ts) passes the [health display](src/features/player-health/index.ts) to the map. One street sample drives movement, hit reactions and the local health bar. The scene signal releases the display and its animations.
 
 [Development](scripts/dev.mjs) uses Vite and a loopback Colyseus server in one Node process. [Packaging](scripts/standalone.mjs) inlines the browser code, styles, SDK and license notices. Keep future resources inline for offline use. The production build uses Phaser with Arcade Physics. The [ZIP builder](scripts/beanstalk.mjs) adds the bundled Node server and nginx configuration.
+
+## Living city
+
+Each room and each standalone scene creates one [director](src/features/city-director/README.md). The encounter simulation advances it after resolving hits and witnesses. Defeat and direct reactions interrupt other actions. Pursuit, search, escape and return own the feet until release. The director checks witness and activity availability before casting and yields the current visitor position on contact. Crew routes remain on their neighbourhood clocks during outings.
+
+[Activities](src/core/city/activities.ts) derive conversations and spot claims from the same clock, stops, hidden IDs and interrupted walkers. Arrived event visitors join this pass. Claims expire with the sample. [Personalities](src/core/city/personalities.ts) supply social cadence, patience, event interest, loyalty and disturbance responses. The [painter](src/features/world-map/README.md) chooses one pose per visible actor and never changes gameplay. See [the room](server/README.md) for visibility and reconnects.
+
+The standalone build embeds emitted PNG sprite sheets at packaging time alongside the lazy SDK. Run the offline browser and packaged online tests after changing asset imports.

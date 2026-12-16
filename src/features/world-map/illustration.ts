@@ -1,11 +1,10 @@
 import type Phaser from 'phaser'
 import type { Activity } from '../../core/city/activities.ts'
-import { activities } from '../../core/city/activities.ts'
+import { activities, unavailableIds } from '../../core/city/activities.ts'
 import { distance } from '../../core/city/navigation.ts'
 import type { Reaction } from '../../core/city/pedestrians.ts'
 import { pedestrianPositions, sprintMs } from '../../core/city/pedestrians.ts'
 import type { Pose } from '../../core/city/pistol.ts'
-import { handHeight, reach } from '../../core/city/pistol.ts'
 import type { Point } from '../../core/city/rift-city.ts'
 import { depth, fountain, people, spillway } from '../../core/city/rift-city.ts'
 import type { Stop } from '../../core/city/routines.ts'
@@ -14,8 +13,12 @@ import { approach } from '../../core/city/travel.ts'
 import type { Witness } from '../../core/city/witnesses.ts'
 import type { Neighbour, PaintPistol, StreetFrame } from '../../core/protocol.ts'
 import { defeated, tickMs } from '../../core/protocol.ts'
-import { dust, outfit, question, speech } from './art/accessories.ts'
-import { gestureFor } from './greetings.ts'
+import { accent } from './animation/accents.ts'
+import type { Cue } from './animation/acting.ts'
+import { act, actor, trackReaction } from './animation/acting.ts'
+import { disc, figure } from './animation/figure.ts'
+import { advance, posture } from './animation/gait.ts'
+import { dress, dust, outfit, question, speech } from './art/accessories.ts'
 
 type Ink = Phaser.GameObjects.Graphics
 const charcoal = 0x10_0f_14
@@ -23,145 +26,18 @@ const ivory = 0xff_f8_d3
 const mint = 0x2d_ff_b1
 const cyan = 0x42_eb_ff
 
-function disc(g: Ink, x: number, y: number, r: number, colour: number) {
-  g.fillStyle(colour).fillCircle(x, y, r)
-  g.lineStyle(1.7, charcoal).strokeCircle(x, y, r)
+function canAccent(ms: number, r?: Reaction) {
+  return !r || (r.searchAt === undefined && ms - r.at >= 900)
 }
-
-function aimArms(g: Ink, pose: Pose, lean: number, y: number, ink: number) {
-  const { kick = 0 } = pose
-  const angle = pose.aim ?? pose.angle ?? 0
-  const lift = pose.aim === undefined ? (pose.lift ?? 0) : 1
-  const tilt = Math.atan2(Math.sin(angle), Math.abs(Math.cos(angle))) * lift + 0.18 * (1 - lift) - kick * 0.32
-  const hand = reach - 10 - kick * 1.5
-  const x = Math.cos(tilt) * hand
-  const wrist = -handHeight + Math.sin(tilt) * hand
-  g.lineStyle(2.6, ink)
-    .beginPath()
-    .moveTo(lean, y + 6)
-    .lineTo(x * 0.45 - 2, wrist + 5)
-    .lineTo(x + 1, wrist + 1)
-    .moveTo(lean, y + 5)
-    .lineTo(x * 0.6, wrist + 2)
-    .lineTo(x, wrist)
-    .strokePath()
-  g.save().translateCanvas(x, wrist).rotateCanvas(tilt)
-  g.fillStyle(charcoal)
-    .fillRect(-2, -3, 12, 5)
-    .fillRect(-2, 1, 4, 5)
-    .fillStyle(0x67_71_8a)
-    .fillRect(-1, -2, 10, 3)
-    .fillRect(-1, 2, 2, 3)
-    .fillStyle(0xdc_e9_f7)
-    .fillRect(-1, -2, 10, 1)
-    .fillStyle(0xff_b4_33)
-    .fillRect(6, -3, 2, 1)
-  g.restore()
-}
-
-function playerMarker(g: Ink, y: number, angle = 0) {
-  g.lineStyle(4, charcoal, 0.42).strokeEllipse(0, 0, 35, 13)
-  g.lineStyle(2.4, ivory).strokeEllipse(0, 0, 35, 13)
-  // Keep the marker clear as the pistol passes above the head.
-  const tip = y - 13 - Math.max(0, -Math.sin(angle) - 0.8) * 40
-  g.fillStyle(cyan).fillTriangle(-6, tip - 6, 6, tip - 6, 0, tip)
-  g.lineStyle(1.4, charcoal).strokeTriangle(-6, tip - 6, 6, tip - 6, 0, tip)
-}
-
-function limbs(
-  g: Ink,
-  lean: number,
-  y: number,
-  swing: number,
-  brace: number,
-  running: boolean,
-  armed: boolean,
-  gesture: number
-) {
-  for (const side of [-1, 1]) {
-    const stride = side * swing
-    if (running) {
-      g.moveTo(0, -14)
-        .lineTo(2 + stride * 6, -8)
-        .lineTo(stride * 11, -2 - Math.max(0, -stride) * 5)
-      if (armed) {
-        continue
-      }
-      g.moveTo(lean, y + 6)
-        .lineTo(2 - stride * 7, y + 11)
-        .lineTo(4 - stride * 10, y + 6 + stride * 2)
-      continue
-    }
-    const arm = side * 6 - stride * 3
-    const lift = side > 0 ? gesture : 0
-    g.moveTo(0, -14)
-      .lineTo(side * 2 + stride * 3 + brace * 2, -7)
-      .lineTo(side * (5 + brace * 4) + stride * 4, -Math.max(0, stride) * 3)
-    if (armed) {
-      continue
-    }
-    g.moveTo(lean, y + 5)
-      .lineTo(arm * 0.7 + lift * 3, y + 11 - lift * 4)
-      .lineTo(arm + lean + lift * 6, y + 18 - Math.abs(stride) * 3 - lift * 17)
+function sprinting(reaction: Reaction | undefined, ms: number, moved: boolean) {
+  if (!reaction) {
+    return false
   }
-}
-
-// Keep the feet on the pavement. Swing opposite arms and legs, with a small
-// vertical rebound at each passing pose. The gait is driven by distance travelled.
-function figure(
-  g: Ink,
-  colour: number,
-  phase: number,
-  walking: boolean,
-  pose: Pose = {},
-  role: 'hero' | 'player' | 'pedestrian' | 'running' = 'pedestrian',
-  gesture = 0
-) {
-  const hero = role === 'hero'
-  const ink = pose.flash ? 0xff_ff_ff : charcoal
-  const running = role === 'running'
-  const armed = hero || role === 'player' || pose.aim !== undefined
-  const angle = pose.aim ?? pose.angle
-  const sign = angle === undefined ? g.scaleX : Math.sign(Math.cos(angle))
-  if (!walking && angle !== undefined) {
-    g.scaleX = sign
-  }
-  const kick = pose.kick ?? 0
-  const brace = walking ? 0 : (pose.lift ?? 0)
-  const swing = walking ? Math.sin(phase) : 0
-  const y = -29 + gesture + brace + (walking ? Math.abs(swing) * 2 : Math.sin(phase) * 0.65)
-  const flip = sign * g.scaleX
-  const posture = running ? 5 : 2
-  const lean = gesture * 1.6 + (walking ? posture : brace) - kick * 3 * flip + (pose.stagger ?? 0) * g.scaleX
-  g.clear().fillStyle(0x26_14_24, 0.26).fillEllipse(3, 0, 23, 6)
-  if (hero) {
-    playerMarker(g, y, angle)
-  }
-  g.lineStyle(hero ? 2.8 : 2.1, ink)
-    .beginPath()
-    .moveTo(lean, y)
-    .lineTo(0, -14)
-  limbs(g, lean, y, swing, brace, running, armed, gesture)
-  g.strokePath()
-  if (armed) {
-    // Only mirror the arms. The gait and body lean still follow travel.
-    g.save().scaleCanvas(flip, 1)
-    aimArms(g, pose, lean * flip, y, ink)
-    g.restore()
-  }
-  disc(g, lean, y, hero ? 7.8 : 6.5, pose.flash ? ink : colour)
-  g.fillStyle(0xff_ff_ff, 0.38).fillEllipse(lean - 2.4, y - 3, 3, 1.8)
-  return { lean, y }
-}
-
-function sprinting(reaction: Reaction | undefined, age: number, moved: number, witness?: Witness) {
-  if (witness) {
-    return witness.action === 'flee' && moved > 0
-  }
-  if (reaction?.escape) {
+  if (reaction.escape) {
+    const age = ms - reaction.at
     return age >= 150 && age < sprintMs
   }
-  return reaction?.feet && reaction.angle !== undefined && moved > 0
+  return !!reaction.feet && reaction.angle !== undefined && moved
 }
 
 function pedestrian(scene: Phaser.Scene, trip: Point[], i: number) {
@@ -169,8 +45,8 @@ function pedestrian(scene: Phaser.Scene, trip: Point[], i: number) {
   const look = outfit(i)
   let alert: Phaser.GameObjects.Image | undefined
   let [position] = trip
+  const a = actor(i)
   let facing = 1
-  let phase = i
   function showAlert(age: number, fleeing: boolean) {
     if (age >= 60 && age < 900) {
       alert ??= scene.add.image(0, 0, 'pedestrian-alert').setScale(0.7)
@@ -184,73 +60,100 @@ function pedestrian(scene: Phaser.Scene, trip: Point[], i: number) {
   }
   function draw(
     ms: number,
-    moved: number,
     pose?: Pose,
     reaction?: Reaction,
     activity?: Activity,
-    witness?: Witness
+    stop?: Stop,
+    cue?: Cue,
+    witness?: Witness,
+    clear = true
   ) {
-    const age = reaction ? ms - reaction.at : -1
     const searching = reaction?.searchAt
-    const running = sprinting(reaction, age, moved, witness)
-    if (searching !== undefined && !moved) {
+    const hit = pose?.stagger !== undefined
+    const social = hit ? undefined : activity
+    if (hit) {
+      act(a, ms, reaction)
+    } else {
+      act(a, ms, reaction, social, stop, cue, witness)
+    }
+    posture(a)
+    g.scaleX = a.facing || facing
+    if (searching !== undefined && !a.walk) {
       g.scaleX = Math.cos((ms - searching) / 305) > 0 ? 1 : -1
     }
-    const gesture = gestureFor(g, activity)
     const model = reaction?.angle === undefined ? pose : { ...pose, aim: reaction.angle }
-    const { lean, y } = figure(
-      g,
-      look.colour,
-      phase,
-      moved > 0,
-      model,
-      running ? 'running' : 'pedestrian',
-      gesture
-    )
-    g.save().translateCanvas(lean, y)
-    look.wear(g)
-    g.restore()
-    if (running) {
-      dust(g, phase)
+    const { lean, y } = figure(g, look.colour, 0, a.walk > 0, model, a)
+    dress(g, look, lean, y, a.tilt, a.flutter)
+    if (a.run) {
+      dust(g, a.cycle * 2 * Math.PI)
     }
-    if (activity?.kind === 'talk') {
-      speech(g, activity.turn, !!activity.reply, look.wear)
-    } else if (searching !== undefined) {
-      question(g, ms - searching)
-    } else if (!reaction?.returning) {
-      showAlert(age, !!reaction?.escape)
+    if (clear && !hit && canAccent(ms, reaction)) {
+      accent(g, a, lean, y)
+    }
+    feedback(ms, social, reaction)
+  }
+  function feedback(ms: number, social?: Activity, reaction?: Reaction) {
+    if (social && a.speaking) {
+      speech(g, social.turn, !!social.reply, look.wear)
+    } else if (reaction?.searchAt !== undefined) {
+      question(g, ms - reaction.searchAt)
+    } else if (reaction && !reaction.returning) {
+      showAlert(ms - reaction.at, !!reaction.escape)
     }
   }
   return (
     next: Point,
     dt: number,
     ms: number,
+    hero: Point,
     pose?: Pose,
     reaction?: Reaction,
     activity?: Activity,
+    stop?: Stop,
+    cue?: Cue,
     witness?: Witness
   ) => {
     alert?.setVisible(false)
-    const moved = distance(position, next)
-    phase += moved ? moved * 0.21 : dt * 2
-    if (next[0] !== position[0]) {
-      facing = next[0] > position[0] ? 1 : -1
+    if (pose?.hidden || pose?.stagger !== undefined) {
+      a.interrupted = ms
     }
-    g.scaleX = witness?.facing && (!moved || witness.action === 'flee') ? witness.facing : facing
+    const dx = next[0] - position[0],
+      dy = next[1] - position[1]
+    if (next[0] !== position[0]) {
+      facing = dx > 0 ? 1 : -1
+    }
     position = next
     const camera = scene.cameras.main
     if (
       pose?.hidden ||
-      Math.abs(position[0] - camera.midPoint.x) > camera.displayWidth / 2 + 20 ||
+      Math.abs(position[0] - camera.midPoint.x) > camera.displayWidth / 2 + 40 ||
       Math.abs(position[1] - camera.midPoint.y) > camera.displayHeight / 2 + 72
     ) {
+      trackReaction(a, ms, reaction)
       g.setVisible(false)
       return
     }
     g.setVisible(true)
       .setPosition(...position)
       .setDepth(depth(position))
-    draw(ms, moved, pose, reaction, activity, witness)
+    advance(
+      a,
+      dx,
+      dy,
+      dt,
+      witness ? witness.action === 'flee' && !!(dx || dy) : sprinting(reaction, ms, dx !== 0 || dy !== 0),
+      reaction?.searchAt !== undefined
+    )
+    draw(
+      ms,
+      pose,
+      reaction,
+      activity,
+      stop,
+      cue,
+      witness,
+      Math.abs(hero[0] - next[0]) > 36 || Math.abs(hero[1] - next[1]) > 48
+    )
   }
 }
 
@@ -403,24 +306,31 @@ export function paintCity(scene: Phaser.Scene, travel: Travel, pistol: PaintPist
     alpha: 0.48,
   })
   const players = otherPlayers(scene)
-  let last = travel.feet
-  let idle = 0
-  return (dt: number, obscured: boolean, view: StreetFrame) => {
-    idle += dt
-    const ms = view.tick * tickMs
+  function sampleStreet(ms: number, view: StreetFrame) {
     const rows = view.witnesses?.length ? [...(view.reactions ?? []), ...view.witnesses] : view.reactions
     const positions = pedestrianPositions(ms, rows, stops)
-    const unavailable = [...(view.down ?? []), ...(rows ?? []).filter(r=>!('ambientUntil' in r && r.ambientUntil)).map(({ id }) => id)]
+    const unavailable = unavailableIds(view.down ?? [], rows ?? [])
     const social = activities(ms, positions, stops, travel.nav.clear, unavailable)
+    return { positions, social }
+  }
+  let last = travel.feet
+  let idle = 0
+  return (dt: number, obscured: boolean, view: StreetFrame, cues?: ReadonlyMap<number, Cue>) => {
+    idle += dt
+    const ms = view.tick * tickMs
+    const { positions, social } = sampleStreet(ms, view)
     const poses = pistol(travel, view, positions)
     for (const [i, person] of crowd.entries()) {
       person(
         positions[i],
         dt,
         ms,
+        travel.feet,
         poses.get(-i - 1),
         view.reactions?.find(({ id, ambientUntil }) => id === -i - 1 && ambientUntil === undefined),
         social.get(-i - 1),
+        stops.get(-i - 1),
+        cues?.get(-i - 1),
         view.witnesses?.find(({ id }) => id === -i - 1)
       )
     }

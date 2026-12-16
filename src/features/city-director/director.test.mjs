@@ -70,42 +70,45 @@ function monitor() {
   return { observe, report }
 }
 
-test('Thirty minutes with one player and live rivalries keep every visit continuous and exclusive', () => {
-  const { observe, report } = monitor()
-  let accepting = true
-  const crowd = encounters(cityDirector({ seed: 42, observe, available: () => accepting }))
-  let participants = 0
-  let previous = new Map()
-  const costs = []
-  for (let ms = 50; ms <= 1_860_000; ms += 50) {
-    accepting = ms <= 1_800_000
-    const begin = performance.now()
-    const rows = tick(crowd, ms)
-    costs.push(performance.now() - begin)
-    const current = new Map()
-    assert.equal(new Set(rows.map((r) => r.id)).size, rows.length)
-    for (const { id, feet } of rows.filter(ambient)) {
-      assert(!gangOf(id) && nav.open(feet))
-      current.set(id, feet)
+for (const seed of [42, 11, 38]) {
+  test(`One hour with live rivalries keeps visits continuous and exclusive (seed ${seed})`, () => {
+    const { observe, report } = monitor()
+    let accepting = true
+    const crowd = encounters(cityDirector({ seed, observe, available: () => accepting }))
+    let participants = 0
+    let previous = new Map()
+    const costs = []
+    for (let ms = 50; ms <= 3_660_000; ms += 50) {
+      accepting = ms <= 3_600_000
+      const begin = performance.now()
+      const rows = tick(crowd, ms)
+      costs.push(performance.now() - begin)
+      const ids = [...rows, ...crowd.witnesses()].map((row) => row.id)
+      assert.equal(new Set(ids).size, ids.length)
+      const current = new Map()
+      for (const { id, feet } of rows.filter(ambient)) {
+        assert(!gangOf(id) && nav.open(feet))
+        current.set(id, feet)
+      }
+      participants = Math.max(participants, current.size)
+      for (const id of new Set([...previous.keys(), ...current.keys()])) {
+        const from = previous.get(id) ?? routePosition(id, ms - 50)
+        const to = current.get(id) ?? routePosition(id, ms)
+        assert(distance(from, to) < 4.5, JSON.stringify({ id, ms, from, to }))
+      }
+      previous = current
     }
-    participants = Math.max(participants, current.size)
-    for (const id of new Set([...previous.keys(), ...current.keys()])) {
-      const from = previous.get(id) ?? routePosition(id, ms - 50)
-      const to = current.get(id) ?? routePosition(id, ms)
-      assert(distance(from, to) < 4.5, JSON.stringify({ id, ms, from, to }))
-    }
-    previous = current
-  }
-  assert.equal(previous.size, 0)
-  costs.sort((a, b) => a - b)
-  console.log({
-    ...report(),
-    participants,
-    meanMs: costs.reduce((a, b) => a + b) / costs.length,
-    p99Ms: costs[Math.floor(costs.length * 0.99)],
-    maxMs: costs.at(-1),
+    assert.equal(previous.size, 0)
+    costs.sort((a, b) => a - b)
+    console.log({
+      ...report(),
+      participants,
+      meanMs: costs.reduce((a, b) => a + b) / costs.length,
+      p99Ms: costs[Math.floor(costs.length * 0.99)],
+      maxMs: costs.at(-1),
+    })
   })
-})
+}
 
 test('Selection replays from a seed, respects a one-event cap and avoids reserved walkers', () => {
   function run(seed) {

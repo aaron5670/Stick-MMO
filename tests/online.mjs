@@ -187,7 +187,10 @@ async function headPosition(page, box, colours, crossing) {
       }
       return count > 40 && [x, area[1] + rows / count]
     },
-    { area: box, palette: colours, south: crossing }
+    { area: box, palette: colours, south: crossing },
+    // Respawn can finish just as the partners leave this patch. Allow
+    // the next patrol pass before testing the two tightly spaced replies.
+    { timeout: crossing ? 10_000 : 18_000 }
   )
   return centre.jsonValue()
 }

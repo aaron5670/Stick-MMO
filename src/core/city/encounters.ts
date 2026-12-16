@@ -74,13 +74,13 @@ export function encounters(director?: {
     reactions: Reaction[],
     defeated: ReadonlyMap<number, number>,
     near: (p: Point) => boolean,
-    reserved: (id:number)=>boolean
+    reserved: (id: number) => boolean
   ) => Reaction[]
 }) {
   const health = pedestrianHealth()
   const active = new Map<number, Encounter>()
   const scan = rivalries()
-  const ambient = witnesses(id => available(id) && !director?.owns(id))
+  const ambient = witnesses((id) => available(id) && !director?.owns(id))
 
   function available(id: number) {
     return !(active.has(id) || health.defeated.has(id))
@@ -131,11 +131,18 @@ export function encounters(director?: {
     }
   }
 
-  function flee(id: number, at: number, feet: Point, streets: Streets) {
-    const start = ambient.feet(id, at)
+  function flee(id: number, at: number, feet: Point, streets: Streets, origin?: Point) {
+    // Visitors far from home need the moving return path. Nearby witnesses
+    // retain the timed, reproducible detour from their displaced position.
+    const start = origin ?? ambient.feet(id, at)
     const reaction = civilianEscape(id, at, feet, streets, start)
+    if (origin) {
+      reaction.feet = origin
+      reaction.via = undefined
+    }
     active.set(id, {
       reaction,
+      origin,
       next: at + firstReplyMs,
       runnerAt: reaction.escape ? at + 150 : undefined,
     })
@@ -151,22 +158,15 @@ export function encounters(director?: {
     const gang = gangOf(id)
     endDuel(id)
     const current = active.get(id)?.reaction
-    const origin = director?.release(id, at) ?? current?.feet ?? ambient.feet(id, at)
+    const origin = director?.release(id, at) ?? current?.feet
     if (!remainingHp) {
-      stagger(id, origin ? { id, at, feet: origin } : current)
+      const displaced = origin ?? ambient.feet(id, at)
+      stagger(id, displaced ? { id, at, feet: displaced } : current)
     } else if (!current || current.returning) {
       if (gang || soloDefenders.has(id)) {
         provoke(id, attacker, at, feet, 0, origin)
-      } else if (origin && !ambient.feet(id, at)) {
-        const reaction = {
-          id,
-          at,
-          start: origin, escape: civilianEscape(id, at, feet, streets, origin).escape,
-          feet: origin,
-        }
-        active.set(id, { reaction, origin, runnerAt: at + 150, next: at + firstReplyMs })
       } else {
-        flee(id, at, feet, streets)
+        flee(id, at, feet, streets, origin)
       }
     }
     ambient.cancel(id)
@@ -270,6 +270,13 @@ export function encounters(director?: {
       alertWitnesses(ms, encounter, streets)
       return
     }
+    return rivalReply(ms, encounter, target, streets)
+  }
+
+  function rivalReply(ms: number, encounter: Encounter, target: number, streets: Streets) {
+    const { reaction } = encounter
+    const { id } = reaction
+    const age = ms - reaction.at
     const from = routePosition(id, ms)
     const to = routePosition(target, ms)
     if (distance(from, to) > range || !streets.clear(from, to)) {

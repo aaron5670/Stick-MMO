@@ -1,8 +1,8 @@
 import { familiarity } from './crew-walks.ts'
 import { gangMembers, gangOf } from './gangs.ts'
 import { distance } from './navigation.ts'
-import { personality } from './personalities.ts'
 import { routePosition } from './pedestrians.ts'
+import { personality } from './personalities.ts'
 import type { Point } from './rift-city.ts'
 import { territories } from './territories.ts'
 

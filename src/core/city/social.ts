@@ -1,6 +1,6 @@
 import { routines } from './destinations.ts'
-import { personality } from './personalities.ts'
 import { gangOf } from './gangs.ts'
+import { personality } from './personalities.ts'
 import type { Point } from './rift-city.ts'
 import type { Stop } from './routines.ts'
 
@@ -41,7 +41,10 @@ interface Preferences {
   quietVisits: number
 }
 function preferences(id: number): Preferences {
-  return { quietVisits: Math.round(2 * (1 - personality(id).sociability)), companion: routines.get(id)?.partner }
+  return {
+    quietVisits: Math.round(2 * (1 - personality(id).sociability)),
+    companion: routines.get(id)?.partner,
+  }
 }
 
 function schedule(first: Stop, second: Stop, id: number, other: number) {
@@ -84,25 +87,14 @@ export function greetings(
     return (
       !plan.brief &&
       free(guest) &&
-      third && !third.event &&
+      third &&
+      !third.event &&
       third.at <= plan.at + plan.beat &&
       third.until >= end &&
       [a, b].every((id) => (stops.get(id)?.until ?? 0) >= end && neighbours(feet(id), feet(guest), clear))
     )
   }
-  // The director synchronizes arrivals. Use the same turn clock for its small groups.
-  const visitors = [...stops].filter(([,stop])=>stop.event === 'social')
-  for (const [id, stop] of visitors) {
-    if (!free(id)) continue
-    const group = [id]
-    for (const [other, candidate] of visitors) {
-      if (other !== id && free(other) && candidate.at === stop.at && group.every(member=>neighbours(feet(member), feet(other), clear))) {
-        group.push(other)
-      }
-    }
-    const elapsed = (ms-stop.at) / Math.min(1400,(stop.until-stop.at)/group.length)
-    if(group.length>1 && elapsed>=0 && elapsed<group.length) takeTurns(result,group,elapsed,false,feet)
-  }
+  eventTurns(ms, stops, clear, result, feet, free)
   for (const [a, b, guest] of meetings) {
     const first = stops.get(a)
     const second = stops.get(b)
@@ -146,5 +138,37 @@ function takeTurns(
       turn: elapsed - index,
       reply: index !== 0,
     })
+  }
+}
+
+function eventTurns(
+  ms: number,
+  stops: Map<number, Stop>,
+  clear: Clear,
+  result: Map<number, Exchange>,
+  feet: (id: number) => Point,
+  free: (id: number) => boolean
+) {
+  // The director synchronizes arrivals. Use the same turn clock for its small groups.
+  const visitors = [...stops].filter(([, stop]) => stop.event === 'social')
+  for (const [id, stop] of visitors) {
+    if (!free(id)) {
+      continue
+    }
+    const group = [id]
+    for (const [other, candidate] of visitors) {
+      if (
+        other !== id &&
+        free(other) &&
+        candidate.at === stop.at &&
+        group.every((member) => neighbours(feet(member), feet(other), clear))
+      ) {
+        group.push(other)
+      }
+    }
+    const elapsed = (ms - stop.at) / Math.min(1400, (stop.until - stop.at) / group.length)
+    if (group.length > 1 && elapsed >= 0 && elapsed < group.length) {
+      takeTurns(result, group, elapsed, false, feet)
+    }
   }
 }
