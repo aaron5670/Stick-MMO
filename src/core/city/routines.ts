@@ -9,6 +9,7 @@ import { approach } from './travel.ts'
 export interface Stop {
   at: number
   until: number
+  visit?: number
 }
 
 // Random access by visit number keeps the room, offline simulation and late
@@ -37,13 +38,14 @@ function outing(plan: Routine, id: number, origin: Point, ms: number, stops?: Ma
   const from = visit === 1 ? origin : destination(plan, id, visit - 1)
   const to = destination(plan, id, visit)
   const seed = variety(plan.partner ?? id, visit)
-  const dwell = 1600 + (seed % 1050)
+  const [base, spread] = plan.dwell ?? [1600, 1050]
+  const dwell = base + (seed % spread)
   const length = distance(from, to)
   // Leave enough walking time to respect the speed limit, even with a pause.
   const minimum = (1000 * length) / 55
   const duration = Math.max(plan.interval - dwell, minimum)
   if (time >= duration) {
-    stops?.set(id, { at: ms - time + duration, until: ms - time + plan.interval })
+    stops?.set(id, { visit, at: ms - time + duration, until: ms - time + plan.interval })
     return to
   }
   const pause = visit > 1 && seed % 4 === 0 && duration - 1100 > minimum ? 550 + (seed % 550) : 0

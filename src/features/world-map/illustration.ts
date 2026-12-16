@@ -1,4 +1,6 @@
 import type Phaser from 'phaser'
+import type { Activity } from '../../core/city/activities.ts'
+import { activities } from '../../core/city/activities.ts'
 import { distance } from '../../core/city/navigation.ts'
 import type { Reaction } from '../../core/city/pedestrians.ts'
 import { pedestrianPositions, sprintMs } from '../../core/city/pedestrians.ts'
@@ -13,8 +15,7 @@ import type { Witness } from '../../core/city/witnesses.ts'
 import type { Neighbour, PaintPistol, StreetFrame } from '../../core/protocol.ts'
 import { defeated, tickMs } from '../../core/protocol.ts'
 import { dust, outfit, question, speech } from './art/accessories.ts'
-import type { Greeting } from './greetings.ts'
-import { greetings } from './greetings.ts'
+import { gestureFor } from './greetings.ts'
 
 type Ink = Phaser.GameObjects.Graphics
 const charcoal = 0x10_0f_14
@@ -153,15 +154,6 @@ function figure(
   return { lean, y }
 }
 
-function wave(g: Ink, greeting?: Greeting) {
-  if (!greeting) {
-    return 0
-  }
-  g.scaleX = greeting.facing
-  const t = Math.min(1, Math.max(0, greeting.turn))
-  return Math.sin(t * Math.PI) * (0.82 - 0.18 * Math.cos(t * Math.PI * 6))
-}
-
 function sprinting(reaction: Reaction | undefined, age: number, moved: number, witness?: Witness) {
   if (witness) {
     return witness.action === 'flee' && moved > 0
@@ -195,7 +187,7 @@ function pedestrian(scene: Phaser.Scene, trip: Point[], i: number) {
     moved: number,
     pose?: Pose,
     reaction?: Reaction,
-    greeting?: Greeting,
+    activity?: Activity,
     witness?: Witness
   ) {
     const age = reaction ? ms - reaction.at : -1
@@ -204,7 +196,7 @@ function pedestrian(scene: Phaser.Scene, trip: Point[], i: number) {
     if (searching !== undefined && !moved) {
       g.scaleX = Math.cos((ms - searching) / 305) > 0 ? 1 : -1
     }
-    const gesture = wave(g, greeting)
+    const gesture = gestureFor(g, activity)
     const model = reaction?.angle === undefined ? pose : { ...pose, aim: reaction.angle }
     const { lean, y } = figure(
       g,
@@ -221,8 +213,8 @@ function pedestrian(scene: Phaser.Scene, trip: Point[], i: number) {
     if (running) {
       dust(g, phase)
     }
-    if (greeting) {
-      speech(g, greeting.turn, greeting.reply, look.wear)
+    if (activity?.kind === 'talk') {
+      speech(g, activity.turn, !!activity.reply, look.wear)
     } else if (searching !== undefined) {
       question(g, ms - searching)
     } else if (!reaction?.returning) {
@@ -235,7 +227,7 @@ function pedestrian(scene: Phaser.Scene, trip: Point[], i: number) {
     ms: number,
     pose?: Pose,
     reaction?: Reaction,
-    greeting?: Greeting,
+    activity?: Activity,
     witness?: Witness
   ) => {
     alert?.setVisible(false)
@@ -258,7 +250,7 @@ function pedestrian(scene: Phaser.Scene, trip: Point[], i: number) {
     g.setVisible(true)
       .setPosition(...position)
       .setDepth(depth(position))
-    draw(ms, moved, pose, reaction, greeting, witness)
+    draw(ms, moved, pose, reaction, activity, witness)
   }
 }
 
@@ -418,7 +410,8 @@ export function paintCity(scene: Phaser.Scene, travel: Travel, pistol: PaintPist
     const ms = view.tick * tickMs
     const rows = view.witnesses?.length ? [...(view.reactions ?? []), ...view.witnesses] : view.reactions
     const positions = pedestrianPositions(ms, rows, stops)
-    const social = greetings(ms, positions, stops, travel.nav.clear, view.down)
+    const unavailable = [...(view.down ?? []), ...(rows ?? []).map(({ id }) => id)]
+    const social = activities(ms, positions, stops, travel.nav.clear, unavailable)
     const poses = pistol(travel, view, positions)
     for (const [i, person] of crowd.entries()) {
       person(

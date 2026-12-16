@@ -8,7 +8,15 @@ Each walking entry in [Rift City](../../core/city/rift-city.ts) has an opening w
 
 Keep the first departure after the opening walk. Check that the last opening point connects to every near stop, every near stop connects to every far stop, and the interval leaves time to rest at a maximum of 55 pixels per second. [Routine tests](routines.test.mjs) check every link, arrival continuity, variety, spontaneous pauses and partner distance.
 
-Room ticks and offline time use the same [position sampler](../../core/city/routines.ts), including future positions for civilian escapes. Only rendering requests the current stops. [Greetings](../world-map/greetings.ts) pair nearby visitors with overlapping stops on clear pavement. An encounter, departure or hidden participant ends the exchange immediately. Ordinary visits add no messages or room state.
+Room ticks and offline time use the same [position sampler](../../core/city/routines.ts), including future positions for civilian escapes. Only rendering requests the current stops. [Social timing](../../core/city/social.ts) pairs nearby visitors with overlapping stops on clear pavement. An encounter, departure or hidden participant ends the exchange immediately. Ordinary visits add no messages or room state.
+
+## Activities and companions
+
+[Activities](../../core/city/activities.ts) use the same feet, tick, reactions and hidden IDs as the street sample. The room controls all travel and availability. Each destination can use nearby scenery within a configured radius. The earliest active visitor claims a place until their gesture ends, they leave or an interruption removes their stop. Overflow visitors try another focus or wait. Capacity counts active visitors, not passing traffic. No reservation survives a sample.
+
+To add a visit, give the routine a clear destination, configure its focus and capacity in the spot list and check the route tests. Paired walkers share shuffled choices with staggered departures and separate lanes. Optional dwell ranges allow longer breaks within the existing speed limit. Meeting links list two familiar neighbours and optionally a third visitor. All three require pairwise clearance. Preferences set the number of quiet trips. Keep new links local and put companions first.
+
+In a fresh city watch the Crosswalk pair, then look north towards the station entrance at 10–13 seconds. At Market Row watch the shoppers meet at 7–10 seconds. [Activity tests](activities.test.mjs) exercise interruption, capacity, variety and one simulated hour. [Room tests](../../../tests/activities.test.mjs) check late arrivals and reconnects.
 
 ## Personalities and witnesses
 

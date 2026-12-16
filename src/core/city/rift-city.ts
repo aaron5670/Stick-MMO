@@ -162,6 +162,11 @@ export const people: Point[][] = [
   [ground(822, 657), ground(638, 657)],
   // A Crosswalk visitor occasionally meets the Foundry patrol in the east.
   [ground(1890, 659), ground(1650, 659)],
+  // Market shoppers and station commuters. Keep existing room IDs stable.
+  [ground(205, 460), ground(120, 470)],
+  [ground(235, 478), ground(173, 486)],
+  [ground(505, 449), ground(413, 448)],
+  [ground(555, 468), ground(450, 468)],
 ]
 
 // Limit the field of view on both axes, including ultrawide and rotated devices.

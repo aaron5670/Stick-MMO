@@ -5,6 +5,7 @@ import type { Point } from './rift-city.ts'
 // Neighbours can share a clock without sharing a path.
 export interface Routine {
   depart: number
+  dwell?: readonly [minimum: number, spread: number]
   far: Point[]
   interval: number
   near: Point[]
@@ -21,9 +22,10 @@ function visits(
   interval: number,
   near: Point[],
   far: Point[],
-  partner?: number
+  partner?: number,
+  dwell?: Routine['dwell']
 ): [number, Routine] {
-  return [id, { depart, interval, near, far, partner }]
+  return [id, { depart, interval, near, far, partner, dwell }]
 }
 
 export const routines = new Map<number, Routine>([
@@ -137,5 +139,42 @@ export const routines = new Map<number, Routine>([
     11_050,
     side([1890, 659], [1850, 690], [1864, 631]),
     side([1650, 659], [1676, 640], [1630, 611])
+  ),
+  // Leave the stall and station in staggered pairs. Some stops fan out for solo visits.
+  visits(
+    -30,
+    4000,
+    6650,
+    side([223, 451], [238, 446], [193, 449]),
+    side([115, 463], [142, 448], [99, 460]),
+    undefined,
+    [3300, 650]
+  ),
+  visits(
+    -31,
+    4250,
+    6650,
+    side([250, 471], [295, 478], [255, 482]),
+    side([168, 485], [176, 470], [132, 490]),
+    -30,
+    [3300, 650]
+  ),
+  visits(
+    -32,
+    5600,
+    7300,
+    side([502, 451], [520, 445], [495, 454]),
+    side([410, 449], [425, 446], [401, 456]),
+    undefined,
+    [3050, 1050]
+  ),
+  visits(
+    -33,
+    5900,
+    7300,
+    side([530, 465], [552, 462], [563, 456]),
+    side([456, 470], [463, 464], [437, 469]),
+    -32,
+    [3050, 1050]
   ),
 ])

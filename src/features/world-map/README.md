@@ -29,7 +29,7 @@ A pursuer uses the existing running stride and dust with the defender's arm pose
 
 ## Street conversations
 
-[Greetings](greetings.ts) use the current visit times, street mask and visible reactions. Two visitors turn towards each other and take turns waving. The [balloon](art/accessories.ts) shows three bouncing dots, then a smile or a musical note above the other walker. Headphones identify the musical reply. Use the same street sample for the gesture and bubble so a late arrival sees the current turn. Keep the drawings on the figure's existing graphics object at foot depth. No additional scene timers or textures are needed.
+[Greetings](greetings.ts) translate [activity states](../../core/city/activities.ts) into the existing arm lift and facing. A shopper reaches towards the stall, a spectator leans slightly and a waiting visitor looks back. Passing acknowledgements use a short silent wave. Two or three visitors follow the current speaker and take turns waving. The [balloon](art/accessories.ts) shows three bouncing dots, then a smile or a musical note above the other walker. Headphones identify the musical reply. Use the same street sample for the gesture and bubble so a late arrival sees the current turn. Keep the drawings on the figure's existing graphics object at foot depth. No additional scene timers or textures are needed.
 
 [Greeting tests](greetings.test.mjs) cover partner selection, timing and interruptions. The [browser checks](../../../tests/greetings.mjs) look for both turns in the opening square. Review the phone framing and make sure the right balloon fits beside the market stall.
 

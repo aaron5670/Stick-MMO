@@ -3,8 +3,8 @@ import test from 'node:test'
 import { encounters } from '../../core/city/encounters.ts'
 import { pedestrianPositions } from '../../core/city/pedestrians.ts'
 import { spawn } from '../../core/city/rift-city.ts'
+import { greetings } from '../../core/city/social.ts'
 import { createTravel } from '../../core/city/travel.ts'
-import { greetings } from './greetings.ts'
 
 const { nav } = createTravel()
 function square(ms, reactions = [], down = [], clear = nav.clear) {
