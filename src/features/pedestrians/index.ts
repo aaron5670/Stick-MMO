@@ -1,4 +1,5 @@
 import { encounters } from '../../core/city/encounters.ts'
+import { createHearts } from '../../core/city/hearts.ts'
 import { walkers } from '../../core/city/pedestrians.ts'
 import { shotLife } from '../../core/city/pistol.ts'
 import { takeHits } from '../../core/city/player-health.ts'
@@ -8,6 +9,7 @@ import { maxHp, tickMs } from '../../core/protocol.ts'
 
 // Only advance this simulation when there is no room snapshot.
 export function startPedestrians(createDirector?: () => Parameters<typeof encounters>[0]): Solo {
+  let hearts = createHearts()
   let crowd = encounters(createDirector?.())
   let life: { hp: number; respawnTick?: number } = { hp: maxHp }
   let ms = 0
@@ -16,6 +18,7 @@ export function startPedestrians(createDirector?: () => Parameters<typeof encoun
 
   return {
     reset() {
+      hearts = createHearts()
       crowd = encounters(createDirector?.())
       life = { hp: maxHp }
       shots = []
@@ -46,6 +49,8 @@ export function startPedestrians(createDirector?: () => Parameters<typeof encoun
       const replies = crowd.respond(ms, locate, travel.nav)
       shots = shots.filter(([, shot]) => ms - shot.at < shotLife(shot)).concat(replies)
       takeHits(life, replies.filter(([, shot]) => shot.hit === 0).length, tick)
+      hearts.advance(ms)
+      hearts.collect(ms, life, locate())
       if (!life.hp) {
         travel.stop()
       }
@@ -53,6 +58,9 @@ export function startPedestrians(createDirector?: () => Parameters<typeof encoun
         id: 0,
         tick,
         ...life,
+        hearts: hearts.visible(
+          ([x, y]) => Math.abs(x - travel.feet[0]) <= 320 && Math.abs(y - travel.feet[1]) <= 256
+        ),
         down,
         shots,
         witnesses: crowd.witnesses(),

@@ -70,6 +70,21 @@ function build(cwd) {
 async function route(page) {
   await page.locator('#game canvas').waitFor()
   await page.getByText('Offline', { exact: true }).waitFor()
+  if (process.env.REVIEW_HEARTS) {
+    // Seed 44 places the nearest heart 72 pixels east of Station Square.
+    const { width, height } = page.viewportSize()
+    const zoom = Math.max(width / 512, height / 366)
+    await page.waitForTimeout(1150)
+    const pointer =
+      width < 500 ? page.touchscreen.tap.bind(page.touchscreen) : page.mouse.click.bind(page.mouse)
+    await pointer(width / 2 + 54 * zoom, height / 2 - 24 * zoom)
+    await page.waitForTimeout(1700)
+    await page.keyboard.down('d')
+    await page.waitForTimeout(650)
+    await page.keyboard.up('d')
+    await page.waitForTimeout(1500)
+    return
+  }
   if (process.env.REVIEW_AUDIO) {
     const { width, height } = page.viewportSize()
     const zoom = Math.max(width / 512, height / 366)

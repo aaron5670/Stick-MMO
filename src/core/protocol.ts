@@ -26,6 +26,7 @@ export interface Snapshot {
   changed: Neighbour[]
   down?: number[]
   feet: Point
+  hearts?: Point[]
   hp?: number
   id: number
   reactions?: Reaction[]
@@ -49,7 +50,17 @@ export interface StreetView extends Omit<Snapshot, 'changed' | 'removed'> {
 // supply the same render data, with player zero reserved for standalone play.
 export type StreetFrame = Pick<
   StreetView,
-  'down' | 'hp' | 'id' | 'nearby' | 'witnesses' | 'reactions' | 'respawnTick' | 'routineMs' | 'shots' | 'tick'
+  | 'down'
+  | 'hearts'
+  | 'hp'
+  | 'id'
+  | 'nearby'
+  | 'witnesses'
+  | 'reactions'
+  | 'respawnTick'
+  | 'routineMs'
+  | 'shots'
+  | 'tick'
 >
 
 export interface Solo {

@@ -1,5 +1,6 @@
 import { cityMask, footprint, overlap } from '../src/core/city/collision.ts'
 import { encounters } from '../src/core/city/encounters.ts'
+import { createHearts } from '../src/core/city/hearts.ts'
 import { createNavigation, distance } from '../src/core/city/navigation.ts'
 import type { Reaction } from '../src/core/city/pedestrians.ts'
 import { pedestrianPositions, routePosition, walkers } from '../src/core/city/pedestrians.ts'
@@ -122,6 +123,7 @@ export function createCity(seed?: number) {
   const players = new Map<string, Walker>()
   const byId = new Map<number, Walker>()
   const cells = Array.from({ length: columns * Math.ceil(bounds.height / cell) }, () => new Set<Walker>())
+  const hearts = createHearts()
   const crowd = encounters(cityDirector({ seed }))
   let witnesses: ReturnType<typeof crowd.witnesses> = []
   let reactions: Reaction[] = []
@@ -315,6 +317,10 @@ export function createCity(seed?: number) {
       move(player)
     }
     resolveHits()
+    hearts.advance(tick * tickMs)
+    for (const player of players.values()) {
+      hearts.collect(tick * tickMs, player, locate(player.id))
+    }
     // Visibility follows the new position after this tick’s pursuit step.
     reactions = crowd.street(tick * tickMs, nav, (p) =>
       Array.from(nearby(p, 240, 240)).some(
@@ -354,6 +360,7 @@ export function createCity(seed?: number) {
     const local = reactions.filter(nearbyReaction)
     const observers = witnesses.filter(nearbyReaction)
     return {
+      hearts: hearts.visible(visible),
       ...(observers.length ? { witnesses: observers } : {}),
       ...(local.length ? { reactions: local } : {}),
       ...(hidden.length ? { down: hidden } : {}),

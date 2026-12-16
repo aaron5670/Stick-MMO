@@ -35,6 +35,7 @@ Read the [placement guide](src/features/README.md) and any affected feature READ
 - [Install App](src/features/install/README.md) owns the mobile install button and instructions.
 - [Multiplayer](src/features/multiplayer/README.md) owns the browser connection and presence status.
 - [World map](src/features/world-map/README.md) owns Rift City, navigation, map controls and local animation.
+- [Hearts](src/features/hearts/README.md) owns random healing pickups and their animation.
 - [Player health](src/features/player-health/README.md) owns the local health bar, damage feedback and respawn countdown.
 - [City Director](src/features/city-director/README.md) owns ambient event selection, pacing and temporary visits.
 - [Pedestrians](src/features/pedestrians/README.md) owns standalone encounters and shares city rules with the room.

@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import { cityDirector } from '../features/city-director/index.ts'
 import { loadFootsteps, startFootsteps } from '../features/footsteps/index.ts'
+import { loadHearts, startHearts } from '../features/hearts/index.ts'
 import { connect } from '../features/multiplayer/index.ts'
 import { startPedestrians } from '../features/pedestrians/index.ts'
 import { loadPistol, startPistol } from '../features/pistol/index.ts'
@@ -16,6 +17,7 @@ export class GameScene extends Phaser.Scene {
   preload() {
     loadFootsteps(this)
     loadPistol(this)
+    loadHearts(this)
     loadCity(this)
   }
 
@@ -47,6 +49,7 @@ export class GameScene extends Phaser.Scene {
       link,
       solo,
       footsteps: steps?.update,
+      showHearts: startHearts(this),
       showHealth: startHealth(lifetime.signal),
     })
   }

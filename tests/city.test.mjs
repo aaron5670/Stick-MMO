@@ -542,3 +542,20 @@ test('A floating stick steers between keyboard directions at the same walking sp
   assert(Math.abs(a - x - 3.96) < 0.001)
   assert(Math.abs(b - y - 5.28) < 0.001)
 })
+
+test('Both clients see one shared pickup disappear and only the collector heals', () => {
+  const city = createCity()
+  city.join('a')
+  city.join('b')
+  const [point] = city.snapshot('a').hearts
+  assert.deepEqual(city.snapshot('b').hearts[0], point)
+  city.fire('a', [100, 0])
+  city.advance()
+  assert.equal(city.snapshot('b').hp, 90)
+  city.input('b', { seq: 1, path: [point], ride: false })
+  advance(city, 20)
+  assert.equal(city.snapshot('b').hp, 100)
+  for (const client of ['a', 'b']) {
+    assert(!city.snapshot(client).hearts.includes(point))
+  }
+})
