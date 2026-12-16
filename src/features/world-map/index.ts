@@ -75,7 +75,7 @@ export function startCity(
   const travel = createTravel()
   const paint = paintCity(scene, travel, pistol.paint)
   const ui = controls()
-  const follow = lockCamera(scene, signal, tap, pistol.track)
+  const { follow, touch } = lockCamera(scene, signal, tap, pistol, ui.hud)
   let online = false
   let knockedOut = false
   let pending = 0
@@ -138,12 +138,13 @@ export function startCity(
 
   function update(time: number, delta: number) {
     const dt = Math.min(delta, 80) / 1000
-    const input = axis()
+    const input = touch.axis() ?? axis()
     if (input[0] || input[1]) {
       ui.hint.remove()
     }
     const view = step(time, dt, input)
     knockedOut = view.hp === 0
+    touch.suspend(knockedOut || travel.riding)
     showHealth(view)
     const focus = travel.riding ? travel.cabin : travel.feet
     follow(focus)

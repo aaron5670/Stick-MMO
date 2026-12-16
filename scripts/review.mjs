@@ -14,6 +14,7 @@ import {
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { fleeSquare } from '../tests/pursuit.mjs'
+import { sticks } from '../tests/sticks.mjs'
 
 function resolveBase(ref = 'main') {
   const result = spawnSync('git', ['rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`], {
@@ -68,6 +69,23 @@ function build(cwd) {
 async function route(page) {
   await page.locator('#game canvas').waitFor()
   await page.getByText('Offline', { exact: true }).waitFor()
+  if (process.env.REVIEW_STICKS) {
+    await page.waitForTimeout(750)
+    if (page.viewportSize().width < 500) {
+      await sticks(page)
+      await page.setViewportSize({ width: 844, height: 390 })
+      await page.waitForTimeout(650)
+      await sticks(page)
+    } else {
+      await page.keyboard.down('s')
+      await page.mouse.move(345, 355)
+      await page.waitForTimeout(500)
+      await page.mouse.click(345, 355)
+      await page.keyboard.up('s')
+    }
+    await page.waitForTimeout(700)
+    return
+  }
   if (process.env.REVIEW_CITY) {
     // Watch the queue, then cross the avenue and follow the diner party west.
     // Keep key durations on the browser clock. Reach the cliff edge

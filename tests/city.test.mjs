@@ -489,3 +489,18 @@ test('Late and returning players see the same ambient feet as the first player',
   }
   assert.fail('No scene near the square')
 })
+
+test('A floating stick steers between keyboard directions at the same walking speed', () => {
+  const city = createCity()
+  city.join('phone')
+  const {
+    feet: [x, y],
+  } = city.snapshot('phone')
+  city.input('phone', { seq: 1, axis: [0.6, 0.8] })
+  city.advance()
+  const {
+    feet: [a, b],
+  } = city.snapshot('phone')
+  assert(Math.abs(a - x - 3.96) < 0.001)
+  assert(Math.abs(b - y - 5.28) < 0.001)
+})

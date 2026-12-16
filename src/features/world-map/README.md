@@ -44,3 +44,9 @@ The app can pass an optional mutable map as `startCity`'s `cues` option. Key it 
 [Gesture keys](animation/gestures.ts) specify lean, dip, head rotation and two outward angles per arm. [Gait](animation/gait.ts) projects alternate contacts along actual travel. Five stride profiles change posture and arm swing without changing speed. The [painter](animation/figure.ts) keeps feet at street depth. Hat rotation follows the head, while shoulder straps and scarf knots pivot lower. [Accents](animation/accents.ts) rise or fall beside the head, then shrink away. The heart, four-point glint and sweat drop use original Canvas shapes. PixelFX status/charmed, status/rage and ui/exclamation were motion references only. The existing alert and its notice are unchanged.
 
 Run `npm run dev` and open `/scripts/npc-preview.html` at the printed local URL. Space pauses, S slows to quarter speed, M mirrors and the arrow keys step by 40 ms. The preview is excluded from production. Run `node --test src/features/world-map/animation/acting.test.mjs` for timing, precedence and contact checks. The offline review watches the square, reloads for a civilian escape, then reloads for the crew pursuit.
+
+## Touch controls
+
+[touch.ts](touch.ts) captures each thumb independently on the canvas. Start near either ring to set its centre. Drag at least nine CSS pixels to walk at normal speed or aim along the dotted orange guide. Release the right thumb to fire once or slide back to the centre to cancel. World taps still use camera coordinates. Rotation, loss of focus, defeat and riding clear both sticks.
+
+Run the browser and online suites in Chromium for simultaneous touches. Inspect the sticks screenshots in both orientations. Use `REVIEW_STICKS=1 npm run review` to compare with the baseline.

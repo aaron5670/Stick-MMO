@@ -1,0 +1,90 @@
+.stick,
+.aim-guide,
+.city.touch .map-hint {
+  display: none;
+}
+.city.touch .location {
+  left: 50%;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.stick {
+  position: fixed;
+  bottom: calc(var(--low) + clamp(36px, 8vh, 64px));
+  width: clamp(100px, 32vw, 128px);
+  color: #54f4ff;
+  pointer-events: none;
+  opacity: 0.38;
+  transition: opacity 0.1s;
+}
+:where(.touch:not(.suspended)) .stick {
+  display: block;
+}
+.stick.move {
+  left: calc(var(--left) + clamp(6px, 4vw, 48px));
+}
+.stick.aim {
+  right: calc(var(--right) + clamp(6px, 4vw, 48px));
+  color: #ffb24c;
+}
+.stick svg {
+  display: block;
+  width: 100%;
+}
+.stick.active,
+.stick:not(.learned) {
+  opacity: 0.92;
+}
+.stick strong {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 50%;
+  display: block;
+  width: 78px;
+  font:
+    900 12px / 22px Arial,
+    sans-serif;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  background: #07121e;
+  border: 1px solid;
+  border-radius: 6px;
+  transform: translateX(-50%);
+}
+.stick.learned strong {
+  display: none;
+}
+.aim-guide:not([hidden]) {
+  position: fixed;
+  left: 50%;
+  display: block;
+  width: min(136px, 42vw, 39dvh);
+  height: 0;
+  pointer-events: none;
+  transform-origin: left center;
+}
+.aim-guide::before {
+  position: absolute;
+  top: -2px;
+  right: 16px;
+  left: 42%;
+  height: 4px;
+  content: "";
+  background: repeating-linear-gradient(
+    90deg,
+    #ffbc48 0 7px,
+    transparent 7px 12px
+  );
+  filter: drop-shadow(0 1px #111623) drop-shadow(0 -1px #111623);
+}
+.aim-guide svg {
+  position: absolute;
+  top: -18px;
+  right: -18px;
+}
+@media (orientation: portrait), (max-width: 590px) and (min-height: 450px) {
+  .stick {
+    bottom: calc(var(--low) + 92px);
+  }
+}

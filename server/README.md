@@ -23,3 +23,5 @@ During player pursuits the shared simulation supplies current pedestrian feet th
 The same snapshots carry [civilian witnesses](../src/features/pedestrians/README.md#personalities-and-witnesses) while visible. Use displaced feet for contact and interest filtering. Profiles, decisions and cooldowns stay out of the network stream.
 
 Each room owns one [City Director](../src/features/city-director/README.md). Advance it once after encounters. The same visibility filter hides displaced routine positions and sends nearby visitors in the reaction list. No client command starts events. A fresh snapshot contains the live feet and current greeting deadline even on a late join.
+
+Touch movement shares the keyboard axis command. Accept a unit direction, keyboard diagonals or zero for stop. Travel normalizes the direction and the room sets walking speed.

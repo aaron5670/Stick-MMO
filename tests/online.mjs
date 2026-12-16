@@ -13,6 +13,7 @@ import { watchGreeting } from './greetings.mjs'
 import { reachTerminal } from './keyboard.mjs'
 import { fleeSquare } from './pursuit.mjs'
 import { watchRivals } from './rivals.mjs'
+import { releaseLeft, sticks } from './sticks.mjs'
 
 const [, , mode, recording, label, archive] = process.argv
 if (mode !== undefined) {
@@ -236,7 +237,11 @@ async function together(a, b) {
   await a.mouse.click(740, 395)
   await Promise.all([reaction(a, 740, 375), reaction(b, 195, 399)])
   await wait(150)
-  await b.touchscreen.tap(103, 417)
+  if (process.env.WEBKIT) {
+    await b.touchscreen.tap(103, 417)
+  } else {
+    await releaseLeft(b)
+  }
   await Promise.all([reaction(a, 640, 375), reaction(b, 103, 399)])
   await health(a, 90)
   await shot(a, 'health-hit')
@@ -260,6 +265,13 @@ async function together(a, b) {
   await b.reload()
   await Promise.all([online(a, 2), online(b, 2)])
   await walker(a, [525, 340, 100, 65])
+  if (!process.env.WEBKIT) {
+    await sticks(b, `${folder}sticks-online.png`)
+    await b.setViewportSize({ width: 667, height: 320 })
+    await wait(350)
+    await sticks(b, `${folder}sticks-online-landscape.png`)
+    await online(a, 2)
+  }
   await b.close()
   await online(a, 1)
   await walker(a, null)

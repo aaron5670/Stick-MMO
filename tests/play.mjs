@@ -6,6 +6,7 @@ import { expectPistol } from './aim.mjs'
 import { watchGreeting } from './greetings.mjs'
 import { reachTerminal } from './keyboard.mjs'
 import { watchRivals } from './rivals.mjs'
+import { sticks } from './sticks.mjs'
 
 const remoteView = /zoom|entire city/iu
 const browser = await (process.env.WEBKIT ? webkit : chromium).launch()
@@ -234,6 +235,14 @@ async function verify(name, viewport, isMobile) {
   }
   await page.setViewportSize(viewport)
   await pursuit(page, name, isMobile)
+  if (isMobile && !process.env.WEBKIT) {
+    await page.reload()
+    await page.getByText('Offline', { exact: true }).waitFor()
+    await sticks(page, `${folder}/sticks-portrait.png`)
+    await page.setViewportSize({ width: 844, height: 390 })
+    await page.waitForTimeout(350)
+    await sticks(page, `${folder}/sticks-landscape.png`)
+  }
   assert.deepEqual(errors, [])
   await page.close()
 }

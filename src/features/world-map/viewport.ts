@@ -1,6 +1,9 @@
 import type Phaser from 'phaser'
+import { handHeight } from '../../core/city/pistol.ts'
 import type { Point } from '../../core/city/rift-city.ts'
 import { spawn, streetScale } from '../../core/city/rift-city.ts'
+import type { Pistol } from '../../core/protocol.ts'
+import { touchControls } from './touch.ts'
 
 const focusHeight = 19
 
@@ -8,7 +11,8 @@ export function lockCamera(
   scene: Phaser.Scene,
   signal: AbortSignal,
   tap: (offset: Point, primary: boolean) => void,
-  track: (offset?: Point) => void
+  pistol: Pistol,
+  hud: HTMLElement
 ) {
   const camera = scene.cameras.main
   let focus = spawn
@@ -27,7 +31,7 @@ export function lockCamera(
     camera.setSize(width, height).setZoom(streetScale(width, height))
     follow(focus)
     if (mouse) {
-      track(offset(mouse))
+      pistol.track(offset(mouse))
     }
   }
   camera.setBackgroundColor('#76dbfa')
@@ -37,12 +41,12 @@ export function lockCamera(
   const { canvas } = scene.game
   function clearMouse() {
     mouse = undefined
-    track()
+    pistol.track()
   }
   function hover(e: PointerEvent) {
     if (e.pointerType === 'mouse') {
       mouse = [e.clientX, e.clientY]
-      track(offset(mouse))
+      pistol.track(offset(mouse))
     }
   }
   function select(e: PointerEvent) {
@@ -50,45 +54,34 @@ export function lockCamera(
   }
   canvas.addEventListener('pointerenter', hover, { signal })
   canvas.addEventListener('pointermove', hover, { signal })
-  canvas.addEventListener('pointerleave', clearMouse, { signal })
+  canvas.addEventListener(
+    'pointerleave',
+    (e) => {
+      if (e.pointerType === 'mouse') {
+        clearMouse()
+      }
+    },
+    { signal }
+  )
   window.addEventListener('blur', clearMouse, { signal })
   canvas.addEventListener('contextmenu', (e) => e.preventDefault(), { signal })
-  let press: Point | undefined
   canvas.addEventListener(
     'pointerdown',
     (e) => {
-      if (e.pointerType === 'touch') {
-        clearMouse()
-        press = e.isPrimary ? [e.clientX, e.clientY] : undefined
-      } else if (e.button === 0 || e.button === 2) {
+      if (e.pointerType !== 'touch' && (e.button === 0 || e.button === 2)) {
         hover(e)
         select(e)
       }
     },
     { signal }
   )
-  canvas.addEventListener(
-    'pointerup',
-    (e) => {
-      if (
-        press &&
-        e.pointerType === 'touch' &&
-        e.isPrimary &&
-        Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 10
-      ) {
-        select(e)
-      }
-      press = undefined
-    },
-    { signal }
+  const touch = touchControls(
+    canvas,
+    hud,
+    signal,
+    pistol,
+    select,
+    () => (focusHeight - handHeight) * camera.zoom
   )
-  canvas.addEventListener(
-    'pointercancel',
-    () => {
-      clearMouse()
-      press = undefined
-    },
-    { signal }
-  )
-  return follow
+  return { follow, touch }
 }

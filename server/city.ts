@@ -52,7 +52,11 @@ function command(value: unknown): value is Command {
     return false
   }
   if ('axis' in value) {
-    return point(value.axis) && value.axis.every((n) => n === 0 || n === 1 || n === -1)
+    if (!point(value.axis)) {
+      return false
+    }
+    const magnitude = Math.hypot(...value.axis)
+    return magnitude === 0 || (magnitude >= 0.99 && value.axis.every((n) => Math.abs(n) <= 1))
   }
   return (
     'ride' in value &&
