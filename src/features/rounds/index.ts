@@ -2,10 +2,23 @@ import type Phaser from 'phaser'
 import { killLimit } from '../../core/city/round.ts'
 import type { Finale, StreetFrame } from '../../core/protocol.ts'
 import { tickMs } from '../../core/protocol.ts'
+import track from './finale.wav?url'
 import sheet from './nuke.png'
+import { finaleSound } from './sound.ts'
 import './round.css'
 
+export function loadRounds(scene: Phaser.Scene) {
+  if ('context' in scene.sound) {
+    scene.load.audio('finale', track)
+  }
+}
+
 export function startRounds(scene: Phaser.Scene, signal: AbortSignal) {
+  const clip: AudioBuffer | undefined = scene.cache.audio.get('finale')
+  const sound =
+    clip && 'context' in scene.sound
+      ? finaleSound(scene.sound.context, scene.sound.destination, clip, signal)
+      : undefined
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const image = new Image()
   image.src = sheet
@@ -81,6 +94,7 @@ export function startRounds(scene: Phaser.Scene, signal: AbortSignal) {
   return ({ finale, tick, id }: StreetFrame) => {
     if (!finale) {
       if (!stage.hidden) {
+        sound?.()
         stage.remove()
         stage.hidden = true
         lastSecond = Number.NaN
@@ -89,6 +103,7 @@ export function startRounds(scene: Phaser.Scene, signal: AbortSignal) {
       return
     }
     const elapsed = ((tick - finale.impact) * tickMs) / 1000
+    sound?.(elapsed)
     const blast = elapsed >= 0
     const second = Math.floor(elapsed)
     announce(finale, id, tick, second)

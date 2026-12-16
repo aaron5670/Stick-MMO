@@ -9,3 +9,5 @@ A gold payload drops through the hazard stripes into a white core, a dust ring a
 [PixelFX](https://github.com/patch-gg/pixelfx/tree/5294518ce7c72e48b6100a744596e0acf57f2826) supplies the cloud under the bundled [MIT notice](../pistol/LICENSE). Run `node tools/render.mjs explosions/nuke --fps 15 --sheet` there and scale the PNG to 2640 × 2496 with nearest sampling. Use 136 frames, 11 columns and the original baked glow.
 
 Run `npm run test:online` and `REVIEW_ROUND=1 npm run review`. The latter seeds 19 kills only in a temporary standalone copy. Check both recordings for the final hit, warning, impact, result and return to play.
+
+[Finale audio](sound.ts) plays the original stereo `finale.wav` through the shared Phaser output at the same level across the map. The siren starts ten seconds before impact and the falling whistle joins for the last 2.8 seconds. Impact starts a separate seven-second blast and echo region. Joining late or unlocking audio seeks to the current street time. Verify both sides of the map with audio enabled and check that joining during the cloud skips the opening blast.
