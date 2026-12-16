@@ -111,3 +111,18 @@
 .leaderboard button:hover {
   background: #203643;
 }
+@media (pointer: coarse) {
+  .score-button {
+    top: calc(max(9px, env(safe-area-inset-top)) + 38px);
+    right: max(9px, env(safe-area-inset-right));
+    gap: 4px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 7px;
+    font-size: 14px;
+    box-shadow: inset 0 0 0 1px #19cfe8;
+  }
+  .score-button svg {
+    width: 18px;
+  }
+}
