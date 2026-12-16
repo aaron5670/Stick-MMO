@@ -411,10 +411,17 @@ try {
   } else {
     await b.keyboard.press('Shift')
     await together(a, b)
+    const version = await a.locator('meta[name="game-version"]').getAttribute('content')
     await stop(server)
     await a.getByText('Reconnecting…', { exact: true }).waitFor()
     server = boot()
     await ready()
+    const restarted = await fetch(`${origin}/version`)
+    assert.equal(
+      (await restarted.json()).version,
+      version,
+      'Restarting the same release keeps audio unlocked'
+    )
     await online(a, 1)
     await health(a, 100)
     await clearShots(a)

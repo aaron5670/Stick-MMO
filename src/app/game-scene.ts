@@ -39,7 +39,7 @@ export class GameScene extends Phaser.Scene {
     this.events.once(SHUTDOWN, dispose)
     this.events.once(DESTROY, dispose)
     if ('context' in this.sound) {
-      recoverAudio(this.sound.context, lifetime.signal)
+      recoverAudio(this.sound, lifetime.signal)
     }
     const { showScores, showCrown } = startLeaderboard(this, lifetime.signal)
     const link = connect(
