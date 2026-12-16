@@ -69,10 +69,12 @@ function build(cwd) {
   return pathToFileURL(file).href
 }
 
+const reviewCrown = process.env.REVIEW_CROWN || process.env.REVIEW_ARROW
+
 async function route(page) {
   await page.locator('#game canvas').waitFor()
   await page.getByText('Offline', { exact: true }).waitFor()
-  if (process.env.REVIEW_CROWN) {
+  if (reviewCrown) {
     await earnPoint(page)
     await page.waitForTimeout(1300)
     await page.keyboard.down('s')

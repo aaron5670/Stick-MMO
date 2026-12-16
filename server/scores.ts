@@ -3,6 +3,7 @@ import type { Scores } from '../src/core/protocol.ts'
 export function roomScores() {
   const points = new Map<number, number>()
   let rows: Scores | undefined
+  let leader: number | undefined
 
   function set(id: number, value: number) {
     points.set(id, value)
@@ -33,8 +34,25 @@ export function roomScores() {
         }
       }
     },
+    get leader() {
+      if (!rows) {
+        this.snapshot()
+      }
+      return leader
+    },
     snapshot() {
-      rows ??= Array.from(points)
+      if (!rows) {
+        rows = Array.from(points)
+        // Room IDs increase in join order, so the first maximum wins a tie.
+        leader = undefined
+        let best = 0
+        for (const [id, score] of rows) {
+          if (score > best) {
+            best = score
+            leader = id
+          }
+        }
+      }
       return rows
     },
   }

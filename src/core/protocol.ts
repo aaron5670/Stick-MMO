@@ -1,3 +1,4 @@
+import type { Bearing } from './city/bearing.ts'
 import type { Reaction } from './city/pedestrians.ts'
 import type { Pose, Shot } from './city/pistol.ts'
 import type { Point } from './city/rift-city.ts'
@@ -26,6 +27,7 @@ export type Scores = [id: number, points: number][]
 export interface Snapshot {
   ack: number
   changed: Neighbour[]
+  distantLeader?: readonly [id: number, direction: Bearing]
   down?: number[]
   feet: Point
   healing?: { at: number; amount: number }
@@ -56,6 +58,7 @@ export interface StreetView extends Omit<Snapshot, 'changed' | 'removed'> {
 // supply the same render data, with player zero reserved for standalone play.
 export type StreetFrame = Pick<
   StreetView,
+  | 'distantLeader'
   | 'down'
   | 'healing'
   | 'hearts'

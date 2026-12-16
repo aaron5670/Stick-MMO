@@ -341,8 +341,32 @@ async function rideAfterReconnect(page) {
   await page.locator('.location').getByText('East Cable Car', { exact: true }).waitFor()
 }
 
+async function reviewArrow(a, b) {
+  await earnPoint(a)
+  await b.keyboard.down('d')
+  await wait(750)
+  await b.keyboard.up('d')
+  await wait(400)
+  if (label === 'after') {
+    await b.getByRole('img', { name: 'Leader to the west' }).waitFor()
+    assert.equal(await a.locator('.crown-arrow').isVisible(), false)
+    await shot(b, 'arrow-west')
+  }
+  await wait(800)
+  await b.keyboard.down('a')
+  await wait(750)
+  await b.keyboard.up('a')
+  if (label === 'after') {
+    await b.locator('.crown-arrow').waitFor({ state: 'hidden' })
+    await walker(b, [0, 330, 300, 160])
+  }
+  await wait(800)
+}
+
 async function recordWalk(a, b) {
-  if (process.env.REVIEW_CROWN) {
+  if (process.env.REVIEW_ARROW) {
+    await reviewArrow(a, b)
+  } else if (process.env.REVIEW_CROWN) {
     await earnPoint(a)
     if (label === 'after') {
       await Promise.all([checkCrown(a, 640, 282), checkCrown(b, 103, 338)])

@@ -74,3 +74,34 @@ test('Room publishes the NPC point once, transfers it on defeat and removes depa
     [3, 0],
   ])
 })
+
+test('Across the bridge the room sends only the leader ID and bearing until leave', () => {
+  const city = createCity()
+  city.join('a')
+  city.join('b')
+  assert.equal(city.snapshot('b').distantLeader, undefined)
+  for (let tick = 1; tick <= 16; tick += 1) {
+    if (tick % 4 === 0) {
+      city.fire('a', [50, 63])
+    }
+    city.advance()
+  }
+  assert.equal(city.snapshot('b').distantLeader, undefined)
+  city.input('a', {
+    seq: 1,
+    path: [
+      [608, 645],
+      [1035, 645],
+    ],
+    ride: false,
+  })
+  for (let tick = 0; tick < 100; tick += 1) {
+    city.advance()
+  }
+  const far = city.snapshot('b')
+  assert.deepEqual(far.removed, [1])
+  assert.deepEqual(far.distantLeader, [1, 'east'])
+  assert.equal(city.snapshot('a').distantLeader, undefined)
+  city.leave('a')
+  assert.equal(city.snapshot('b').distantLeader, undefined)
+})

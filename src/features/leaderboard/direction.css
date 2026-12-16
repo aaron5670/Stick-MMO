@@ -1,0 +1,30 @@
+.crown-arrow {
+  position: fixed;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px #07121e88);
+}
+.crown-arrow[data-direction="north"] {
+  top: calc(max(16px, env(safe-area-inset-top)) + 60px);
+  left: calc(50% - 16px);
+}
+.crown-arrow[data-direction="south"] {
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 54px);
+  left: calc(50% - 16px);
+  transform: rotate(180deg);
+}
+.crown-arrow[data-direction="east"] {
+  top: calc(50% - 16px);
+  right: max(8px, env(safe-area-inset-right));
+  transform: rotate(90deg);
+}
+.crown-arrow[data-direction="west"] {
+  top: calc(50% - 16px);
+  left: max(8px, env(safe-area-inset-left));
+  transform: rotate(-90deg);
+}
+body:has(.resume-audio:not([hidden])) .crown-arrow[data-direction="north"] {
+  left: calc(50% + 64px);
+}

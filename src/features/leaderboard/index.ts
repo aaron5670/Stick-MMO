@@ -1,11 +1,25 @@
 import type Phaser from 'phaser'
-import type { Scores } from '../../core/protocol.ts'
+import type { Point } from '../../core/city/rift-city.ts'
+import type { Scores, StreetFrame } from '../../core/protocol.ts'
 import { floatingCrown } from './crown.ts'
+import { crownDirection } from './direction.ts'
 import { standings } from './rank.ts'
+import './direction.css'
 import './leaderboard.css'
 
 export function startLeaderboard(scene: Phaser.Scene, signal: AbortSignal) {
   let leader: number | undefined
+  const arrow = document.createElement('div')
+  arrow.className = 'crown-arrow'
+  arrow.hidden = true
+  arrow.setAttribute('role', 'img')
+  arrow.innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true">
+    <path d="M16 2 30 26 16 21 2 26Z" fill="#ffd229" stroke="#261718" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M16 6 16 13 7 21Z" fill="#fff4aa"/>
+    <path d="M16 6 25 21 16 18Z" fill="#ed8c0c"/>
+    <circle cx="16" cy="21" r="4" fill="#ff4451" stroke="#261718" stroke-width="2"/>
+  </svg>`
+  const crown = floatingCrown(scene, () => leader)
   const button = document.createElement('button')
   button.className = 'score-button'
   button.type = 'button'
@@ -25,12 +39,13 @@ export function startLeaderboard(scene: Phaser.Scene, signal: AbortSignal) {
   const hint = document.createElement('p')
   hint.textContent = 'NPC kills earn 1 point. Take a defeated player’s points. Lose yours on death.'
   panel.append(list, hint)
-  document.body.append(button, panel)
+  document.body.append(button, panel, arrow)
   button.addEventListener('click', () => panel.showModal())
   panel.addEventListener('keydown', (event) => event.stopPropagation())
   signal.addEventListener(
     'abort',
     () => {
+      arrow.remove()
       panel.remove()
       button.remove()
     },
@@ -64,6 +79,18 @@ export function startLeaderboard(scene: Phaser.Scene, signal: AbortSignal) {
   update(0, [[0, 0]])
   return {
     showScores: update,
-    showCrown: floatingCrown(scene, () => leader),
+    showCrown(view: StreetFrame, feet: Point, riding: boolean) {
+      crown(view, feet, riding)
+      const direction = crownDirection(leader, view, scene.cameras.main.worldView)
+      if (direction !== arrow.dataset.direction) {
+        arrow.hidden = !direction
+        if (direction) {
+          arrow.dataset.direction = direction
+          arrow.setAttribute('aria-label', `Leader to the ${direction}`)
+        } else {
+          delete arrow.dataset.direction
+        }
+      }
+    },
   }
 }

@@ -1,3 +1,4 @@
+import { bearing } from '../src/core/city/bearing.ts'
 import { cityMask, footprint, overlap } from '../src/core/city/collision.ts'
 import { encounters } from '../src/core/city/encounters.ts'
 import { createHearts } from '../src/core/city/hearts.ts'
@@ -407,6 +408,18 @@ export function createCity(seed?: number) {
     }
   }
 
+  function leaderDirection(viewer: Walker) {
+    const { leader } = scores
+    if (!leader || leader === viewer.id || viewer.seen.has(leader)) {
+      return
+    }
+    const target = byId.get(leader)
+    if (target) {
+      const [x, y] = target.position
+      return { distantLeader: [leader, bearing(x - viewer.position[0], y - viewer.position[1])] as const }
+    }
+  }
+
   // Include a margin around the largest camera. Send only entries, changes and
   // exits over the ordered socket, never the positions of distant players.
   function snapshot(session: string): Snapshot | undefined {
@@ -464,6 +477,7 @@ export function createCity(seed?: number) {
       tick,
       id: viewer.id,
       ...(changedScores ? { scores: rows } : {}),
+      ...leaderDirection(viewer),
       ...healthSnapshot(viewer),
       ...(viewer.orbAt === undefined ? {} : { orbAt: viewer.orbAt }),
       ...(viewer.healing ? { healing: viewer.healing } : {}),
