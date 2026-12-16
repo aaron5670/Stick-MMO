@@ -10,6 +10,8 @@ Keep the first departure after the opening walk. Check that the last opening poi
 
 Room ticks and offline time use the same [position sampler](../../core/city/routines.ts), including future positions for civilian escapes. Only rendering requests the current stops. [Greetings](../world-map/greetings.ts) pair nearby visitors with overlapping stops on clear pavement. An encounter, departure or hidden participant ends the exchange immediately. Ordinary visits add no messages or room state.
 
+The [City Director](../city-director/README.md) temporarily supplies live feet instead of routine positions. On interruption, release the visitor before resolving the response. A displaced civilian sprints from those feet and uses the existing walk home after pausing at refuge.
+
 ## Encounters
 
 - [City routes](../../core/city/rift-city.ts) have stable negative IDs equal to minus their one-based position in `people`. Single-point figures stay peaceful. Keep route order stable when adding a walker.

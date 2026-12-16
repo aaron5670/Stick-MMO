@@ -1,7 +1,7 @@
 import { gangOf } from './gangs.ts'
 import { distance } from './navigation.ts'
 import type { Reaction } from './pedestrians.ts'
-import { pedestrianHealth, returnMs, routePosition } from './pedestrians.ts'
+import { escapeFeet, pedestrianHealth, returnMs, routePosition } from './pedestrians.ts'
 import type { Shot } from './pistol.ts'
 import { range, shoot } from './pistol.ts'
 import { pursuit } from './pursuit.ts'
@@ -14,6 +14,7 @@ type Locate = (id: number) => Point | undefined
 interface Encounter {
   chase?: ReturnType<typeof pursuit>
   next: number
+  origin?: Point
   reaction: Reaction
   target?: number
 }
@@ -24,9 +25,9 @@ const alertRadius = 96
 const firstReplyMs = 900
 const backupDelayMs = 250
 
-function escapePoint(id: number, at: number, danger: Point, streets: Streets) {
-  const start = routePosition(id, at)
-  const end = routePosition(id, at + returnMs)
+function escapePoint(id: number, at: number, danger: Point, streets: Streets, origin?: Point) {
+  const start = origin ?? routePosition(id, at)
+  const end = origin ?? routePosition(id, at + returnMs)
   const away = Math.atan2(start[1] - danger[1], start[0] - danger[0])
   // Bounded search, checking both legs against the same street mask as players.
   for (const length of [108, 72, 36, 16]) {
@@ -41,7 +42,16 @@ function escapePoint(id: number, at: number, danger: Point, streets: Streets) {
 }
 
 // Only the simulation owns target IDs. Other clients receive poses and events.
-export function encounters() {
+export function encounters(director?: {
+  release: (id: number, ms: number) => Point | undefined
+  step: (
+    ms: number,
+    nav: Travel['nav'],
+    reactions: Reaction[],
+    defeated: ReadonlyMap<number, number>,
+    near: (p: Point) => boolean
+  ) => Reaction[]
+}) {
   const health = pedestrianHealth()
   const active = new Map<number, Encounter>()
   const scan = rivalries()
@@ -54,8 +64,8 @@ export function encounters() {
     return active.get(id)?.reaction.feet ?? routePosition(id, at)
   }
 
-  function provoke(id: number, attacker: number, at: number, seen: Point, delay = 0) {
-    const chase = pursuit(id, at, position(id, at), seen, delay)
+  function provoke(id: number, attacker: number, at: number, seen: Point, delay = 0, origin?: Point) {
+    const chase = pursuit(id, at, origin ?? position(id, at), seen, delay)
     active.set(id, { reaction: chase.reaction, target: attacker, next: at + firstReplyMs + delay, chase })
   }
 
@@ -103,14 +113,20 @@ export function encounters() {
     const gang = gangOf(id)
     endDuel(id)
     const current = active.get(id)?.reaction
+    const origin = director?.release(id, at) ?? current?.feet
     if (!remainingHp) {
-      stagger(id, current)
+      stagger(id, origin ? { id, at, feet: origin } : current)
     } else if (!current || current.returning) {
       if (gang || soloDefenders.has(id)) {
-        provoke(id, attacker, at, feet)
+        provoke(id, attacker, at, feet, 0, origin)
       } else {
-        const reaction = { id, at, escape: escapePoint(id, at, feet, streets) }
-        active.set(id, { reaction, next: at + firstReplyMs })
+        const reaction = {
+          id,
+          at,
+          escape: escapePoint(id, at, feet, streets, origin),
+          feet: origin,
+        }
+        active.set(id, { reaction, origin, next: at + firstReplyMs })
       }
     }
     if (gang) {
@@ -164,7 +180,28 @@ export function encounters() {
     return shoot(ms, from, aim, streets.open, [[target, to]])
   }
 
+  // Off-route civilians sprint from their visible position. Reuse the
+  // pursuit walk home for corners and long returns after the refuge pause.
+  function flee(ms: number, encounter: Encounter, origin: Point) {
+    const { reaction } = encounter
+    const age = ms - reaction.at
+    const refuge = reaction.escape ?? origin
+    if (age < 1500) {
+      reaction.feet = escapeFeet(origin, refuge, age)
+      return
+    }
+    const home = pursuit(reaction.id, ms, refuge, refuge, 0)
+    home.reaction.returning = true
+    encounter.chase = home
+    encounter.reaction = home.reaction
+    encounter.origin = undefined
+  }
+
   function reply(ms: number, encounter: Encounter, locate: Locate, streets: Streets) {
+    if (encounter.origin) {
+      flee(ms, encounter, encounter.origin)
+      return
+    }
     if (encounter.chase) {
       return pursue(ms, encounter, encounter.chase, locate, streets)
     }
@@ -228,5 +265,13 @@ export function encounters() {
   function reactions() {
     return Array.from(active.values(), ({ reaction }) => ({ ...reaction }))
   }
-  return { hit, respond, reactions, defeated: health.defeated, down }
+
+  function street(ms: number, nav: Travel['nav'], near: (p: Point) => boolean) {
+    const rows = reactions()
+    if (director) {
+      rows.push(...director.step(ms, nav, rows, health.defeated, near))
+    }
+    return rows
+  }
+  return { hit, respond, street, reactions, defeated: health.defeated, down }
 }

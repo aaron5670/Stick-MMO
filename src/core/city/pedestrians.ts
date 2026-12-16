@@ -8,6 +8,8 @@ import { routinePosition as routePosition } from './routines.ts'
 import { approach } from './travel.ts'
 
 export interface Reaction {
+  // Zero while travelling, otherwise the shared greeting stop deadline.
+  ambientUntil?: number
   angle?: number
   at: number
   escape?: Point
@@ -23,11 +25,14 @@ export const returnMs = 4000
 export const sprintMs = 950
 export { routinePosition as routePosition } from './routines.ts'
 
+export function escapeFeet(start: Point, refuge: Point, age: number) {
+  return approach(start, refuge, distance(start, refuge) * Math.max(0, (age - 150) / (sprintMs - 150)))
+}
+
 function detour(ms: number, id: number, at: number, refuge: Point) {
   const age = ms - at
   if (age <= sprintMs) {
-    const start = routePosition(id, at)
-    return approach(start, refuge, distance(start, refuge) * Math.max(0, (age - 150) / (sprintMs - 150)))
+    return escapeFeet(routePosition(id, at), refuge, age)
   }
   const end = routePosition(id, at + returnMs)
   return approach(refuge, end, distance(refuge, end) * Math.max(0, (age - 1500) / (returnMs - 1500)))
@@ -36,8 +41,11 @@ function detour(ms: number, id: number, at: number, refuge: Point) {
 export function pedestrianPositions(ms: number, reactions?: Reaction[], stops?: Map<number, Stop>) {
   stops?.clear()
   const positions = people.map((_, i) => routePosition(-i - 1, ms, stops))
-  for (const { id, at, feet, escape: refuge } of reactions ?? []) {
+  for (const { id, at, feet, ambientUntil, escape: refuge } of reactions ?? []) {
     stops?.delete(id)
+    if (ambientUntil && ms < ambientUntil) {
+      stops?.set(id, { at, until: ambientUntil })
+    }
     if (feet) {
       positions[-id - 1] = feet
     } else if (refuge && ms >= at && ms < at + returnMs) {
@@ -75,7 +83,7 @@ export function pedestrianHealth() {
 
   function apply(shot: Shot) {
     const id = shot.hit
-    if (id === undefined || id >= 0 || defeated.has(id) || people[-id - 1].length === 1) {
+    if (!id || id >= 0 || defeated.has(id) || people[-id - 1].length === 1) {
       return
     }
     const remaining = (health.get(id) ?? 108) - 27

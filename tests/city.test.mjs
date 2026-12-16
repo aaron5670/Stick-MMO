@@ -453,3 +453,23 @@ test('A chase follows the attacker across Red Bridge, hides the vacant patrol an
     }
   }
 })
+
+test('Late and returning players see the same ambient feet as the first player', () => {
+  const city = createCity(42)
+  city.join('first')
+  const visitors = (key) => city.snapshot(key).reactions?.filter((row) => row.ambientUntil !== undefined)
+  for (let tick = 0; tick < 12_000; tick += 1) {
+    city.advance()
+    if (visitors('first')?.length >= 2) {
+      city.join('late')
+      assert.deepEqual(visitors('late'), visitors('first'))
+      city.leave('late')
+      advance(city, 10)
+      city.join('late')
+      assert(visitors('first')?.length)
+      assert.deepEqual(visitors('late'), visitors('first'))
+      return
+    }
+  }
+  assert.fail('No scene near the square')
+})

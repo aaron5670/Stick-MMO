@@ -6,8 +6,8 @@ import type { Solo, StreetFrame } from '../../core/protocol.ts'
 import { maxHp, tickMs } from '../../core/protocol.ts'
 
 // Only advance this simulation when there is no room snapshot.
-export function startPedestrians(): Solo {
-  let crowd = encounters()
+export function startPedestrians(createDirector?: () => Parameters<typeof encounters>[0]): Solo {
+  let crowd = encounters(createDirector?.())
   let life: { hp: number; respawnTick?: number } = { hp: maxHp }
   let ms = 0
   let shots: NonNullable<StreetFrame['shots']> = []
@@ -15,7 +15,7 @@ export function startPedestrians(): Solo {
 
   return {
     reset() {
-      crowd = encounters()
+      crowd = encounters(createDirector?.())
       life = { hp: maxHp }
       shots = []
       ms = 0
@@ -49,7 +49,19 @@ export function startPedestrians(): Solo {
       if (!life.hp) {
         travel.stop()
       }
-      return { id: 0, tick, ...life, down, shots, reactions: crowd.reactions(), nearby }
+      return {
+        id: 0,
+        tick,
+        ...life,
+        down,
+        shots,
+        reactions: crowd.street(
+          ms,
+          travel.nav,
+          ([x, y]) => !!locate() && Math.hypot(x - travel.feet[0], y - travel.feet[1]) < 240
+        ),
+        nearby,
+      }
     },
   }
 }

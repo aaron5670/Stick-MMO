@@ -48,4 +48,6 @@ The check runs lint, both Knip passes, tests and a build. Use `npm run build` fo
 
 `npm run review` records the offline scene at desktop and mobile sizes in `tmp/review/`. Before the first commit it records the working tree only. After that it compares with local `main` by default. Use `npm run review -- <trusted-ref>` for another local baseline with the same lockfile. The movement review route lives in [review.mjs](scripts/review.mjs).
 
+Use `REVIEW_CITY=1 npm run review` for the [City Director](src/features/city-director/README.md) route. The offline camera watches a stall queue and follows a diner group towards the casino.
+
 Use `REVIEW_ONLINE=1 npm run review` to also record the ZIP with a desktop player and an emulated phone playing together. Both recordings start with 19 seconds in Station Square to show the crowd. Offline, the scene then reloads for the [pursuit route](tests/pursuit.mjs). Online, the phone stays put while the desktop player walks through the neighbourhood.

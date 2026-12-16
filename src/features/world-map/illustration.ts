@@ -404,7 +404,7 @@ export function paintCity(scene: Phaser.Scene, travel: Travel, pistol: PaintPist
         dt,
         ms,
         poses.get(-i - 1),
-        view.reactions?.find(({ id }) => id === -i - 1),
+        view.reactions?.find(({ id, ambientUntil }) => id === -i - 1 && ambientUntil === undefined),
         social.get(-i - 1)
       )
     }

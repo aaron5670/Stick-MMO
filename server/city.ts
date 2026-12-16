@@ -13,6 +13,8 @@ import { createTravel } from '../src/core/city/travel.ts'
 import type { Command, Neighbour, Snapshot } from '../src/core/protocol.ts'
 import { defeated, maxHp, tickMs } from '../src/core/protocol.ts'
 
+import { cityDirector } from '../src/features/city-director/index.ts'
+
 const nav = createNavigation(bounds, cityMask())
 const idle: Point = [0, 0]
 const cell = 128
@@ -112,11 +114,11 @@ function* arrivals([cx, cy]: Point): Generator<Point> {
   }
 }
 
-export function createCity() {
+export function createCity(seed?: number) {
   const players = new Map<string, Walker>()
   const byId = new Map<number, Walker>()
   const cells = Array.from({ length: columns * Math.ceil(bounds.height / cell) }, () => new Set<Walker>())
-  const crowd = encounters()
+  const crowd = encounters(cityDirector({ seed }))
   let reactions: Reaction[] = []
   let responses: [number, Shot][] = []
   const damage = new Map<number, number>()
@@ -306,7 +308,11 @@ export function createCity() {
     }
     resolveHits()
     // Visibility follows the new position after this tick’s pursuit step.
-    reactions = crowd.reactions()
+    reactions = crowd.street(tick * tickMs, nav, (p) =>
+      Array.from(nearby(p, 240, 240)).some(
+        (player) => !!locate(player.id) && distance(p, player.position) < 240
+      )
+    )
     for (const { id, feet } of reactions) {
       if (feet) {
         positions[-id - 1] = feet
