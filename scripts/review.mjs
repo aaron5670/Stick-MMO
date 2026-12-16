@@ -15,6 +15,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { earnPoint } from '../tests/crown.mjs'
 import { desktopFire } from '../tests/desktop-fire.mjs'
+import { requireTap } from '../tests/mobile-audio.mjs'
 import { fleeSquare } from '../tests/pursuit.mjs'
 import { sticks } from '../tests/sticks.mjs'
 
@@ -277,6 +278,20 @@ async function route(page) {
   await page.keyboard.up('ArrowRight')
 }
 
+async function reviewUnlock(page) {
+  await page.locator('.move').waitFor({ state: 'attached' })
+  await page.waitForTimeout(1500)
+  const button = page.getByRole('button', { name: 'Tap for sound' })
+  if (await button.isVisible()) {
+    await button.tap()
+  }
+  await page.waitForTimeout(900)
+  await page.keyboard.down('s')
+  await page.waitForTimeout(650)
+  await page.keyboard.up('s')
+  await page.waitForTimeout(500)
+}
+
 async function record(browser, url, dir, viewport, isMobile) {
   const page = await browser.newPage({
     viewport,
@@ -296,8 +311,15 @@ async function record(browser, url, dir, viewport, isMobile) {
     },
     process.env.REVIEW_CITY ? 11 : 44
   )
+  if (isMobile && process.env.REVIEW_UNLOCK) {
+    await requireTap(page)
+  }
   await page.goto(url)
-  await route(page)
+  if (process.env.REVIEW_UNLOCK) {
+    await reviewUnlock(page)
+  } else {
+    await route(page)
+  }
   const video = page.video()
   await page.close()
   assert.deepEqual(errors, [])

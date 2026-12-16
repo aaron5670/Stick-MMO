@@ -1,12 +1,10 @@
-import { randomUUID } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { createEndpoint } from '@colyseus/core'
 
-// One process serves the whole game. A new deployment also resets its rooms.
-const version = randomUUID()
-
 // Add the install metadata only to the hosted copy. The file export has no external dependencies.
-const head = `<meta name="theme-color" content="#12151b">
+function head(version: string) {
+  return `<meta name="theme-color" content="#12151b">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -35,6 +33,7 @@ if (window.isSecureContext && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(error => console.warn('Offline play unavailable', error))
 }
 </script>`
+}
 
 function asset(file: string, type: string) {
   const bytes = readFileSync(new URL(`../server/pwa/${file}`, import.meta.url))
@@ -44,10 +43,15 @@ function asset(file: string, type: string) {
 }
 
 export function gameRoutes() {
-  const game = readFileSync(new URL('../dist/stick-mmo.html', import.meta.url), 'utf8').replace(
-    '</head>',
-    `${head}</head>`
-  )
+  const html = readFileSync(new URL('../dist/stick-mmo.html', import.meta.url), 'utf8')
+  // A process restart must not reload the page and discard its audio activation.
+  const version = createHash('sha256')
+    .update(process.env.SOURCE_COMMIT ?? '')
+    .update(html)
+    .update(readFileSync(new URL(import.meta.url)))
+    .update(readFileSync(new URL('../server/pwa/sw.js', import.meta.url)))
+    .digest('hex')
+  const game = html.replace('</head>', `${head(version)}</head>`)
   return {
     version: createEndpoint('/version', { method: 'GET' }, () =>
       Promise.resolve(Response.json({ version }, { headers: { 'Cache-Control': 'no-store' } }))

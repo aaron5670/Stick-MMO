@@ -1,3 +1,5 @@
+import type Phaser from 'phaser'
+
 const ios = 'standalone' in navigator || /iPhone|iPad|iPod/u.test(navigator.userAgent)
 
 // Request media playback before Phaser creates its shared AudioContext.
@@ -16,51 +18,79 @@ export function requestPlayback() {
   }
 }
 
-export function recoverAudio(context: AudioContext, signal: AbortSignal) {
+export function recoverAudio(
+  { context, destination }: Phaser.Sound.WebAudioSoundManager,
+  signal: AbortSignal
+) {
   if (!ios) {
     return
   }
-  let timer: number | undefined
-  function checkClock() {
-    window.clearTimeout(timer)
-    const start = context.currentTime
-    // WebKit can report "running" while the render clock is frozen (bug 263627).
-    timer = window.setTimeout(() => {
-      if (signal.aborted || document.hidden || context.state !== 'running' || context.currentTime !== start) {
-        return
-      }
-      context
-        .suspend()
-        .then(() => {
-          if (!(signal.aborted || document.hidden)) {
-            return context.resume()
-          }
-        })
-        .catch(() => undefined)
-    }, 300)
-  }
+  // WebKit can leave resume() pending after a joystick drag. A native button
+  // gives the player a tap target that won't also fire or move the character.
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'resume-audio'
+  button.textContent = 'Tap for sound'
+  button.hidden = true
+  document.body.append(button)
 
   function resume() {
-    if (document.hidden || context.state === 'closed') {
+    if (signal.aborted || document.hidden || context.state === 'closed') {
       return
     }
     requestPlayback()
-    // WebKit can also report "interrupted" after the app loses focus.
-    if (context.state === 'running') {
-      checkClock()
-    } else {
-      // A foreground event may lack user activation. Retry inside the next gesture.
+    if (context.state !== 'running') {
+      context.resume().catch(() => undefined)
+    }
+  }
+
+  // Check independently of resume promises and repeated touches. Even a
+  // "running" context can have a frozen render clock (WebKit bug 263627).
+  let previous = context.currentTime
+  let restarted = false
+  function checkClock() {
+    if (document.hidden || context.state === 'closed') {
+      return
+    }
+    const now = context.currentTime
+    const moving = context.state === 'running' && now > previous
+    previous = now
+    button.hidden = moving
+    if (moving) {
+      restarted = false
+    } else if (context.state === 'running' && !restarted) {
+      restarted = true
       context
-        .resume()
-        .then(checkClock)
+        .suspend()
+        .then(resume)
         .catch(() => undefined)
     }
   }
 
+  // Start a source inside the tap itself, even when WebKit reports running.
+  button.addEventListener(
+    'click',
+    () => {
+      const source = context.createBufferSource()
+      source.buffer = context.createBuffer(1, 1, context.sampleRate)
+      source.connect(destination)
+      source.start()
+    },
+    { signal }
+  )
+
+  const timer = window.setInterval(checkClock, 500)
+  signal.addEventListener(
+    'abort',
+    () => {
+      window.clearInterval(timer)
+      button.remove()
+    },
+    { once: true }
+  )
   const options = { signal, capture: true, passive: true }
-  window.addEventListener('touchstart', resume, options)
-  window.addEventListener('touchend', resume, options)
-  window.addEventListener('pageshow', resume, options)
-  window.addEventListener('focus', resume, options)
+  for (const event of ['touchstart', 'touchend', 'pointerup', 'click', 'pageshow', 'focus']) {
+    window.addEventListener(event, resume, options)
+  }
   document.addEventListener('visibilitychange', resume, options)
 }
