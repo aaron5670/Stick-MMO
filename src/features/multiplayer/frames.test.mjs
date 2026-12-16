@@ -117,3 +117,18 @@ test('Pursuers interpolate on the same timeline as walkers and only show search 
   assert.deepEqual(frames.sample(150).reactions, [search])
   assert.deepEqual(chase.feet, [608, 617])
 })
+
+test('Witness feet interpolate, emotions change on tick and a fresh stream forgets old reactions', () => {
+  const frames = streetFrames()
+  const base = { removed: [], changed: [], feet: [0, 0] }
+  frames.push({ ...base, tick: 1, witnesses: [{ id: -2, feet: [12, 15], emotion: 'frightened' }] })
+  frames.sample(100)
+  frames.push({ ...base, tick: 2, witnesses: [{ id: -2, feet: [18, 15], emotion: 'recovering' }] })
+  assert.deepEqual(frames.sample(125).witnesses, [{ id: -2, feet: [15, 15], emotion: 'frightened' }])
+  assert.equal(frames.sample(150).witnesses[0].emotion, 'recovering')
+  frames.push({ ...base, tick: 3 })
+  assert.equal(frames.sample(200).witnesses, undefined)
+  const fresh = streetFrames()
+  fresh.push({ ...base, tick: 1 })
+  assert.equal(fresh.sample(100).witnesses, undefined)
+})

@@ -117,6 +117,7 @@ export function createCity() {
   const byId = new Map<number, Walker>()
   const cells = Array.from({ length: columns * Math.ceil(bounds.height / cell) }, () => new Set<Walker>())
   const crowd = encounters()
+  let witnesses: ReturnType<typeof crowd.witnesses> = []
   let reactions: Reaction[] = []
   let responses: [number, Shot][] = []
   const damage = new Map<number, number>()
@@ -261,7 +262,7 @@ export function createCity() {
     return target?.hp && !target.travel.riding ? target.position : undefined
   }
 
-  function resolveHits() {
+  function playerShots() {
     damage.clear()
     for (const player of players.values()) {
       const { aim } = player
@@ -273,10 +274,13 @@ export function createCity() {
       const { hit } = player.shot
       if (hit !== undefined && hit > 0) {
         countHit(hit)
-      } else {
-        crowd.hit(player.shot, player.id, player.position, nav)
       }
+      crowd.hit(player.shot, player.id, player.position, nav)
     }
+  }
+
+  function resolveHits() {
+    playerShots()
     responses = crowd.respond(tick * tickMs, locate, nav)
     for (const [, shot] of responses) {
       if (shot.hit !== undefined && shot.hit > 0) {
@@ -300,14 +304,15 @@ export function createCity() {
   function advance() {
     tick += 1
     down = crowd.down(tick * tickMs)
-    positions = pedestrianPositions(tick * tickMs, reactions)
+    positions = pedestrianPositions(tick * tickMs, reactions.concat(witnesses))
     for (const player of players.values()) {
       move(player)
     }
     resolveHits()
     // Visibility follows the new position after this tick’s pursuit step.
     reactions = crowd.reactions()
-    for (const { id, feet } of reactions) {
+    witnesses = crowd.witnesses()
+    for (const { id, feet } of reactions.concat(witnesses)) {
       if (feet) {
         positions[-id - 1] = feet
       }
@@ -327,7 +332,7 @@ export function createCity() {
     }
     // Hide a distant pursuer's ordinary route without sending its location.
     const hidden = down.slice()
-    const local = reactions.filter(({ id, feet }) => {
+    function nearbyReaction({ id, feet }: Reaction) {
       if (visible(positions[-id - 1])) {
         return true
       }
@@ -335,8 +340,11 @@ export function createCity() {
         hidden.push(id)
       }
       return false
-    })
+    }
+    const local = reactions.filter(nearbyReaction)
+    const observers = witnesses.filter(nearbyReaction)
     return {
+      ...(observers.length ? { witnesses: observers } : {}),
       ...(local.length ? { reactions: local } : {}),
       ...(hidden.length ? { down: hidden } : {}),
     }

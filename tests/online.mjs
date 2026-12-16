@@ -275,8 +275,10 @@ async function rideAfterReconnect(page) {
 }
 
 async function recordWalk(a, b) {
-  // Watch shared visits from both cameras before following the south crossing.
-  await wait(19_000)
+  // Both cameras see the same disturbance and recovery.
+  await wait(900)
+  await a.mouse.click(545, 360)
+  await wait(5400)
   await fleeSquare(a)
   await Promise.all([a.close(), b.close()])
   await a.video().saveAs(join(recording, `online-desktop-${label}.webm`))

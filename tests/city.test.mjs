@@ -12,6 +12,21 @@ function advance(city, ticks) {
   }
 }
 
+test('A late join and a fresh connection receive the same active witnesses', () => {
+  const city = createCity()
+  city.join('a')
+  advance(city, 22)
+  city.fire('a', [54, -24])
+  advance(city, 13)
+  const scene = city.snapshot('a').witnesses
+  assert(scene?.length >= 2)
+  for (const key of ['b', 'c']) {
+    city.join(key)
+    assert.deepEqual(city.snapshot(key).witnesses, scene)
+    city.leave(key)
+  }
+})
+
 test('A full room has 64 distinct walkable spawns, isolated from other rooms', () => {
   const city = createCity()
   const { nav } = createTravel()

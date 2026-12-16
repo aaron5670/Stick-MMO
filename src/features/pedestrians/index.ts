@@ -49,7 +49,16 @@ export function startPedestrians(): Solo {
       if (!life.hp) {
         travel.stop()
       }
-      return { id: 0, tick, ...life, down, shots, reactions: crowd.reactions(), nearby }
+      return {
+        id: 0,
+        tick,
+        ...life,
+        down,
+        shots,
+        witnesses: crowd.witnesses(),
+        reactions: crowd.reactions(),
+        nearby,
+      }
     },
   }
 }

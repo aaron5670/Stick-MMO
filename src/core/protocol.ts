@@ -2,6 +2,7 @@ import type { Reaction } from './city/pedestrians.ts'
 import type { Pose, Shot } from './city/pistol.ts'
 import type { Point } from './city/rift-city.ts'
 import type { Travel } from './city/travel.ts'
+import type { Witness } from './city/witnesses.ts'
 
 export const roomName = 'lobby'
 export interface LobbyState {
@@ -35,6 +36,7 @@ export interface Snapshot {
   shots?: [number, Shot][]
   tick: number
   waiting: boolean
+  witnesses?: Witness[]
 }
 
 export interface StreetView extends Omit<Snapshot, 'changed' | 'removed'> {
@@ -45,7 +47,7 @@ export interface StreetView extends Omit<Snapshot, 'changed' | 'removed'> {
 // supply the same render data, with player zero reserved for standalone play.
 export type StreetFrame = Pick<
   StreetView,
-  'down' | 'hp' | 'id' | 'nearby' | 'reactions' | 'respawnTick' | 'shots' | 'tick'
+  'down' | 'hp' | 'id' | 'nearby' | 'witnesses' | 'reactions' | 'respawnTick' | 'shots' | 'tick'
 >
 
 export interface Solo {

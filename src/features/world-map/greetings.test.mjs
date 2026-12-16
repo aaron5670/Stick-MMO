@@ -53,3 +53,13 @@ test('Rivals cannot socialise and a visitor can only have one conversation at a 
   }
   assert.deepEqual([...greetings(1000, feet, stops, nav.clear).keys()], [-23, -24])
 })
+
+test('A nearby disturbance interrupts the current greeting without moving crew off patrol', () => {
+  const crowd = encounters()
+  crowd.hit({ at: 2600 }, 0, spawn, nav)
+  assert(square(3200).has(-23))
+  crowd.respond(3200, () => spawn, nav)
+  const rows = crowd.witnesses()
+  assert(!square(3200, rows).has(-23))
+  assert.deepEqual(pedestrianPositions(3200, rows)[22], pedestrianPositions(3200)[22])
+})

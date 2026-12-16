@@ -83,7 +83,11 @@ export function streetFrames() {
       const next = b.reactions?.find((other) => other.id === row.id)
       return next?.feet ? { ...row, feet: between(row.feet, next.feet, t) } : row
     })
-    return { ...a, feet, reactions, tick: cursor, nearby }
+    const witnesses = a.witnesses?.map((row) => {
+      const next = b.witnesses?.find((other) => other.id === row.id)
+      return next?.feet && row.feet ? { ...row, feet: between(row.feet, next.feet, t) } : row
+    })
+    return { ...a, feet, reactions, witnesses, tick: cursor, nearby }
   }
   return { push, sample }
 }

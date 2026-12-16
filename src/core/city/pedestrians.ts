@@ -15,6 +15,8 @@ export interface Reaction {
   id: number
   returning?: boolean
   searchAt?: number
+  start?: Point
+  via?: Point[]
 }
 
 // Fleeing civilians use a timed detour. Defenders supply live feet while
@@ -23,25 +25,40 @@ export const returnMs = 4000
 export const sprintMs = 950
 export { routinePosition as routePosition } from './routines.ts'
 
-function detour(ms: number, id: number, at: number, refuge: Point) {
+function detour(ms: number, row: Reaction, refuge: Point) {
+  const { id, at, start = routePosition(id, at), via } = row
   const age = ms - at
   if (age <= sprintMs) {
-    const start = routePosition(id, at)
     return approach(start, refuge, distance(start, refuge) * Math.max(0, (age - 150) / (sprintMs - 150)))
   }
   const end = routePosition(id, at + returnMs)
-  return approach(refuge, end, distance(refuge, end) * Math.max(0, (age - 1500) / (returnMs - 1500)))
+  const progress = Math.max(0, (age - 1500) / (returnMs - 1500))
+  if (!via?.length) {
+    return approach(refuge, end, distance(refuge, end) * progress)
+  }
+  let remaining = via.reduce((sum, p, i) => sum + distance(via[i - 1] ?? refuge, p), 0) * progress
+  let from = refuge
+  for (const point of via) {
+    const length = distance(from, point)
+    if (remaining < length) {
+      return approach(from, point, remaining)
+    }
+    remaining -= length
+    from = point
+  }
+  return end
 }
 
 export function pedestrianPositions(ms: number, reactions?: Reaction[], stops?: Map<number, Stop>) {
   stops?.clear()
   const positions = people.map((_, i) => routePosition(-i - 1, ms, stops))
-  for (const { id, at, feet, escape: refuge } of reactions ?? []) {
+  for (const row of reactions ?? []) {
+    const { id, at, feet, escape: refuge } = row
     stops?.delete(id)
     if (feet) {
       positions[-id - 1] = feet
     } else if (refuge && ms >= at && ms < at + returnMs) {
-      positions[-id - 1] = detour(ms, id, at, refuge)
+      positions[-id - 1] = detour(ms, row, refuge)
     }
   }
   return positions

@@ -17,3 +17,5 @@ Pistol input uses a separate message so movement coalescing cannot replace it. T
 The local HP and respawn tick follow the same snapshots as movement. Keep the last defeated position until the respawn frame to avoid interpolating across the city. Returning neighbours reappear as new entries.
 
 Pursuit feet interpolate on the same pair of snapshots as nearby players. Search and return cues switch at the authoritative tick. Walkers with no live feet use the ordinary patrol or civilian detour. The room also hides the route of a pursuer who has left the viewer's area.
+
+Nearby witness feet interpolate on the same timeline. Action, emotion and facing change at the authoritative tick. An absent witness list clears the previous one. Crew witnesses use their ordinary route.

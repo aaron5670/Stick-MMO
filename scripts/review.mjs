@@ -69,7 +69,15 @@ async function route(page) {
   await page.locator('#game canvas').waitFor()
   await page.getByText('Offline', { exact: true }).waitFor()
   // Watch the square undisturbed before replaying the pursuit in a fresh city.
-  await page.waitForTimeout(19_000)
+  await page.waitForTimeout(1150)
+  const size = page.viewportSize()
+  // A disturbance on empty pavement lets the witnesses finish their reactions.
+  if (size.width < 500) {
+    await page.touchscreen.tap(118, 422)
+  } else {
+    await page.mouse.click(545, 360)
+  }
+  await page.waitForTimeout(5400)
   await page.reload()
   await page.getByText('Offline', { exact: true }).waitFor()
   await page.waitForTimeout(1150)

@@ -10,6 +10,16 @@ Keep the first departure after the opening walk. Check that the last opening poi
 
 Room ticks and offline time use the same [position sampler](../../core/city/routines.ts), including future positions for civilian escapes. Only rendering requests the current stops. [Greetings](../world-map/greetings.ts) pair nearby visitors with overlapping stops on clear pavement. An encounter, departure or hidden participant ends the exchange immediately. Ordinary visits add no messages or room state.
 
+## Personalities and witnesses
+
+[Profiles](../../core/city/personalities.ts) assign every route a stable temperament with eight traits and a small individual variation. Keep route IDs stable. Calling `personality(id)` requires a negative pedestrian ID. Trait values range from zero to one. Crew membership takes precedence over the local profile cycle.
+
+[Witnesses](../../core/city/witnesses.ts) evaluate nearby disturbances in the shared encounter simulation. A shot is audible within 135 pixels or visible within 165. A visible runner can cause one secondary response within 76 pixels. Secondary witnesses cannot pass it on. The room combines bursts within 36 pixels over 200 ms. Each witness commits to one choice and has a 2.2 second cooldown after recovery. New noise can cancel a cautious approach. No timers run in the renderer.
+
+The optional street sample `witnesses` contains current action, emotion, start time, facing and any displaced feet. Absence means relaxed unless an encounter owns the actor. Remove observers from active stops before pairing greetings. Idle crews keep patrol positions, stationary bystanders only turn and active encounters always win. Use the existing navigation mask to rejoin moving routes. A hit during a detour starts from the actual feet and can include intermediate return points around an obstruction.
+
+In a fresh square, click empty pavement just left of the player. Compare the mint headphones, the red walker on the crossing and the crew by the market. Check [personality tests](personalities.test.mjs) and compare both cameras with `REVIEW_ONLINE=1 npm run review`.
+
 ## Encounters
 
 - [City routes](../../core/city/rift-city.ts) have stable negative IDs equal to minus their one-based position in `people`. Single-point figures stay peaceful. Keep route order stable when adding a walker.

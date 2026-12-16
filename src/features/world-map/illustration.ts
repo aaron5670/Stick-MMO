@@ -9,6 +9,7 @@ import { depth, fountain, people, spillway } from '../../core/city/rift-city.ts'
 import type { Stop } from '../../core/city/routines.ts'
 import type { Travel } from '../../core/city/travel.ts'
 import { approach } from '../../core/city/travel.ts'
+import type { Witness } from '../../core/city/witnesses.ts'
 import type { Neighbour, PaintPistol, StreetFrame } from '../../core/protocol.ts'
 import { defeated, tickMs } from '../../core/protocol.ts'
 import { dust, outfit, question, speech } from './art/accessories.ts'
@@ -161,7 +162,10 @@ function wave(g: Ink, greeting?: Greeting) {
   return Math.sin(t * Math.PI) * (0.82 - 0.18 * Math.cos(t * Math.PI * 6))
 }
 
-function sprinting(reaction: Reaction | undefined, age: number, moved: number) {
+function sprinting(reaction: Reaction | undefined, age: number, moved: number, witness?: Witness) {
+  if (witness) {
+    return witness.action === 'flee' && moved > 0
+  }
   if (reaction?.escape) {
     return age >= 150 && age < sprintMs
   }
@@ -173,6 +177,7 @@ function pedestrian(scene: Phaser.Scene, trip: Point[], i: number) {
   const look = outfit(i)
   let alert: Phaser.GameObjects.Image | undefined
   let [position] = trip
+  let facing = 1
   let phase = i
   function showAlert(age: number, fleeing: boolean) {
     if (age >= 60 && age < 900) {
@@ -185,10 +190,17 @@ function pedestrian(scene: Phaser.Scene, trip: Point[], i: number) {
         .setVisible(true)
     }
   }
-  function draw(ms: number, moved: number, pose?: Pose, reaction?: Reaction, greeting?: Greeting) {
+  function draw(
+    ms: number,
+    moved: number,
+    pose?: Pose,
+    reaction?: Reaction,
+    greeting?: Greeting,
+    witness?: Witness
+  ) {
     const age = reaction ? ms - reaction.at : -1
     const searching = reaction?.searchAt
-    const running = sprinting(reaction, age, moved)
+    const running = sprinting(reaction, age, moved, witness)
     if (searching !== undefined && !moved) {
       g.scaleX = Math.cos((ms - searching) / 305) > 0 ? 1 : -1
     }
@@ -217,13 +229,22 @@ function pedestrian(scene: Phaser.Scene, trip: Point[], i: number) {
       showAlert(age, !!reaction?.escape)
     }
   }
-  return (next: Point, dt: number, ms: number, pose?: Pose, reaction?: Reaction, greeting?: Greeting) => {
+  return (
+    next: Point,
+    dt: number,
+    ms: number,
+    pose?: Pose,
+    reaction?: Reaction,
+    greeting?: Greeting,
+    witness?: Witness
+  ) => {
     alert?.setVisible(false)
     const moved = distance(position, next)
     phase += moved ? moved * 0.21 : dt * 2
     if (next[0] !== position[0]) {
-      g.scaleX = next[0] > position[0] ? 1 : -1
+      facing = next[0] > position[0] ? 1 : -1
     }
+    g.scaleX = witness?.facing && (!moved || witness.action === 'flee') ? witness.facing : facing
     position = next
     const camera = scene.cameras.main
     if (
@@ -237,7 +258,7 @@ function pedestrian(scene: Phaser.Scene, trip: Point[], i: number) {
     g.setVisible(true)
       .setPosition(...position)
       .setDepth(depth(position))
-    draw(ms, moved, pose, reaction, greeting)
+    draw(ms, moved, pose, reaction, greeting, witness)
   }
 }
 
@@ -395,7 +416,8 @@ export function paintCity(scene: Phaser.Scene, travel: Travel, pistol: PaintPist
   return (dt: number, obscured: boolean, view: StreetFrame) => {
     idle += dt
     const ms = view.tick * tickMs
-    const positions = pedestrianPositions(ms, view.reactions, stops)
+    const rows = view.witnesses?.length ? [...(view.reactions ?? []), ...view.witnesses] : view.reactions
+    const positions = pedestrianPositions(ms, rows, stops)
     const social = greetings(ms, positions, stops, travel.nav.clear, view.down)
     const poses = pistol(travel, view, positions)
     for (const [i, person] of crowd.entries()) {
@@ -405,7 +427,8 @@ export function paintCity(scene: Phaser.Scene, travel: Travel, pistol: PaintPist
         ms,
         poses.get(-i - 1),
         view.reactions?.find(({ id }) => id === -i - 1),
-        social.get(-i - 1)
+        social.get(-i - 1),
+        view.witnesses?.find(({ id }) => id === -i - 1)
       )
     }
     const { feet, stride, riding, path } = travel
