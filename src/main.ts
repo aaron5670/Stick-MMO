@@ -4,12 +4,11 @@ import { GameScene } from './app/game-scene.ts'
 import { offerInstall } from './features/install/index.ts'
 import './app/base.css'
 
-// An installed iPhone app can keep a shortened viewport after rotation or resume.
-// Screen dimensions may stay in portrait order even in landscape.
-if ('standalone' in navigator && navigator.standalone && navigator.userAgent.includes('iPhone')) {
-  const { width, height } = window.screen
-  document.body.style.setProperty('--screen-short', `${Math.min(width, height)}px`)
-  document.body.style.setProperty('--screen-long', `${Math.max(width, height)}px`)
+if (
+  ('standalone' in navigator && navigator.standalone) ||
+  matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
+) {
+  document.documentElement.classList.add('standalone')
 }
 
 offerInstall()
@@ -21,5 +20,18 @@ void new Phaser.Game({
   backgroundColor: '#12151b',
   banner: false,
   scene: [GameScene],
-  scale: { mode: Phaser.Scale.RESIZE },
+  scale: { mode: Phaser.Scale.RESIZE, expandParent: false },
+  callbacks: {
+    postBoot(game) {
+      // The fixed viewport can settle after the orientation event. Update the
+      // camera on that layout change instead of waiting for Phaser's next poll.
+      const observer = new ResizeObserver(() => {
+        if (game.scale.getParentBounds()) {
+          game.scale.refresh()
+        }
+      })
+      observer.observe(game.scale.parent)
+      game.events.once(Phaser.Core.Events.DESTROY, () => observer.disconnect())
+    },
+  },
 })

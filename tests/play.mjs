@@ -15,18 +15,19 @@ const remoteView = /zoom|entire city/iu
 const browser = await (process.env.WEBKIT ? webkit : chromium).launch()
 const folder = process.env.WEBKIT ? 'tmp/webkit' : 'tmp/screens'
 const url = pathToFileURL(resolve('dist/stick-mmo.html')).href
+function centered({ width, height }) {
+  const element = document.querySelector('canvas')
+  if (element.width !== width || element.height !== height) {
+    return false
+  }
+  const context = element.getContext('2d')
+  const [r, g, b] = context.getImageData(width / 2, height / 2 - 24, 1, 1).data
+  return r < 30 && g > 110 && b > 240
+}
+
 async function checkCamera(page, canvas, viewport, isMobile) {
   const x = viewport.width / 2
   const y = viewport.height / 2
-  function centered({ width, height }) {
-    const element = document.querySelector('canvas')
-    if (element.width !== width || element.height !== height) {
-      return false
-    }
-    const context = element.getContext('2d')
-    const [r, g, b] = context.getImageData(width / 2, height / 2 - 24, 1, 1).data
-    return r < 30 && g > 110 && b > 240
-  }
   assert(await page.evaluate(centered, viewport), 'Blue player should be in the centre at street scale')
   if (isMobile) {
     async function rotate(size) {
@@ -291,7 +292,7 @@ async function verify(name, viewport, isMobile) {
 }
 
 async function checkInstalledViewport() {
-  // Model an iPhone reporting portrait screen dimensions and a stale landscape height.
+  // Model a launch one status bar short, followed by delayed viewport changes.
   const page = await browser.newPage({
     isMobile: true,
     hasTouch: true,
@@ -304,11 +305,24 @@ async function checkInstalledViewport() {
   await page.goto(url)
   await page.getByText('Offline', { exact: true }).waitFor()
   const canvas = page.locator('#game canvas')
-  assert.deepEqual(await canvas.boundingBox(), { x: 0, y: 0, width: 874, height: 402 })
-  assert.equal(await canvas.evaluate((element) => element.height), 402)
-  const label = await page.locator('.move strong').boundingBox()
-  assert.ok(label.y + label.height > 340)
-  await page.screenshot({ path: `${folder}/installed-landscape.png`, fullPage: true })
+  async function checkVisible(width, height, name) {
+    await page.setViewportSize({ width, height })
+    await page.waitForFunction(centered, { width, height }, { timeout: 2000 })
+    assert.deepEqual(await canvas.boundingBox(), { x: 0, y: 0, width, height })
+    const labels = await page
+      .locator('.stick strong')
+      .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().bottom))
+    assert.equal(labels.length, 2)
+    assert.ok(labels.every((bottom) => bottom > 0 && bottom <= height))
+    await page.screenshot({ path: `${folder}/installed-${name}.png` })
+  }
+  assert.equal(await page.locator('html').evaluate((root) => root.offsetHeight), 340)
+  await checkVisible(874, 340, 'launch')
+  await checkVisible(874, 402, 'landscape')
+  await checkVisible(393, 793, 'short-portrait')
+  await checkVisible(393, 852, 'portrait')
+  await checkVisible(852, 334, 'short-landscape')
+  await checkVisible(852, 393, 'rotated')
   await page.close()
 }
 

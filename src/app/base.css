@@ -1,21 +1,21 @@
+/* Give installed WebKit a full-height document even when its initial
+   visible viewport is one status bar short. Keep fixed UI in view as it grows. */
+html.standalone {
+  height: 100vh;
+}
+
+html {
+  overflow: hidden;
+}
+
 body {
-  /* Give the fixed HUD and Phaser parent the same containing block. */
-  position: fixed;
-  inset: 0;
-  min-height: var(--screen-long, 100dvh);
+  height: 100%;
   margin: 0;
-  contain: layout;
   font:
     600 14px / 1.5 system-ui,
     sans-serif;
   color: #f5f6f7;
   background: #12151b;
-}
-
-@media (orientation: landscape) {
-  body {
-    min-height: var(--screen-short, 100dvh);
-  }
 }
 
 #game {
