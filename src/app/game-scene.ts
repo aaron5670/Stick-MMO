@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { cityDirector } from '../features/city-director/index.ts'
 import { connect } from '../features/multiplayer/index.ts'
 import { startPedestrians } from '../features/pedestrians/index.ts'
 import { loadPistol, startPistol } from '../features/pistol/index.ts'
@@ -32,7 +33,7 @@ export class GameScene extends Phaser.Scene {
     const link = connect(lifetime.signal, (message) => {
       status.value = message
     })
-    const solo = startPedestrians()
+    const solo = startPedestrians(cityDirector)
     const pistol = startPistol(this, lifetime.signal, solo, link)
     startCity(this, lifetime.signal, { pistol, link, solo, showHealth: startHealth(lifetime.signal) })
   }

@@ -28,6 +28,8 @@ The optional street sample `witnesses` contains current action, emotion, start t
 
 In a fresh square, click empty pavement just left of the player. Compare the mint headphones, the red walker on the crossing and the crew by the market. Check [personality tests](personalities.test.mjs) and compare both cameras with `REVIEW_ONLINE=1 npm run review`.
 
+The [City Director](../city-director/README.md) temporarily supplies live feet instead of routine positions. On interruption, release the visitor before resolving the response. A displaced civilian sprints from those feet and uses the existing walk home after pausing at refuge.
+
 ## Encounters
 
 - [City routes](../../core/city/rift-city.ts) have stable negative IDs equal to minus their one-based position in `people`. Single-point figures stay peaceful. Keep route order stable when adding a walker.

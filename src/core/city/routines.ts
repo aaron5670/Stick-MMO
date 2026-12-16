@@ -8,6 +8,7 @@ import { people } from './rift-city.ts'
 import { approach } from './travel.ts'
 
 export interface Stop {
+  event?: 'social' | 'visit'
   at: number
   until: number
   visit?: number

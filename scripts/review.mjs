@@ -68,6 +68,34 @@ function build(cwd) {
 async function route(page) {
   await page.locator('#game canvas').waitFor()
   await page.getByText('Offline', { exact: true }).waitFor()
+  if (process.env.REVIEW_CITY) {
+    // Watch the queue, then cross the avenue and follow the diner party west.
+    // Keep key durations on the browser clock. Reach the cliff edge
+    // before turning south so a delayed keyup cannot hit the street lamp.
+    await page.evaluate(async () => {
+      const pause = (ms) => new Promise((resume) => setTimeout(resume, ms))
+      const walk = async (key, ms) => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key }))
+        await pause(ms)
+        window.dispatchEvent(new KeyboardEvent('keyup', { key }))
+      }
+      await pause(36_000)
+      await walk('d', 580)
+      await pause(12_000)
+      await walk('d', 1400)
+      await walk('s', 3460)
+      await walk('a', 1450)
+      await pause(5700)
+      await walk('a', 750)
+      await pause(1300)
+      await walk('a', 710)
+      await pause(1250)
+      await walk('a', 750)
+      await pause(8500)
+    })
+    await page.locator('.location span').filter({ hasText: 'Casino' }).waitFor({ timeout: 2000 })
+    return
+  }
   // Watch the square undisturbed before replaying the pursuit in a fresh city.
   await page.waitForTimeout(1150)
   const size = page.viewportSize()
@@ -167,6 +195,13 @@ async function record(browser, url, dir, viewport, isMobile) {
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('requestfailed', (request) => errors.push(request.url()))
+  if (process.env.REVIEW_CITY) {
+    await page.addInitScript(() => {
+      const draw = crypto.getRandomValues.bind(crypto)
+      crypto.getRandomValues = (values) =>
+        values instanceof Uint32Array && values.length === 1 ? values.fill(11) : draw(values)
+    })
+  }
   await page.goto(url)
   await route(page)
   const video = page.video()
@@ -190,6 +225,12 @@ try {
   const { chromium } = await import('playwright')
   const browser = await chromium.launch()
   async function pair(url, label) {
+    // Avoid competing encoders during the longer city route.
+    if (process.env.REVIEW_CITY) {
+      const desktop = await record(browser, url, scratch, { width: 1280, height: 720 }, false)
+      const mobile = await record(browser, url, scratch, { width: 390, height: 844 }, true)
+      return { [`desktop-${label}`]: desktop, [`mobile-${label}`]: mobile }
+    }
     const [desktop, mobile] = await Promise.all([
       record(browser, url, scratch, { width: 1280, height: 720 }, false),
       record(browser, url, scratch, { width: 390, height: 844 }, true),

@@ -1,3 +1,4 @@
+import { personality } from './personalities.ts'
 import { routines } from './destinations.ts'
 import type { Point } from './rift-city.ts'
 import { cable, fountain, props } from './rift-city.ts'
@@ -60,18 +61,18 @@ for (const plan of routines.values()) {
 
 function visits(ms: number, stops: Map<number, Stop>, positions: Point[], result: Map<number, Activity>) {
   const claims = new Map<Spot, number>()
-  for (const [id, { at, until, visit }] of [...stops].sort((a, b) => a[1].at - b[1].at)) {
-    if (!visit || result.has(id)) {
+  for (const [id, { at, until, event, visit }] of [...stops].sort((a, b) => a[1].at - b[1].at)) {
+    if (!(visit || event) || result.has(id)) {
       continue
     }
     const point = positions[-id - 1]
-    const choices = nearby.get(point.join())
+    const choices = event ? spots.filter(s=>Math.hypot(s.focus[0]-point[0],s.focus[1]-point[1])<=s.radius) : nearby.get(point.join())
     if (!choices?.length) {
       continue
     }
-    const seed = visit * 37 - id * 13
+    const seed = (visit ?? Math.floor(at / 1000)) * 37 - id * 13
     const delay = seed % 4 === 0 ? 320 : 80
-    const duration = Math.min(until - at - delay, 1450 + ((seed * 79) % 2100))
+    const duration = Math.min(until - at - delay, 1050 + 850 * personality(id).patience + ((seed * 79) % 2100))
     const turn = (ms - at - delay) / duration
     if (duration < 600 || turn < 0 || turn >= 1) {
       continue

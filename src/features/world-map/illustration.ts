@@ -410,7 +410,7 @@ export function paintCity(scene: Phaser.Scene, travel: Travel, pistol: PaintPist
     const ms = view.tick * tickMs
     const rows = view.witnesses?.length ? [...(view.reactions ?? []), ...view.witnesses] : view.reactions
     const positions = pedestrianPositions(ms, rows, stops)
-    const unavailable = [...(view.down ?? []), ...(rows ?? []).map(({ id }) => id)]
+    const unavailable = [...(view.down ?? []), ...(rows ?? []).filter(r=>!('ambientUntil' in r && r.ambientUntil)).map(({ id }) => id)]
     const social = activities(ms, positions, stops, travel.nav.clear, unavailable)
     const poses = pistol(travel, view, positions)
     for (const [i, person] of crowd.entries()) {
@@ -419,7 +419,7 @@ export function paintCity(scene: Phaser.Scene, travel: Travel, pistol: PaintPist
         dt,
         ms,
         poses.get(-i - 1),
-        view.reactions?.find(({ id }) => id === -i - 1),
+        view.reactions?.find(({ id, ambientUntil }) => id === -i - 1 && ambientUntil === undefined),
         social.get(-i - 1),
         view.witnesses?.find(({ id }) => id === -i - 1)
       )

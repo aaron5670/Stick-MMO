@@ -1,4 +1,5 @@
 import { routines } from './destinations.ts'
+import { personality } from './personalities.ts'
 import { gangOf } from './gangs.ts'
 import type { Point } from './rift-city.ts'
 import type { Stop } from './routines.ts'
@@ -34,13 +35,13 @@ function neighbours(a: Point, b: Point, clear: Clear) {
   return dx >= 20 && dx <= 58 && Math.abs(a[1] - b[1]) <= 32 && clear(a, b)
 }
 
-// Phase 7 can supply the same preferences without changing social timing.
+// Keep shared schedules deterministic for late arrivals.
 interface Preferences {
   companion?: number
   quietVisits: number
 }
 function preferences(id: number): Preferences {
-  return { quietVisits: id === -18 || id === -14 ? 2 : 1, companion: routines.get(id)?.partner }
+  return { quietVisits: Math.round(2 * (1 - personality(id).sociability)), companion: routines.get(id)?.partner }
 }
 
 function schedule(first: Stop, second: Stop, id: number, other: number) {
@@ -83,16 +84,29 @@ export function greetings(
     return (
       !plan.brief &&
       free(guest) &&
-      third &&
+      third && !third.event &&
       third.at <= plan.at + plan.beat &&
       third.until >= end &&
       [a, b].every((id) => (stops.get(id)?.until ?? 0) >= end && neighbours(feet(id), feet(guest), clear))
     )
   }
+  // The director synchronizes arrivals. Use the same turn clock for its small groups.
+  const visitors = [...stops].filter(([,stop])=>stop.event === 'social')
+  for (const [id, stop] of visitors) {
+    if (!free(id)) continue
+    const group = [id]
+    for (const [other, candidate] of visitors) {
+      if (other !== id && free(other) && candidate.at === stop.at && group.every(member=>neighbours(feet(member), feet(other), clear))) {
+        group.push(other)
+      }
+    }
+    const elapsed = (ms-stop.at) / Math.min(1400,(stop.until-stop.at)/group.length)
+    if(group.length>1 && elapsed>=0 && elapsed<group.length) takeTurns(result,group,elapsed,false,feet)
+  }
   for (const [a, b, guest] of meetings) {
     const first = stops.get(a)
     const second = stops.get(b)
-    if (!(first && second && free(a) && free(b))) {
+    if (first?.event || second?.event || !(first && second && free(a) && free(b))) {
       continue
     }
     const plan = schedule(first, second, a, b)

@@ -263,5 +263,5 @@ export function witnesses(available: (id: number) => boolean) {
     }
     return result
   }
-  return { notice, step, feet, sample, cancel: (id: number) => busy.delete(id) }
+  return { reserved: (id: number) => busy.has(id), notice, step, feet, sample, cancel: (id: number) => busy.delete(id) }
 }

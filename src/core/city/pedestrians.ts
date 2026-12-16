@@ -8,6 +8,9 @@ import { routinePosition as routePosition } from './routines.ts'
 import { approach } from './travel.ts'
 
 export interface Reaction {
+  // Zero while travelling, otherwise the shared stop deadline.
+  ambientTalk?: boolean
+  ambientUntil?: number
   angle?: number
   at: number
   escape?: Point
@@ -25,11 +28,15 @@ export const returnMs = 4000
 export const sprintMs = 950
 export { routinePosition as routePosition } from './routines.ts'
 
+export function escapeFeet(start: Point, refuge: Point, age: number) {
+  return approach(start, refuge, distance(start, refuge) * Math.max(0, (age - 150) / (sprintMs - 150)))
+}
+
 function detour(ms: number, row: Reaction, refuge: Point) {
   const { id, at, start = routePosition(id, at), via } = row
   const age = ms - at
   if (age <= sprintMs) {
-    return approach(start, refuge, distance(start, refuge) * Math.max(0, (age - 150) / (sprintMs - 150)))
+    return escapeFeet(start, refuge, age)
   }
   const end = routePosition(id, at + returnMs)
   const progress = Math.max(0, (age - 1500) / (returnMs - 1500))
@@ -53,8 +60,11 @@ export function pedestrianPositions(ms: number, reactions?: Reaction[], stops?: 
   stops?.clear()
   const positions = people.map((_, i) => routePosition(-i - 1, ms, stops))
   for (const row of reactions ?? []) {
-    const { id, at, feet, escape: refuge } = row
+    const { id, at, feet, ambientUntil, escape: refuge } = row
     stops?.delete(id)
+    if (ambientUntil && ms < ambientUntil) {
+      stops?.set(id, { at, until: ambientUntil, event: row.ambientTalk ? 'social' : 'visit' })
+    }
     if (feet) {
       positions[-id - 1] = feet
     } else if (refuge && ms >= at && ms < at + returnMs) {
@@ -92,7 +102,7 @@ export function pedestrianHealth() {
 
   function apply(shot: Shot) {
     const id = shot.hit
-    if (id === undefined || id >= 0 || defeated.has(id) || people[-id - 1].length === 1) {
+    if (!id || id >= 0 || defeated.has(id) || people[-id - 1].length === 1) {
       return
     }
     const remaining = (health.get(id) ?? 108) - 27

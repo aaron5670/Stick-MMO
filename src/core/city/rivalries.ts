@@ -1,6 +1,7 @@
 import { familiarity } from './crew-walks.ts'
 import { gangMembers, gangOf } from './gangs.ts'
 import { distance } from './navigation.ts'
+import { personality } from './personalities.ts'
 import { routePosition } from './pedestrians.ts'
 import type { Point } from './rift-city.ts'
 import { territories } from './territories.ts'
@@ -19,7 +20,7 @@ function meeting(first: number, second: number, feet: Point, ms: number) {
     }
     const district = territories[gang.name]
     const local = familiarity(id, feet)
-    chance += district.tension * local
+    chance += district.tension * local * personality(id).loyalty
     quietMs = Math.max(quietMs, cooldownMs + (district.quietMs - cooldownMs) * local)
   }
   // Bucket by time so minor tick differences don't reroll a meeting.
