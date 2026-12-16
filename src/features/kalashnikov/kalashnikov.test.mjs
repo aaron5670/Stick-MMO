@@ -44,7 +44,7 @@ test('Swapping with other pickups, defeat and recovery', () => {
   player.hp = 0
   rifle.collect(4, player)
   assert.equal(player.akAt, undefined)
-  assert.equal(shotIntervalMs(undefined, undefined, 0), 200)
-  assert(!canFire([1, 0], 199, 0, false, true))
-  assert(canFire([1, 0], 200, 0, false, true))
+  assert.equal(shotIntervalMs({ akAt: 0 }), 200)
+  assert(!canFire([1, 0], 199, 0, { ak: true }))
+  assert(canFire([1, 0], 200, 0, { ak: true }))
 })

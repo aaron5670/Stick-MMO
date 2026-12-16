@@ -37,6 +37,7 @@ Read the [placement guide](src/features/README.md) and any affected feature READ
 - [Leaderboard](src/features/leaderboard/README.md) owns live rankings and the trophy button.
 - [Multiplayer](src/features/multiplayer/README.md) owns the browser connection and presence status.
 - [World map](src/features/world-map/README.md) owns Rift City, navigation, map controls and local animation.
+- [Shotgun](src/features/shotgun/README.md) owns the spread pickup, PixelFX sheets and custom sounds.
 - [Kalashnikov](src/features/kalashnikov/README.md) owns the rapid-fire pickup, PixelFX sheets and custom sounds.
 - [RPG](src/features/rpg/README.md) owns the random rocket launcher pickup, PixelFX sheets and custom sounds.
 - [Rift Orb](src/features/rift-orb/README.md) owns the random weapon pickup, PixelFX sheets and custom sounds.

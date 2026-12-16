@@ -14,6 +14,7 @@ import { bounds, spawn } from '../src/core/city/rift-city.ts'
 import { createRiftOrb } from '../src/core/city/rift-orb.ts'
 import { createRound, randomArrival } from '../src/core/city/round.ts'
 import { contacts, createRpg, playerShot, rocketReach } from '../src/core/city/rpg.ts'
+import { createShotgun } from '../src/core/city/shotgun.ts'
 import type { Travel } from '../src/core/city/travel.ts'
 import { createTravel } from '../src/core/city/travel.ts'
 import { equippedWeapon } from '../src/core/city/weapon-pickup.ts'
@@ -50,14 +51,15 @@ interface Walker {
   scores?: Snapshot['scores']
   seen: Map<number, Neighbour>
   shot?: Shot
+  shotgunAt?: number
   travel: Travel
 }
 
 function neighbour(
-  { id, position: [x, y], travel, look, akAt, orbAt, rpgAt }: Walker,
+  { id, position: [x, y], travel, look, shotgunAt, akAt, orbAt, rpgAt }: Walker,
   prev?: Neighbour
 ): Neighbour {
-  const equipped = equippedWeapon({ akAt, orbAt, rpgAt })
+  const equipped = equippedWeapon({ shotgunAt, akAt, orbAt, rpgAt })
   if (
     prev &&
     prev[1] === x &&
@@ -74,7 +76,10 @@ function neighbour(
   return look === undefined ? [id, x, y, travel.riding] : [id, x, y, travel.riding, look]
 }
 
-function equipmentSnapshot({ akAt, rpgAt, orbAt }: Walker) {
+function equipmentSnapshot({ shotgunAt, akAt, rpgAt, orbAt }: Walker) {
+  if (shotgunAt !== undefined) {
+    return { shotgunAt }
+  }
   if (akAt !== undefined) {
     return { akAt }
   }
@@ -171,6 +176,7 @@ export function createCity(seed?: number, round = createRound()) {
   const orb = createRiftOrb()
   const rpg = createRpg()
   const ak = createKalashnikov()
+  const shotgun = createShotgun()
   const crowd = encounters(cityDirector({ seed }))
   let witnesses: ReturnType<typeof crowd.witnesses> = []
   let reactions: Reaction[] = []
@@ -224,6 +230,7 @@ export function createCity(seed?: number, round = createRound()) {
     player.aim = undefined
     player.look = undefined
     player.orbAt = undefined
+    player.shotgunAt = undefined
     player.akAt = undefined
     player.rpgAt = undefined
     player.healing = undefined
@@ -293,14 +300,14 @@ export function createCity(seed?: number, round = createRound()) {
   function fire(session: string, value: unknown) {
     const player = players.get(session)
     // Held input uses a browser clock. Allow one queued press across up to three
-    // ticks of delivery jitter, but never shorten the room's rocket cooldown.
-    const queuedTicks = player?.shot?.rpg ? 3 : Number(!!player?.shot?.ak)
+    // ticks of delivery jitter, but never shorten the room's cooldown.
+    const queuedTicks = player?.shot?.rpg || player?.shot?.shotgun ? 3 : Number(!!player?.shot?.ak)
     if (
       player?.hp &&
       !player.travel.riding &&
       !player.aim &&
       point(value) &&
-      canFire(value, (tick + 1 + queuedTicks) * tickMs, player.shot?.at, player.shot?.rpg, player.shot?.ak)
+      canFire(value, (tick + 1 + queuedTicks) * tickMs, player.shot?.at, player.shot)
     ) {
       player.aim = value
     }
@@ -359,7 +366,7 @@ export function createCity(seed?: number, round = createRound()) {
         player.aim = undefined
         continue
       }
-      if (!canFire(aim, tick * tickMs, player.shot?.at, player.shot?.rpg, player.shot?.ak)) {
+      if (!canFire(aim, tick * tickMs, player.shot?.at, player.shot)) {
         continue
       }
       player.aim = undefined
@@ -440,6 +447,7 @@ export function createCity(seed?: number, round = createRound()) {
       hearts.collect(tick * tickMs, player, feet)
       orb.collect(tick * tickMs, player, feet)
       ak.collect(tick * tickMs, player, feet)
+      shotgun.collect(tick * tickMs, player, feet)
       rpg.collect(tick * tickMs, player, feet)
     }
     // Visibility follows the new position after this tick’s pursuit step.
@@ -459,6 +467,7 @@ export function createCity(seed?: number, round = createRound()) {
   function visibleWeapons(visible: (p: Point) => boolean) {
     return {
       ...(visible(ak.position) ? { akPickup: ak.position } : {}),
+      ...(visible(shotgun.position) ? { shotgunPickup: shotgun.position } : {}),
       ...(visible(rpg.position) ? { rpgPickup: rpg.position } : {}),
       ...(visible(orb.position) ? { orbPickup: orb.position } : {}),
     }

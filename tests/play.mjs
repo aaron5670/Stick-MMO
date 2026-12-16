@@ -9,7 +9,7 @@ import { desktopFire } from './desktop-fire.mjs'
 import { watchGreeting } from './greetings.mjs'
 import { reachTerminal } from './keyboard.mjs'
 import { watchRivals } from './rivals.mjs'
-import { sticks } from './sticks.mjs'
+import { shotgunStick, sticks } from './sticks.mjs'
 
 const remoteView = /zoom|entire city/iu
 const browser = await (process.env.WEBKIT ? webkit : chromium).launch()
@@ -286,6 +286,7 @@ async function verify(name, viewport, isMobile) {
     await page.setViewportSize({ width: 844, height: 390 })
     await page.waitForTimeout(350)
     await sticks(page, `${folder}/sticks-landscape.png`)
+    await shotgunStick(page, `${folder}/shotgun-mobile.png`)
   }
   assert.deepEqual(errors, [])
   await page.close()

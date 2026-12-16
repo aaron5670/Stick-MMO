@@ -2,7 +2,7 @@ import type Phaser from 'phaser'
 import type { Point } from './city/rift-city.ts'
 import type { StreetFrame } from './protocol.ts'
 import { tickMs } from './protocol.ts'
-export function weaponView(scene: Phaser.Scene, key: 'rpg' | 'ak', name: string, color: string) {
+export function weaponView(scene: Phaser.Scene, key: 'rpg' | 'ak' | 'shotgun', name: string, color: string) {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   const item = scene.add.image(0, 0, `${key}-pickup`).setDisplayOrigin(38, 57).setVisible(false)
   const shadow = scene.add.ellipse(0, 0, 34, 8, 0x40_17_22, 0.36).setVisible(false)

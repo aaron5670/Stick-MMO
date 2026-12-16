@@ -1,4 +1,5 @@
 import type { Point } from './rift-city.ts'
+import type { Equipment } from './weapon-pickup.ts'
 
 export interface Shot {
   ak?: true
@@ -9,8 +10,10 @@ export interface Shot {
   hit?: number
   hitDistance?: number
   orb?: true
+  pellets?: Point[]
   remainingHp?: number
   rpg?: true
+  shotgun?: true
   splash?: Shot[]
   to: Point
   variant: number
@@ -26,15 +29,21 @@ export interface Pose {
   lift?: number
   orb?: true
   rpg?: true
+  shotgun?: true
   stagger?: number
 }
 
 export const handHeight = 21
+const shotgunInterval = 900
+export const shotgunRange = 120
 const akInterval = 200
 const rocketInterval = 1200
 export const rocketFlight = 140
 export const blastLife = 1000
-export function shotIntervalMs(orbAt?: number, rpgAt?: number, akAt?: number) {
+export function shotIntervalMs({ orbAt, rpgAt, akAt, shotgunAt }: Equipment = {}) {
+  if (shotgunAt !== undefined) {
+    return shotgunInterval
+  }
   if (akAt !== undefined) {
     return akInterval
   }
@@ -51,38 +60,35 @@ export function shotLife(shot: Shot) {
   if (shot.rpg) {
     return rocketFlight + Math.max(blastLife, 1050)
   }
-  return shot.remainingHp === undefined ? smokeLife : flight + 1050
+  return shot.remainingHp === undefined && !shot.splash ? smokeLife : flight + 1050
 }
 export const range = 180
 const closeRange = 85
 
 const pistolDamage = { player: 10, walker: 27 }
-const rpgDamage = { player: 40, walker: 54 }
+const heavyDamage = { player: 40, walker: 54 }
 const orbDamage = { player: 20, walker: 36 }
 
 export function maxDamage(shot: Shot, target: 'player' | 'walker') {
-  if (shot.rpg) {
-    return rpgDamage[target]
+  if (shot.rpg || shot.shotgun) {
+    return heavyDamage[target]
   }
   return (shot.orb ? orbDamage : pistolDamage)[target]
 }
 
 export function hitDamage(shot: Shot, target: 'player' | 'walker') {
   const { hitDistance = 0 } = shot
-  const progress = Math.max(0, Math.min(1, (hitDistance - closeRange) / (range - closeRange)))
+  const start = shot.shotgun ? 40 : closeRange
+  const end = shot.shotgun ? shotgunRange : range
+  const progress = Math.max(0, Math.min(1, (hitDistance - start) / (end - start)))
   return Math.round(maxDamage(shot, target) * (1 - progress / 2))
 }
 
-export function canFire(
-  aim: Point,
-  now: number,
-  last = Number.NEGATIVE_INFINITY,
-  rocket = false,
-  ak = false
-) {
-  const interval = ak ? akInterval : recovery
+export function canFire(aim: Point, now: number, last = Number.NEGATIVE_INFINITY, previous?: Shot) {
+  const interval = previous?.ak ? akInterval : recovery
+  const delay = previous?.shotgun ? shotgunInterval : interval
   const length = Math.hypot(...aim)
-  return length >= 1 && length <= 1024 && now - last >= (rocket ? rocketInterval : interval)
+  return length >= 1 && length <= 1024 && now - last >= (previous?.rpg ? rocketInterval : delay)
 }
 
 // Sample the shared street mask at ground level,

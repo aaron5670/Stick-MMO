@@ -1,5 +1,6 @@
 import { handHeight, range, shotIntervalMs } from '../../core/city/pistol.ts'
 import type { Point } from '../../core/city/rift-city.ts'
+import type { Equipment } from '../../core/city/weapon-pickup.ts'
 import type { Pistol } from '../../core/protocol.ts'
 import './touch.css'
 
@@ -116,10 +117,9 @@ export function touchControls(
       return
     }
     const now = performance.now()
-    if (now - lastShot >= interval) {
-      // Keep the cooldown through changes of direction and skip missed shots after a stall.
+    if (now - lastShot >= interval && pistol.fire(aimOffset)) {
+      // A press just before recovery should retry next frame, without losing a full interval.
       lastShot = now
-      pistol.fire(aimOffset)
     }
   }
   function drag(e: PointerEvent) {
@@ -183,8 +183,8 @@ export function touchControls(
   document.addEventListener('visibilitychange', reset, { signal })
   return {
     axis: () => axis,
-    update(suspended: boolean, orbAt?: number, rpgAt?: number, akAt?: number) {
-      interval = shotIntervalMs(orbAt, rpgAt, akAt)
+    update(suspended: boolean, equipment: Equipment) {
+      interval = shotIntervalMs(equipment)
       if (disabled !== suspended) {
         disabled = suspended
         hud.classList.toggle('suspended', disabled)

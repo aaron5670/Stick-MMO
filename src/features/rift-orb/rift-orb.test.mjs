@@ -40,11 +40,11 @@ test('One living walker wins a contested orb, which immediately moves and skips 
   assert.equal(orb.position, second)
   assert.equal(other.orbAt, undefined)
   assert.equal(player.orbAt, 50)
-  assert.equal(shotIntervalMs(player.orbAt), 400)
+  assert.equal(shotIntervalMs(player), 400)
   player.hp = 0
   orb.collect(200, player, second)
   assert.equal(player.orbAt, undefined)
-  assert.equal(shotIntervalMs(player.orbAt), 800)
+  assert.equal(shotIntervalMs(player), 800)
   orb.collect(250, other, second)
   assert.equal(other.orbAt, 250)
 })

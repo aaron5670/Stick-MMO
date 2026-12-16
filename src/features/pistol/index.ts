@@ -44,14 +44,15 @@ export function startPistol(
 
   function fire(offset: Point) {
     const now = performance.now()
-    if (disabled || pending || !canFire(offset, now, lastPress, previous?.rpg, previous?.ak)) {
-      return
+    if (disabled || pending || !canFire(offset, now, lastPress, previous)) {
+      return false
     }
     lastPress = now
     pending = offset
     if (shared) {
       link?.fire(offset)
     }
+    return true
   }
 
   function direction([x, y]: Point): Point {
@@ -126,7 +127,7 @@ export function startPistol(
       pending = undefined
     }
     shared = online
-    if (held.size && performance.now() - lastPress >= shotIntervalMs(view.orbAt, view.rpgAt, view.akAt)) {
+    if (held.size && performance.now() - lastPress >= shotIntervalMs(view)) {
       fireAtCursor()
     }
   }

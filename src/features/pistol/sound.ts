@@ -10,6 +10,7 @@ export function pistolAudio(scene: Phaser.Scene, signal: AbortSignal, onShot?: (
   }
   const buffer = clip
   const pulse: AudioBuffer | undefined = scene.cache.audio.get('rift-pulse')
+  const scatter: AudioBuffer | undefined = scene.cache.audio.get('shotgun-fire')
   const rifle: AudioBuffer | undefined = scene.cache.audio.get('ak-fire')
   const rocket: AudioBuffer | undefined = scene.cache.audio.get('rpg-launch')
   const explosion: AudioBuffer | undefined = scene.cache.audio.get('rpg-blast')
@@ -81,6 +82,9 @@ export function pistolAudio(scene: Phaser.Scene, signal: AbortSignal, onShot?: (
   }
 
   function clipFor(shot: Shot) {
+    if (shot.shotgun) {
+      return scatter
+    }
     if (shot.ak) {
       return rifle
     }

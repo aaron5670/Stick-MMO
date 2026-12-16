@@ -70,6 +70,7 @@ interface CityFeatures {
   showHearts: (view: StreetFrame, feet: Point) => void
   showOrb: (view: StreetFrame, feet: Point, riding: boolean) => void
   showRpg: (view: StreetFrame, feet: Point, riding: boolean) => void
+  showShotgun: (view: StreetFrame, feet: Point, riding: boolean) => void
   solo: Solo
 }
 
@@ -85,6 +86,7 @@ export function startCity(
     showHearts,
     showOrb,
     showAk,
+    showShotgun,
     showRpg,
     cues,
     footsteps,
@@ -184,12 +186,13 @@ export function startCity(
     }
     const view = step(time, dt, input)
     knockedOut = view.hp === 0
-    touch.update(knockedOut || travel.riding, view.orbAt, view.rpgAt, view.akAt)
+    touch.update(knockedOut || travel.riding, view)
     showHealth(view)
     showCrown(view, travel.feet, travel.riding)
     showHearts(view, travel.feet)
     showOrb(view, travel.feet, travel.riding)
     showAk(view, travel.feet, travel.riding)
+    showShotgun(view, travel.feet, travel.riding)
     showRpg(view, travel.feet, travel.riding)
     const focus = travel.riding ? travel.cabin : travel.feet
     follow(focus)

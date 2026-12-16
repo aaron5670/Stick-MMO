@@ -5,10 +5,19 @@ export interface Equipment {
   akAt?: number
   orbAt?: number
   rpgAt?: number
+  shotgunAt?: number
 }
 
 // Keep the original orb flag on the wire.
-export function equippedWeapon({ akAt, orbAt, rpgAt }: Equipment): true | 'ak' | 'rpg' | undefined {
+export function equippedWeapon({
+  shotgunAt,
+  akAt,
+  orbAt,
+  rpgAt,
+}: Equipment): true | 'ak' | 'rpg' | 'shotgun' | undefined {
+  if (shotgunAt !== undefined) {
+    return 'shotgun'
+  }
   if (akAt !== undefined) {
     return 'ak'
   }
@@ -32,6 +41,7 @@ export function weaponPickup(spots: Point[], slot: keyof Equipment, draw = rando
       if (!player.hp) {
         player[slot] = undefined
       } else if (feet && player[slot] === undefined && distance(feet, spots[index]) <= 16) {
+        player.shotgunAt = undefined
         player.akAt = undefined
         player.orbAt = undefined
         player.rpgAt = undefined

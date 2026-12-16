@@ -26,7 +26,7 @@ export type Neighbour = [
   y: number,
   riding: boolean,
   angle?: number | null,
-  weapon?: true | 'ak' | 'rpg',
+  weapon?: true | 'ak' | 'rpg' | 'shotgun',
 ]
 
 export type Scores = [id: number, points: number][]
@@ -61,6 +61,8 @@ export interface Snapshot {
   rpgAt?: number
   rpgPickup?: Point
   scores?: Scores
+  shotgunAt?: number
+  shotgunPickup?: Point
   shots?: [number, Shot][]
   tick: number
   waiting: boolean
@@ -86,6 +88,8 @@ export type StreetFrame = Pick<
   | 'hp'
   | 'id'
   | 'nearby'
+  | 'shotgunAt'
+  | 'shotgunPickup'
   | 'akAt'
   | 'akPickup'
   | 'orbAt'
@@ -116,7 +120,7 @@ export interface CityLink {
 }
 
 export interface Pistol {
-  fire: (offset: Point) => void
+  fire: (offset: Point) => boolean
   holdMouse: (pressed: boolean) => void
   paint: PaintPistol
   track: (offset?: Point) => void

@@ -34,6 +34,7 @@ type Sheet =
   | 'rift-burst'
   | 'rift-impact'
   | 'rift-damage'
+  | 'shotgun-fan'
   | 'ak-fork'
   | 'rpg-rocket'
   | 'rpg-blast'
@@ -51,7 +52,7 @@ export function loadPistol(scene: Phaser.Scene) {
 const sparkLife = 200
 
 function pose(shot: Shot, age: number, model: Pose) {
-  const duration = shot.rpg ? 300 : 180
+  const duration = shot.rpg || shot.shotgun ? 300 : 180
   if (shot.ak && age < duration) {
     model.angle = shot.angle
     model.lift = 1 - age / duration
@@ -63,6 +64,10 @@ function pose(shot: Shot, age: number, model: Pose) {
   }
   model.angle = shot.angle
   model.lift = Math.min(1, (duration - age) / 80)
+  if (shot.shotgun) {
+    model.kick = 1.35 * Math.max(0, 1 - age / 200) ** 2
+    return
+  }
   if (shot.rpg) {
     model.kick = 1.2 * Math.max(0, 1 - age / 220) ** 2
     return
@@ -76,7 +81,9 @@ function aimPoses(model: (id: number) => Pose, view?: StreetFrame, angle?: numbe
     model(0).aim = angle
   }
   function equip(id: number, weapon: ReturnType<typeof equippedWeapon>) {
-    if (weapon === 'ak') {
+    if (weapon === 'shotgun') {
+      model(id).shotgun = true
+    } else if (weapon === 'ak') {
       model(id).ak = true
     } else if (weapon === 'rpg') {
       model(id).rpg = true
@@ -258,20 +265,51 @@ export function effects(scene: Phaser.Scene, blast?: (at: Point, listener: Point
       pulse(shot, age)
       return
     }
-    drawFlash(shot, age)
-    const {
-      from: [x, y],
-      to: [u, v],
-      angle,
-    } = shot
+    if (shot.shotgun) {
+      shotgunFlash(shot, age)
+    } else {
+      drawFlash(shot, age)
+    }
+    streak(shot, shot.to, age)
+    for (const end of shot.pellets ?? []) {
+      streak(shot, end, age)
+    }
+  }
+
+  function shotgunFlash(shot: Shot, age: number) {
+    if (!visible(shot.from)) {
+      return
+    }
+    const [x, y] = shot.from
+    const frame = Math.floor(age / 20)
+    const sign = Math.cos(shot.angle) < 0 ? -1 : 1
+    if (reducedMotion.matches) {
+      if (frame < 3) {
+        sprite('shotgun-fan', 1, x, y - handHeight, 44, 61, y + 2)
+          .setScale(0.52)
+          .setRotation(shot.angle)
+      }
+      return
+    }
+    const fan = sprite('shotgun-fan', frame, x, y - handHeight, 44, 61, y + 2)
+    if (frame < 3) {
+      fan.setRotation(shot.angle).setScale(1, sign)
+    } else {
+      fan.setScale(sign, 1).setDepth(y - 0.5)
+    }
+  }
+
+  function streak(shot: Shot, [u, v]: Point, age: number) {
+    const [x, y] = shot.from
     const since = age - flight
     if (since < 0) {
+      const angle = Math.atan2(v - y, u - x)
       const t = 0.15 + 0.85 * (age / flight)
       const length = Math.hypot(u - x, v - y)
       if (length < 3) {
         return
       }
-      const tail = Math.min(shot.ak ? 36 : 184, Math.ceil(t * length))
+      const tail = Math.min(shot.ak || shot.shotgun ? 36 : 184, Math.ceil(t * length))
       const z = y + (v - y) * t
       sprite('tracer', Math.floor((4 * age) / flight), x + (u - x) * t, z - handHeight, 184, 19, z + 2)
         .setRotation(angle)
@@ -306,7 +344,7 @@ export function effects(scene: Phaser.Scene, blast?: (at: Point, listener: Point
     const sheet = shot.orb ? 'rift-damage' : 'damage'
     const sequence = maxDamage(shot, 'walker') - hitDamage(shot, 'walker')
     sprite(
-      shot.rpg ? 'rpg-damage' : sheet,
+      shot.rpg || shot.shotgun ? 'rpg-damage' : sheet,
       sequence * 33 + Math.floor(since * 0.03),
       left,
       top,
@@ -409,15 +447,17 @@ export function effects(scene: Phaser.Scene, blast?: (at: Point, listener: Point
     }
     function contact(shot: Shot, age: number, own: boolean) {
       const since = age - (shot.rpg ? rocketFlight : flight)
-      if (!shot.contact || since < 0) {
+      if (since < 0) {
         return
       }
       if (shot.rpg) {
         explosion(shot, since, listener)
       }
-      react(shot, since, own)
+      if (shot.contact) {
+        react(shot, since, own)
+      }
       for (const hit of shot.splash ?? []) {
-        react(hit, since, own)
+        react(hit, since, false)
       }
     }
     for (const shot of local) {

@@ -11,6 +11,7 @@ import { startHealth } from '../features/player-health/index.ts'
 import { loadRiftOrb, startRiftOrb } from '../features/rift-orb/index.ts'
 import { loadRounds, startRounds } from '../features/rounds/index.ts'
 import { loadRpg, startRpg } from '../features/rpg/index.ts'
+import { loadShotgun, startShotgun } from '../features/shotgun/index.ts'
 import { loadCity, startCity } from '../features/world-map/index.ts'
 import { recoverAudio } from './audio.ts'
 
@@ -27,6 +28,7 @@ export class GameScene extends Phaser.Scene {
     loadRounds(this)
     loadRpg(this)
     loadKalashnikov(this)
+    loadShotgun(this)
     loadCity(this)
   }
 
@@ -75,6 +77,7 @@ export class GameScene extends Phaser.Scene {
       },
       showRpg: startRpg(this),
       showAk: startKalashnikov(this),
+      showShotgun: startShotgun(this),
     })
   }
 }

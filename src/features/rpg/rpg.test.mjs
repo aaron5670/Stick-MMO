@@ -82,9 +82,9 @@ test('A rocket produces one direct hit and a bounded blast with clear sight, eve
   const far = playerShot(0, [0, 0], [300, 0], { open: () => true }, [], { rpgAt: 0 })
   assert.deepEqual(far.to, [180, 0])
   assert(far.contact)
-  assert.equal(shotIntervalMs(undefined, 0), 1200)
-  assert(!canFire([1, 0], 1199, 0, true))
-  assert(canFire([1, 0], 1200, 0, true))
+  assert.equal(shotIntervalMs({ rpgAt: 0 }), 1200)
+  assert(!canFire([1, 0], 1199, 0, { rpg: true }))
+  assert(canFire([1, 0], 1200, 0, { rpg: true }))
 })
 
 test('RPG damage uses each target’s distance from the shooter, including splash beyond range', () => {

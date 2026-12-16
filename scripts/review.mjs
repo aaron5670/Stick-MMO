@@ -102,6 +102,28 @@ async function reviewRound(page) {
 async function route(page) {
   await page.locator('#game canvas').waitFor()
   await page.getByText('Offline', { exact: true }).waitFor()
+  if (process.env.REVIEW_SHOTGUN) {
+    const { width, height } = page.viewportSize()
+    await page.waitForTimeout(650)
+    await page.keyboard.down('s')
+    await page.keyboard.down('d')
+    await page.waitForTimeout(378)
+    await page.keyboard.up('s')
+    await page.keyboard.up('d')
+    await page.waitForTimeout(850)
+    await page.mouse.move(width * 0.78, height / 2 + 125)
+    await page.keyboard.down('Space')
+    await page.waitForTimeout(1160)
+    await page.keyboard.up('Space')
+    await page.waitForTimeout(960)
+    await page.mouse.move(width * 0.16, height / 2 - 5)
+    await page.keyboard.down('d')
+    await page.mouse.click(width * 0.16, height / 2 - 5)
+    await page.waitForTimeout(510)
+    await page.keyboard.up('d')
+    await page.waitForTimeout(1100)
+    return
+  }
   if (process.env.REVIEW_RPG || process.env.REVIEW_AK) {
     // Seed 44 puts the RPG west of the station. Compare a pistol shot with the crossing blast.
     const { width, height } = page.viewportSize()
@@ -370,7 +392,8 @@ async function record(browser, url, dir, viewport, isMobile) {
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('requestfailed', (request) => errors.push(request.url()))
-  const weaponSeed = process.env.REVIEW_AK ? 42 : 44
+  const baseSeed = process.env.REVIEW_AK ? 42 : 44
+  const weaponSeed = process.env.REVIEW_SHOTGUN ? 43 : baseSeed
   await page.addInitScript(
     (seed) => {
       const draw = crypto.getRandomValues.bind(crypto)

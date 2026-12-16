@@ -2,6 +2,7 @@ import { distance } from './navigation.ts'
 import type { Shot } from './pistol.ts'
 import { range, shoot } from './pistol.ts'
 import type { Point } from './rift-city.ts'
+import { spread } from './shotgun.ts'
 import type { Travel } from './travel.ts'
 import type { Equipment } from './weapon-pickup.ts'
 import { weaponPickup } from './weapon-pickup.ts'
@@ -39,6 +40,9 @@ export function playerShot(
   targets: Iterable<[number, Point]>,
   equipment: Equipment
 ): Shot {
+  if (equipment.shotgunAt !== undefined) {
+    return spread(at, origin, aim, nav.open, targets)
+  }
   if (equipment.rpgAt === undefined) {
     const shot = shoot(at, origin, aim, nav.open, targets, equipment.orbAt)
     if (equipment.akAt !== undefined) {
