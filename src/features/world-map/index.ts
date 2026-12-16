@@ -26,7 +26,7 @@ function controls() {
   hud.setAttribute('aria-label', 'Rift City map')
   hud.innerHTML = `
  <div class="location">${pin}<span></span><button type="button" hidden>Ride cable car</button></div>
- <div class="map-hint">WASD or arrows to walk · Click or tap to shoot</div>`
+ <div class="map-hint">WASD or arrows to walk · Hold mouse or Space to shoot</div>`
   document.body.append(hud)
   const location = hud.querySelector('span')
   const hint = hud.querySelector('.map-hint')
@@ -76,7 +76,7 @@ export function startCity(
   const travel = createTravel()
   const paint = paintCity(scene, travel, pistol.paint, footsteps)
   const ui = controls()
-  const { follow, touch } = lockCamera(scene, signal, tap, pistol, ui.hud)
+  const { follow, touch } = lockCamera(scene, signal, board, pistol, ui.hud)
   let online = false
   let knockedOut = false
   let pending = 0
@@ -89,13 +89,13 @@ export function startCity(
     }
     ui.hint.remove()
   }
-  function tap(offset: Point, primary: boolean) {
+  function board(offset: Point) {
     const p: Point = [travel.feet[0] + offset[0], travel.feet[1] + offset[1]]
-    if (primary && travel.terminal && distance([travel.cabin[0], travel.cabin[1] + 24], p) < 32) {
+    if (travel.terminal && distance([travel.cabin[0], travel.cabin[1] + 24], p) < 32) {
       callCar()
-      return
+      return true
     }
-    pistol.fire(offset)
+    return false
   }
   const axis = keyboard(signal, () => {
     travel.stop()

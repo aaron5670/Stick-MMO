@@ -10,6 +10,7 @@ import { unzipSync } from 'fflate'
 import { chromium, webkit } from 'playwright'
 import { expectPistol } from './aim.mjs'
 import { checkCrowd, checkExchange, checkReplies, checkWalk, clearShots, monitorShots } from './audio.mjs'
+import { desktopFire } from './desktop-fire.mjs'
 import { watchGreeting } from './greetings.mjs'
 import { emulateIOS } from './install.mjs'
 import { reachTerminal } from './keyboard.mjs'
@@ -368,6 +369,9 @@ try {
     await checkReplies(a, 1)
     await shot(a, 'online-defender')
     await rideAfterReconnect(a)
+    await a.reload()
+    await online(a, 1)
+    await desktopFire(a)
     console.log(
       'Clean ZIP passed health check, greetings, autonomous rivals, gang and solo retaliation, two-way damage, defeat, respawn, pistol flashes, positional player and NPC audio, movement, collision, reload, leave, reconnect and cable car'
     )

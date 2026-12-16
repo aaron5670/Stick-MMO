@@ -2,7 +2,7 @@
 
 Explore **Rift City** in Phaser 4. Walk with WASD or the arrow keys. On touchscreens, drag the blue stick to walk and the orange stick to aim and fire. The first shot fires immediately, then every 0.8 seconds. Release or centre the stick to stop. Escape cancels a pending ride. Choose **Ride cable car** at a terminal to cross the rift.
 
-Click or tap in the city to [fire one shot](src/features/pistol/README.md) in that direction. Move the mouse to aim independently of walking. You can hold **D** to walk right and click left to shoot behind you. Right-click and **Space** also fire toward the cursor. Without a mouse over the city, **Space** fires in the direction you face. Mouse, keyboard and world taps fire once per press with a 100 ms recovery. Nearby players see your aim and shots.
+Move the mouse to aim independently of walking. Click either mouse button or press **Space** to [shoot](src/features/pistol/README.md) toward the cursor. Hold to fire immediately and every 0.8 seconds until you release. Without a mouse over the city, **Space** fires in the direction you face. Nearby players see your aim and shots.
 
 The camera follows the blue player at street scale. Open the same server in a second tab or on a phone to play together. Nearby players have mint rings. Figures without rings are pedestrians. The counter shows everyone in your room, up to 64 players. Each new session starts in Station Square.
 
@@ -60,7 +60,7 @@ The check runs lint, both Knip passes, tests and a build. Use `npm run build` fo
 
 `npm run review` records the offline scene at desktop and mobile sizes in `tmp/review/`. Before the first commit it records the working tree only. After that it compares with local `main` by default. Use `npm run review -- <trusted-ref>` for another local baseline with the same lockfile. The movement review route lives in [review.mjs](scripts/review.mjs).
 
-Use `REVIEW_STICKS=1 npm run review` for two-thumb movement and aim in portrait and landscape alongside desktop controls.
+Use `REVIEW_STICKS=1 npm run review` for two-thumb movement and aim in portrait and landscape alongside held mouse and Space shots on desktop.
 
 Use `REVIEW_CITY=1 npm run review` for the [City Director](src/features/city-director/README.md) route. The offline camera watches a stall queue and follows a diner group towards the casino.
 
