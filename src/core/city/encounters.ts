@@ -14,6 +14,7 @@ type Locate = (id: number) => Point | undefined
 interface Encounter {
   chase?: ReturnType<typeof pursuit>
   next: number
+  observe?: boolean
   reaction: Reaction
   target?: number
 }
@@ -171,7 +172,7 @@ export function encounters() {
     const { reaction, target } = encounter
     const { id } = reaction
     const age = ms - reaction.at
-    if (age >= returnMs) {
+    if (age >= (encounter.observe ? 1350 : returnMs)) {
       active.delete(id)
       return
     }
@@ -184,7 +185,7 @@ export function encounters() {
       endDuel(id)
       return
     }
-    if (age < 350 || distance(from, to) < 1) {
+    if (encounter.observe || age < 350 || distance(from, to) < 1) {
       return
     }
     const aim: Point = [to[0] - from[0], to[1] - from[1]]
@@ -202,10 +203,15 @@ export function encounters() {
   }
 
   function respond(ms: number, locate: Locate, streets: Streets) {
-    scan(ms, available, streets.clear, (first, second) => {
+    scan(ms, available, streets.clear, (first, second, observe) => {
       const next = ms + firstReplyMs
-      active.set(first, { reaction: { id: first, at: ms }, target: second, next })
-      active.set(second, { reaction: { id: second, at: ms }, target: first, next: next + backupDelayMs })
+      active.set(first, { reaction: { id: first, at: ms }, target: second, observe, next })
+      active.set(second, {
+        reaction: { id: second, at: ms },
+        target: first,
+        observe,
+        next: next + backupDelayMs,
+      })
     })
     const shots: [number, Shot][] = []
     for (const [id, encounter] of active) {

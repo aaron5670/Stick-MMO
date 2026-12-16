@@ -165,17 +165,19 @@ async function defeat(a, b) {
 
 // Read the walker's current position from the rendered scene, including the
 // pre-accessory red head colour when recording an older build.
-async function headX(page, box, colours, crossing) {
+async function headPosition(page, box, colours, crossing) {
   const centre = await page.waitForFunction(
     ({ area, palette, south }) => {
       const canvas = document.querySelector('#game canvas')
       const { data, width } = canvas.getContext('2d').getImageData(...area)
       let sum = 0
+      let rows = 0
       let count = 0
       for (let i = 0; i < data.length; i += 4) {
         const rgb = data[i] * 65_536 + data[i + 1] * 256 + data[i + 2]
         if (palette.includes(rgb)) {
           sum += (i / 4) % width
+          rows += Math.floor(i / 4 / width)
           count += 1
         }
       }
@@ -183,7 +185,7 @@ async function headX(page, box, colours, crossing) {
       if (south) {
         return count > 100 && x > 605 && x < 690 && x
       }
-      return count > 40 && x
+      return count > 40 && [x, area[1] + rows / count]
     },
     { area: box, palette: colours, south: crossing }
   )
@@ -192,8 +194,10 @@ async function headX(page, box, colours, crossing) {
 
 // Bean's reply follows the first hit by 250 ms, before Flip can answer again.
 async function gangEncounter(a, b) {
-  const x = await headX(a, [710, 302, 170, 50], [0xc3_70_ff], false)
-  await a.mouse.click(x, 340)
+  // Wait for clear space above the second player. The pair now leaves
+  // the square and the height of the purple cap changes along the way.
+  const [x, y] = await headPosition(a, [660, 240, 165, 94], [0xc3_70_ff], false)
+  await a.mouse.click(x, y + 17)
   // Sample on animation frames so locator backoff cannot skip the short
   // interval between the two replies.
   await a.waitForFunction(() => document.querySelector('[role="meter"]')?.textContent === '80/100')
@@ -261,7 +265,7 @@ async function together(a, b) {
 // Presence can arrive before the first street frame on reconnect. Wait for
 // the red walker to reach the open part of the south crossing.
 async function provokeWalker(page) {
-  const x = await headX(page, [425, 508, 390, 56], [0xff_54_4b, 0xff_65_4b], true)
+  const x = await headPosition(page, [425, 508, 390, 56], [0xff_54_4b, 0xff_65_4b], true)
   await page.mouse.click(x, 553)
 }
 
@@ -278,6 +282,9 @@ async function recordWalk(a, b) {
   // Watch shared visits from both cameras before following the south crossing.
   await wait(19_000)
   await fleeSquare(a)
+  // Keep the second camera in the square for the departure and the
+  // non-escalating meeting on the south crossing.
+  await wait(35_000)
   await Promise.all([a.close(), b.close()])
   await a.video().saveAs(join(recording, `online-desktop-${label}.webm`))
   await b.video().saveAs(join(recording, `online-mobile-${label}.webm`))
