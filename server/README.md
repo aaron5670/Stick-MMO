@@ -25,3 +25,5 @@ The same snapshots carry [civilian witnesses](../src/features/pedestrians/README
 Each room owns one [City Director](../src/features/city-director/README.md). Advance it once after encounters. The same visibility filter hides displaced routine positions and sends nearby visitors in the reaction list. No client command starts events. A fresh snapshot contains the live feet and current greeting deadline even on a late join.
 
 Touch movement shares the keyboard axis command. Accept a unit direction, keyboard diagonals or zero for stop. Travel normalizes the direction and the room sets walking speed.
+
+[Hosted game routes](pwa.ts) add installation metadata to the in-memory HTML and serve the manifest, icons and root service worker from [server/pwa](pwa). Keep these assets in the ZIP and Docker image. The worker refreshes the shell from the network and falls back to Cache Storage offline. It leaves matchmaking, health checks and sockets alone. Run `npm run test:online` for Chromium installability and offline relaunch checks against the ZIP.

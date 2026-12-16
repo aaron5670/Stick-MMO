@@ -18,6 +18,12 @@ Leave the controls alone for about nine seconds in a fresh session. At the south
 
 Explore [Rift City in the world map guide](docs/world-map.md) and see the [game art and UI plan](docs/game-ui-plan.md) for the casino mockups and analysis of all ten reference images.
 
+## Install on mobile
+
+Open the hosted game over HTTPS and let it load once online. On Android, open Chrome’s menu and choose **Add to Home screen** then **Install**. On iPhone or iPad, use Safari’s **Share** menu, select **Add to Home Screen**, enable **Open as Web App** when offered and tap **Add**.
+
+Launch from the new icon. The game requests fullscreen in either orientation. Some systems keep the status bar visible. Offline launches use the last cached city. Reconnecting joins a fresh multiplayer session. Installation applies to the production server, including local testing on localhost. The downloadable HTML still runs independently.
+
 ## Development
 
 Use Node.js 24 and npm. Run `npm ci` once on a fresh checkout, then `npm run dev`. Use the Local URL printed by Vite. Restart the command after editing the server.

@@ -353,6 +353,10 @@ try {
       'Clean ZIP passed health check, greetings, autonomous rivals, gang and solo retaliation, two-way damage, defeat, respawn, pistol flashes, positional player and NPC audio, movement, collision, reload, leave, reconnect and cable car'
     )
   }
+  if (!(recording || process.env.WEBKIT)) {
+    const { checkInstall } = await import('./pwa.mjs')
+    await checkInstall(instance, origin)
+  }
   assert.deepEqual(errors, [])
 } finally {
   await instance.close()

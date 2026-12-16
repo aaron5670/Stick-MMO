@@ -19,3 +19,5 @@ The local HP and respawn tick follow the same snapshots as movement. Keep the la
 Pursuit feet interpolate on the same pair of snapshots as nearby players. Search and return cues switch at the authoritative tick. Walkers with no live feet use the ordinary patrol or civilian detour. The room also hides the route of a pursuer who has left the viewer's area.
 
 Nearby witness feet interpolate on the same timeline. Action, emotion and facing change at the authoritative tick. An absent witness list clears the previous one. Crew witnesses use their ordinary route.
+
+An installed game launched without a connection displays Offline and runs the standalone simulation. The connection retries with the existing backoff and switches to the room on a successful join.

@@ -18,6 +18,7 @@ RUN node scripts/server.mjs
 FROM node:24-alpine
 WORKDIR /app
 ENV NODE_ENV=production PORT=8080
+COPY server/pwa ./server/pwa
 COPY --from=server /app/dist/server.mjs ./server/index.mjs
 COPY --from=client /app/dist/stick-mmo.html /app/dist/licenses.txt ./dist/
 USER node

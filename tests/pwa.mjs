@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict'
+
+export async function checkInstall(browser, origin) {
+  const context = await browser.newContext({
+    isMobile: true,
+    hasTouch: true,
+    viewport: { width: 390, height: 844 },
+  })
+  context.setDefaultTimeout(10_000)
+  const page = await context.newPage()
+  await page.goto(origin)
+  await page.getByText('2 online', { exact: true }).waitFor()
+  const session = await context.newCDPSession(page)
+  await session.send('Page.enable')
+  const { data, errors } = await session.send('Page.getAppManifest')
+  assert.deepEqual(errors, [])
+  const manifest = JSON.parse(data)
+  assert.equal(manifest.display, 'fullscreen')
+  assert.equal(manifest.start_url, '/')
+  const apple = await page.locator('link[rel="apple-touch-icon"]').getAttribute('href')
+  const icons = [apple, ...manifest.icons.map((icon) => icon.src)]
+  const sizes = await page.evaluate(
+    (urls) =>
+      Promise.all(
+        urls.map(async (url) => {
+          const image = new Image()
+          image.src = url
+          await image.decode()
+          return [image.naturalWidth, image.naturalHeight]
+        })
+      ),
+    icons
+  )
+  assert.deepEqual(
+    sizes,
+    [180, 192, 512, 512].map((size) => [size, size])
+  )
+  await page.waitForFunction(
+    async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated'
+  )
+  const install = await session.send('Page.getInstallabilityErrors')
+  assert.deepEqual(install.installabilityErrors, [])
+  await session.detach()
+  await page.close()
+  await context.setOffline(true)
+  try {
+    const offline = await context.newPage()
+    const response = await offline.goto(origin)
+    assert(response.fromServiceWorker())
+    await offline.getByText('Offline', { exact: true }).waitFor()
+    await offline.locator('#game canvas').waitFor()
+    await offline.screenshot({ path: 'tmp/screens/pwa-offline.png' })
+    await context.setOffline(false)
+    await offline.getByText('2 online', { exact: true }).waitFor()
+  } finally {
+    await context.close()
+  }
+  console.log('Installability, icons, offline relaunch and return to multiplayer passed')
+}

@@ -1,12 +1,9 @@
-import { readFileSync } from 'node:fs'
-import { createEndpoint, createRouter, defineRoom, defineServer, matchMaker } from '@colyseus/core'
+import { createRouter, defineRoom, defineServer, matchMaker } from '@colyseus/core'
 import { WebSocketTransport } from '@colyseus/ws-transport'
 import { roomName } from '../src/core/protocol.ts'
+import { gameRoutes } from './pwa.ts'
 import { allowed, GameRoom } from './room.ts'
 
-const game = process.env.GAME_DEV
-  ? ''
-  : readFileSync(new URL('../dist/stick-mmo.html', import.meta.url), 'utf8')
 matchMaker.controller.exposedMethods = ['joinOrCreate']
 matchMaker.controller.standardHttpStatus = true
 matchMaker.controller.getCorsHeaders = (headers) => ({
@@ -24,15 +21,7 @@ const server = defineServer({
     },
   }),
   rooms: { [roomName]: defineRoom(GameRoom) },
-  routes: createRouter({
-    home: createEndpoint('/', { method: 'GET' }, () =>
-      Promise.resolve(
-        new Response(game, {
-          headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' },
-        })
-      )
-    ),
-  }),
+  routes: createRouter(process.env.GAME_DEV ? {} : gameRoutes()),
 })
 await server.listen(
   Number(process.env.PORT ?? (process.env.GAME_DEV ? 2567 : 8080)),

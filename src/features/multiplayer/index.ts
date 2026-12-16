@@ -32,12 +32,16 @@ export function connect(signal: AbortSignal, status: (message: string) => void):
     if (signal.aborted) {
       return
     }
-    status('Reconnecting…')
+    status(navigator.onLine ? 'Reconnecting…' : 'Offline')
     timer = window.setTimeout(() => void start(), delay)
     delay = Math.min(delay * 2, 15_000)
   }
 
   async function start() {
+    if (!navigator.onLine) {
+      retry()
+      return
+    }
     try {
       const live = await join()
       live.reconnection.enabled = false

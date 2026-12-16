@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { strToU8, zipSync } from 'fflate'
 
 const start = 'node server/index.mjs'
@@ -22,6 +22,9 @@ location ~ ^/[^/]+/[^/]+/?$ {
 }
 `
 const files = {
+  ...Object.fromEntries(
+    readdirSync('server/pwa').map((file) => [`server/pwa/${file}`, readFileSync(`server/pwa/${file}`)])
+  ),
   'server/index.mjs': readFileSync('dist/server.mjs'),
   'dist/stick-mmo.html': readFileSync('dist/stick-mmo.html'),
   'licenses.txt': readFileSync('dist/licenses.txt'),

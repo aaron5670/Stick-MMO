@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "Stick MMO",
+  "short_name": "Stick MMO",
+  "description": "Explore Rift City with friends or play solo offline.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "any",
+  "theme_color": "#12151b",
+  "background_color": "#12151b",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
