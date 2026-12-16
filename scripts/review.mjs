@@ -68,8 +68,21 @@ function build(cwd) {
 async function route(page) {
   await page.locator('#game canvas').waitFor()
   await page.getByText('Offline', { exact: true }).waitFor()
-  // Watch the square undisturbed before replaying the pursuit in a fresh city.
+  // Watch the station trio, then follow the clear strip south of the fountain
+  // to Market Row in a fresh city for the shoppers' first meeting.
   await page.waitForTimeout(19_000)
+  await page.reload()
+  await page.getByText('Offline', { exact: true }).waitFor()
+  await page.waitForTimeout(550)
+  async function walk(key, ms) {
+    await page.keyboard.down(key)
+    await page.waitForTimeout(ms)
+    await page.keyboard.up(key)
+  }
+  await walk('s', 680)
+  await walk('a', 2650)
+  await walk('w', 850)
+  await page.waitForTimeout(8900)
   await page.reload()
   await page.getByText('Offline', { exact: true }).waitFor()
   await page.waitForTimeout(1150)
