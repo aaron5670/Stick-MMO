@@ -10,3 +10,5 @@ The ten segments each represent 10 HP. A hit changes the number immediately. The
 - `hit.png` packs frames 7–38 at 30 fps in one row. Render with seed 3 from 0.5 to 0.4, retaining only bits, sparks and the moving edge with its glint. Crop each transparent frame at (47, 0) to 64 × 64. Clear alpha below 8 and round channels to the nearest multiple of 16, clamped to 255.
 
 Run the [project checks](../../../AGENTS.md#verify-the-change), including `npm run test:online` and `REVIEW_ONLINE=1 npm run review`. Inspect the desktop and phone health captures, the last hit, the countdown and the return to Station Square.
+
+Touch screens use a compact meter with the same ten segments and numeric value. Partial healing clears damage effects even on segments that remain empty.

@@ -56,3 +56,5 @@ The room still controls the route to a cabin, boarding, defeat and respawn. Thes
 [touch.ts](touch.ts) captures each thumb independently on the canvas. Start near either ring to set its centre. Drag at least nine CSS pixels to walk at normal speed or aim along the dotted orange guide. The right stick fires immediately and every 800 ms while aiming, or every 400 ms with the Rift Orb. Each shot uses the latest direction. Releasing or centring the stick stops firing without an extra shot. Turning or quickly re-engaging the stick preserves the cooldown. World taps still use camera coordinates. Rotation, loss of focus, defeat and riding clear both sticks.
 
 Run the browser and online suites in Chromium for simultaneous touches. Inspect the sticks screenshots in both orientations. Use `REVIEW_STICKS=1 npm run review` to compare with the baseline.
+
+Touch screens show only connection status and hide the place label. The cable car button still appears at terminals. The smaller stick artwork keeps the original touch area.
