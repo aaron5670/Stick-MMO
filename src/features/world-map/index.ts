@@ -2,7 +2,7 @@ import type Phaser from 'phaser'
 import { distance } from '../../core/city/navigation.ts'
 import type { Point } from '../../core/city/rift-city.ts'
 import { closestPlace, createTravel } from '../../core/city/travel.ts'
-import type { CityLink, Pistol, Solo, StreetFrame } from '../../core/protocol.ts'
+import type { CityLink, Footsteps, Pistol, Solo, StreetFrame } from '../../core/protocol.ts'
 import { tickMs } from '../../core/protocol.ts'
 import type { Cue } from './animation/acting.ts'
 import alertSheet from './art/alert.png?inline'
@@ -60,6 +60,7 @@ function keyboard(signal: AbortSignal, cancel: () => void) {
 
 interface CityFeatures {
   cues?: ReadonlyMap<number, Cue>
+  footsteps?: Footsteps
   link?: CityLink
   pistol: Pistol
   showHealth: (view: StreetFrame) => void
@@ -69,11 +70,11 @@ interface CityFeatures {
 export function startCity(
   scene: Phaser.Scene,
   signal: AbortSignal,
-  { pistol, link, solo, showHealth, cues }: CityFeatures
+  { pistol, link, solo, showHealth, cues, footsteps }: CityFeatures
 ) {
   const render = scenery(scene, signal)
   const travel = createTravel()
-  const paint = paintCity(scene, travel, pistol.paint)
+  const paint = paintCity(scene, travel, pistol.paint, footsteps)
   const ui = controls()
   const { follow, touch } = lockCamera(scene, signal, tap, pistol, ui.hud)
   let online = false

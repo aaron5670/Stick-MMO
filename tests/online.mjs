@@ -9,7 +9,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { unzipSync } from 'fflate'
 import { chromium, webkit } from 'playwright'
 import { expectPistol } from './aim.mjs'
-import { checkExchange, checkReplies, clearShots, monitorShots } from './audio.mjs'
+import { checkCrowd, checkExchange, checkReplies, checkWalk, clearShots, monitorShots } from './audio.mjs'
 import { watchGreeting } from './greetings.mjs'
 import { emulateIOS } from './install.mjs'
 import { reachTerminal } from './keyboard.mjs'
@@ -277,6 +277,7 @@ async function together(a, b) {
   await b.reload()
   await Promise.all([online(a, 2), online(b, 2)])
   await walker(a, [525, 340, 100, 65])
+  await checkWalk(a, b)
   if (!process.env.WEBKIT) {
     await sticks(b, `${folder}sticks-online.png`)
     await b.setViewportSize({ width: 667, height: 320 })
@@ -340,6 +341,7 @@ try {
   if (!recording) {
     await a.keyboard.press('Shift')
     await watchGreeting(a)
+    await checkCrowd(a)
     await shot(a, 'greeting-online')
     await watchRivals(a)
     await checkReplies(a, 2)

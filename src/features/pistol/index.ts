@@ -25,10 +25,11 @@ export function startPistol(
   scene: Phaser.Scene,
   signal: AbortSignal,
   solo: Pick<Solo, 'hit' | 'targets'>,
-  link?: CityLink
+  link?: CityLink,
+  onShot?: () => void
 ): Pistol {
   const draw = effects(scene)
-  const audio = pistolAudio(scene, signal)
+  const audio = pistolAudio(scene, signal, onShot)
   const local: Shot[] = []
   let pending: Point | undefined
   let cursor: Point | undefined

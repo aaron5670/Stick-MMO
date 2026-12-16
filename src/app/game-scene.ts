@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { cityDirector } from '../features/city-director/index.ts'
+import { loadFootsteps, startFootsteps } from '../features/footsteps/index.ts'
 import { connect } from '../features/multiplayer/index.ts'
 import { startPedestrians } from '../features/pedestrians/index.ts'
 import { loadPistol, startPistol } from '../features/pistol/index.ts'
@@ -12,6 +13,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   preload() {
+    loadFootsteps(this)
     loadPistol(this)
     loadCity(this)
   }
@@ -34,7 +36,14 @@ export class GameScene extends Phaser.Scene {
       status.value = message
     })
     const solo = startPedestrians(cityDirector)
-    const pistol = startPistol(this, lifetime.signal, solo, link)
-    startCity(this, lifetime.signal, { pistol, link, solo, showHealth: startHealth(lifetime.signal) })
+    const steps = startFootsteps(this, lifetime.signal)
+    const pistol = startPistol(this, lifetime.signal, solo, link, steps?.duck)
+    startCity(this, lifetime.signal, {
+      pistol,
+      link,
+      solo,
+      footsteps: steps?.update,
+      showHealth: startHealth(lifetime.signal),
+    })
   }
 }

@@ -38,6 +38,7 @@ Read the [placement guide](src/features/README.md) and any affected feature READ
 - [Player health](src/features/player-health/README.md) owns the local health bar, damage feedback and respawn countdown.
 - [City Director](src/features/city-director/README.md) owns ambient event selection, pacing and temporary visits.
 - [Pedestrians](src/features/pedestrians/README.md) owns standalone encounters and shares city rules with the room.
+- [Footsteps](src/features/footsteps/README.md) owns movement audio, surface selection and crowd mixing.
 - [Pistol](src/features/pistol/README.md) owns firing controls, pistol playback and effect textures.
 - Use [Stick MMO VFX](.agents/skills/stick-mmo-vfx/SKILL.md) for weapon visuals. Give each weapon a distinct silhouette and animation rhythm.
 - [Server](server/README.md) owns matchmaking, room state, health and HTTP service.

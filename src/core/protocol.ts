@@ -70,4 +70,6 @@ export interface Pistol {
   track: (offset?: Point) => void
 }
 
+export type Footsteps = (travel: Travel, view: StreetFrame, crowd: Point[]) => void
+
 export type PaintPistol = (travel: Travel, view: StreetFrame, crowd: Point[]) => Map<number, Pose>

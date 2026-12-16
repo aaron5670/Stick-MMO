@@ -11,7 +11,7 @@ import type { Stop } from '../../core/city/routines.ts'
 import type { Travel } from '../../core/city/travel.ts'
 import { approach } from '../../core/city/travel.ts'
 import type { Witness } from '../../core/city/witnesses.ts'
-import type { Neighbour, PaintPistol, StreetFrame } from '../../core/protocol.ts'
+import type { Footsteps, Neighbour, PaintPistol, StreetFrame } from '../../core/protocol.ts'
 import { defeated, tickMs } from '../../core/protocol.ts'
 import { accent } from './animation/accents.ts'
 import type { Cue } from './animation/acting.ts'
@@ -286,7 +286,7 @@ function water(scene: Phaser.Scene) {
     .setDepth(1100)
 }
 
-export function paintCity(scene: Phaser.Scene, travel: Travel, pistol: PaintPistol) {
+export function paintCity(scene: Phaser.Scene, travel: Travel, pistol: PaintPistol, footsteps?: Footsteps) {
   const trail = scene.add.graphics()
   const hero = scene.add.graphics()
   const echo = scene.add.graphics().setDepth(1400)
@@ -322,6 +322,7 @@ export function paintCity(scene: Phaser.Scene, travel: Travel, pistol: PaintPist
     const ms = view.tick * tickMs
     const { positions, social } = sampleStreet(ms, view)
     const poses = pistol(travel, view, positions)
+    footsteps?.(travel, view, positions)
     for (const { i, person } of crowd) {
       person(
         positions[i],

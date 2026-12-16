@@ -1,7 +1,7 @@
 import type Phaser from 'phaser'
 import { shotMix, streetShots } from './mix.ts'
 
-export function pistolAudio(scene: Phaser.Scene, signal: AbortSignal) {
+export function pistolAudio(scene: Phaser.Scene, signal: AbortSignal, onShot?: () => void) {
   const clip: AudioBuffer | undefined = scene.cache.audio.get('pistol')
   if (!(clip && 'context' in scene.sound)) {
     return
@@ -35,6 +35,7 @@ export function pistolAudio(scene: Phaser.Scene, signal: AbortSignal) {
   const local = shotMix(0, 0)
   let take = 0
   function play({ gain, cutoff, echo, pan }: NonNullable<typeof local>) {
+    onShot?.()
     const start = context.currentTime
     const rate = 0.985 + Math.random() * 0.03
     const offset = take * 0.8
