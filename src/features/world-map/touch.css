@@ -88,3 +88,21 @@
     bottom: calc(var(--low) + 92px);
   }
 }
+@media (pointer: coarse) {
+  .city .location svg,
+  .city .location span,
+  .city .location:has(button[hidden]) {
+    display: none;
+  }
+
+  /* Keep the full thumb target while reducing the artwork. */
+  .city .stick svg {
+    scale: 0.8;
+  }
+  .stick strong {
+    top: 92%;
+    width: 54px;
+    font-size: 10px;
+    line-height: 16px;
+  }
+}

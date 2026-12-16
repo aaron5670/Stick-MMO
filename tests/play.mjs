@@ -202,6 +202,8 @@ async function verify(name, viewport, isMobile) {
   await page.screenshot({ path: `${folder}/offline-${name}.png` })
   assert.equal(await page.locator('.city summary, .city nav').count(), 0)
   assert.equal(await page.locator('.map-hint').count(), 1)
+  assert.equal(await page.locator('aside > span').isVisible(), !isMobile)
+  assert.equal(await page.locator('.location').isVisible(), !isMobile)
   const trophy = page.locator('.score-button')
   if (isMobile) {
     await trophy.tap()
@@ -223,8 +225,14 @@ async function verify(name, viewport, isMobile) {
   if (isMobile) {
     await reachTerminal(page)
     await page.getByRole('button', { name: 'Ride cable car' }).tap()
-    await page.locator('.location').getByText('Cable Car', { exact: true }).waitFor({ timeout: 12_000 })
-    await page.locator('.location').getByText('East Cable Car', { exact: true }).waitFor({ timeout: 8000 })
+    await page
+      .locator('.location')
+      .getByText('Cable Car', { exact: true })
+      .waitFor({ state: 'attached', timeout: 12_000 })
+    await page
+      .locator('.location')
+      .getByText('East Cable Car', { exact: true })
+      .waitFor({ state: 'attached', timeout: 8000 })
     await page.setViewportSize({ width: 667, height: 320 })
     await page.waitForTimeout(350)
     assert(
@@ -298,8 +306,8 @@ async function checkInstalledViewport() {
   const canvas = page.locator('#game canvas')
   assert.deepEqual(await canvas.boundingBox(), { x: 0, y: 0, width: 874, height: 402 })
   assert.equal(await canvas.evaluate((element) => element.height), 402)
-  const location = await page.locator('.location').boundingBox()
-  assert.ok(location.y + location.height > 340)
+  const label = await page.locator('.move strong').boundingBox()
+  assert.ok(label.y + label.height > 340)
   await page.screenshot({ path: `${folder}/installed-landscape.png`, fullPage: true })
   await page.close()
 }

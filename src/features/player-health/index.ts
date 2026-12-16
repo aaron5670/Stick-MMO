@@ -62,7 +62,8 @@ export function startHealth(signal: AbortSignal) {
       return
     }
     const { hp, loss, seconds } = state
-    if (!(loss || seconds)) {
+    const resetEffects = !(loss || seconds)
+    if (resetEffects) {
       cancel()
     }
     bar.setAttribute('aria-valuenow', String(hp))
@@ -70,7 +71,8 @@ export function startHealth(signal: AbortSignal) {
     value.textContent = `${hp}/${maxHp}`
     for (const [i, cell] of cells.entries()) {
       const spent = i * maxHp >= hp * cells.length
-      if (!(spent && cell.classList.contains('spent'))) {
+      // Partial healing must clear the flash even on cells that stay empty.
+      if (resetEffects || !spent || !cell.classList.contains('spent')) {
         cell.classList.toggle('hit', spent && loss > 0)
       }
       cell.classList.toggle('spent', spent)
