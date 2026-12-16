@@ -1,7 +1,7 @@
 import type Phaser from 'phaser'
 import { walkers } from '../../core/city/pedestrians.ts'
 import type { Shot } from '../../core/city/pistol.ts'
-import { canFire, handHeight, shoot, shotLife } from '../../core/city/pistol.ts'
+import { canFire, handHeight, shoot, shotIntervalMs, shotLife } from '../../core/city/pistol.ts'
 import type { Point } from '../../core/city/rift-city.ts'
 import type { CityLink, PaintPistol, Pistol, Solo, StreetFrame } from '../../core/protocol.ts'
 import { tickMs } from '../../core/protocol.ts'
@@ -31,6 +31,7 @@ export function startPistol(
   const draw = effects(scene)
   const audio = pistolAudio(scene, signal, onShot)
   const local: Shot[] = []
+  const held = new Set<'mouse' | 'space'>()
   let pending: Point | undefined
   let cursor: Point | undefined
   let lastPress = Number.NEGATIVE_INFINITY
@@ -61,18 +62,44 @@ export function startPistol(
     cursor = offset && direction(offset)
   }
 
+  function fireAtCursor() {
+    fire(cursor ?? [facing * Math.min(150, scene.cameras.main.displayWidth * 0.35), 0])
+  }
+
+  function hold(input: 'mouse' | 'space', pressed: boolean) {
+    if (!pressed || disabled) {
+      held.delete(input)
+      return
+    }
+    if (!held.size) {
+      fireAtCursor()
+    }
+    held.add(input)
+  }
+
   window.addEventListener(
     'keydown',
     (e) => {
       if (e.code === 'Space' && !e.altKey && !e.ctrlKey && !e.metaKey && e.target === document.body) {
         e.preventDefault()
         if (!e.repeat) {
-          fire(cursor ?? [facing * Math.min(150, scene.cameras.main.displayWidth * 0.35), 0])
+          hold('space', true)
         }
       }
     },
     { signal }
   )
+  window.addEventListener(
+    'keyup',
+    (e) => {
+      if (e.code === 'Space') {
+        hold('space', false)
+      }
+    },
+    { signal }
+  )
+  window.addEventListener('blur', () => held.clear(), { signal })
+  document.addEventListener('visibilitychange', () => held.clear(), { signal })
 
   function expire(now: number) {
     for (let i = local.length - 1; i >= 0; i -= 1) {
@@ -85,12 +112,21 @@ export function startPistol(
   function updatePlayback(view: StreetFrame, riding: boolean) {
     disabled = riding || view.hp === 0
     const online = view.id !== 0 && !!view.shots
+    if (disabled) {
+      held.clear()
+    }
     if (shared !== online || disabled) {
       local.length = 0
+      // Joining can switch clocks mid-hold. Keep the cadence of shots already played.
+      if (!held.size || pending) {
+        lastPress = Number.NEGATIVE_INFINITY
+      }
       pending = undefined
-      lastPress = Number.NEGATIVE_INFINITY
     }
     shared = online
+    if (held.size && performance.now() - lastPress >= shotIntervalMs) {
+      fireAtCursor()
+    }
   }
 
   function aimAngle() {
@@ -126,5 +162,10 @@ export function startPistol(
     }
     return poses
   }
-  return { fire: (offset) => fire(direction(offset)), paint, track }
+  return {
+    fire: (offset) => fire(direction(offset)),
+    holdMouse: (pressed) => hold('mouse', pressed),
+    paint,
+    track,
+  }
 }

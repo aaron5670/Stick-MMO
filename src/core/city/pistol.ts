@@ -22,6 +22,7 @@ export interface Pose {
 }
 
 export const handHeight = 21
+export const shotIntervalMs = 800
 const recovery = 100
 export const reach = 24
 export const flight = 60

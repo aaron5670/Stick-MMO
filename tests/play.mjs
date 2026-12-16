@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url'
 import { chromium, webkit } from 'playwright'
 import { expectPistol } from './aim.mjs'
 import { monitorShots } from './audio.mjs'
+import { desktopFire } from './desktop-fire.mjs'
 import { watchGreeting } from './greetings.mjs'
 import { reachTerminal } from './keyboard.mjs'
 import { watchRivals } from './rivals.mjs'
@@ -236,10 +237,14 @@ async function verify(name, viewport, isMobile) {
   }
   await page.setViewportSize(viewport)
   await pursuit(page, name, isMobile)
-  if (isMobile && !process.env.WEBKIT) {
+  if (!(isMobile && process.env.WEBKIT)) {
     await monitorShots(page)
     await page.reload()
     await page.getByText('Offline', { exact: true }).waitFor()
+  }
+  if (!isMobile) {
+    await desktopFire(page)
+  } else if (!process.env.WEBKIT) {
     await sticks(page, `${folder}/sticks-portrait.png`)
     await page.setViewportSize({ width: 844, height: 390 })
     await page.waitForTimeout(350)

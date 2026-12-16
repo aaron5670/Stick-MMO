@@ -10,7 +10,7 @@ const focusHeight = 19
 export function lockCamera(
   scene: Phaser.Scene,
   signal: AbortSignal,
-  tap: (offset: Point, primary: boolean) => void,
+  board: (offset: Point) => boolean,
   pistol: Pistol,
   hud: HTMLElement
 ) {
@@ -41,6 +41,7 @@ export function lockCamera(
   const { canvas } = scene.game
   function clearMouse() {
     mouse = undefined
+    pistol.holdMouse(false)
     pistol.track()
   }
   function hover(e: PointerEvent) {
@@ -50,8 +51,23 @@ export function lockCamera(
     }
   }
   function select(e: PointerEvent) {
-    tap(offset([e.clientX, e.clientY]), e.button === 0)
+    const point = offset([e.clientX, e.clientY])
+    if (e.button === 0 && board(point)) {
+      return
+    }
+    if (e.pointerType === 'mouse' && e.buttons) {
+      pistol.holdMouse(true)
+    } else {
+      pistol.fire(point)
+    }
   }
+  function release(e: PointerEvent) {
+    if (e.pointerType === 'mouse') {
+      pistol.holdMouse(false)
+    }
+  }
+  window.addEventListener('pointerup', release, { signal })
+  window.addEventListener('pointercancel', release, { signal })
   canvas.addEventListener('pointerenter', hover, { signal })
   canvas.addEventListener('pointermove', hover, { signal })
   canvas.addEventListener(

@@ -66,6 +66,7 @@ export interface CityLink {
 
 export interface Pistol {
   fire: (offset: Point) => void
+  holdMouse: (pressed: boolean) => void
   paint: PaintPistol
   track: (offset?: Point) => void
 }

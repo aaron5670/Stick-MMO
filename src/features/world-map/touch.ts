@@ -1,9 +1,8 @@
-import { handHeight, range } from '../../core/city/pistol.ts'
+import { handHeight, range, shotIntervalMs } from '../../core/city/pistol.ts'
 import type { Point } from '../../core/city/rift-city.ts'
 import type { Pistol } from '../../core/protocol.ts'
 import './touch.css'
 
-const shotIntervalMs = 800
 const arrow = 'M10 10L-9 -9M-9 5V-9H5'
 const target = 'M0 -15V-6M0 6V15M-15 0H-6M6 0H15M10 0A10 10 0 1 1-10 0A10 10 0 1 1 10 0'
 
