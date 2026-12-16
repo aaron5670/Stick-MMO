@@ -6,6 +6,7 @@ import { startPedestrians } from '../features/pedestrians/index.ts'
 import { loadPistol, startPistol } from '../features/pistol/index.ts'
 import { startHealth } from '../features/player-health/index.ts'
 import { loadCity, startCity } from '../features/world-map/index.ts'
+import { recoverAudio } from './audio.ts'
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -32,6 +33,9 @@ export class GameScene extends Phaser.Scene {
     }
     this.events.once(SHUTDOWN, dispose)
     this.events.once(DESTROY, dispose)
+    if ('context' in this.sound) {
+      recoverAudio(this.sound.context, lifetime.signal)
+    }
     const link = connect(lifetime.signal, (message) => {
       status.value = message
     })

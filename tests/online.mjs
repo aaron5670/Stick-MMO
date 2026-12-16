@@ -13,6 +13,7 @@ import { checkCrowd, checkExchange, checkReplies, checkWalk, clearShots, monitor
 import { watchGreeting } from './greetings.mjs'
 import { emulateIOS } from './install.mjs'
 import { reachTerminal } from './keyboard.mjs'
+import { checkMobileAudio } from './mobile-audio.mjs'
 import { fleeSquare } from './pursuit.mjs'
 import { watchRivals } from './rivals.mjs'
 import { releaseLeft, sticks } from './sticks.mjs'
@@ -374,6 +375,7 @@ try {
   if (!(recording || process.env.WEBKIT)) {
     const { checkInstall } = await import('./pwa.mjs')
     await checkInstall(instance, origin)
+    await checkMobileAudio(instance, origin)
   }
   assert.deepEqual(errors, [])
 } finally {
