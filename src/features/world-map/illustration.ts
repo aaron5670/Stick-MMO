@@ -310,7 +310,7 @@ export function paintCity(scene: Phaser.Scene, travel: Travel, pistol: PaintPist
   const players = otherPlayers(scene)
   function sampleStreet(ms: number, view: StreetFrame) {
     const rows = view.witnesses?.length ? [...(view.reactions ?? []), ...view.witnesses] : view.reactions
-    const positions = pedestrianPositions(ms, rows, stops)
+    const positions = pedestrianPositions(ms, rows, stops, view.routineMs)
     const unavailable = unavailableIds(view.down ?? [], rows ?? [])
     const social = activities(ms, positions, stops, travel.nav.clear, unavailable)
     return { positions, social }

@@ -15,6 +15,7 @@ import { watchGreeting } from './greetings.mjs'
 import { emulateIOS } from './install.mjs'
 import { reachTerminal } from './keyboard.mjs'
 import { checkMobileAudio } from './mobile-audio.mjs'
+import { interceptMovement, recordMovement } from './movement.mjs'
 import { fleeSquare } from './pursuit.mjs'
 import { watchRivals } from './rivals.mjs'
 import { releaseLeft, sticks } from './sticks.mjs'
@@ -97,6 +98,9 @@ async function visit(browser, phone = false) {
   }
   if (recording && phone && process.env.REVIEW_INSTALL) {
     await emulateIOS(page)
+  }
+  if (recording && process.env.REVIEW_MOVEMENT) {
+    await interceptMovement(page)
   }
   await page.goto(origin)
 
@@ -338,6 +342,8 @@ async function recordWalk(a, b) {
     await wait(1600)
     await b.keyboard.press('Escape')
     await wait(600)
+  } else if (process.env.REVIEW_MOVEMENT) {
+    await recordMovement(a, b)
   } else {
     // Both cameras see the same disturbance and recovery.
     await wait(900)

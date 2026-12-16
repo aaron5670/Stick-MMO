@@ -40,14 +40,16 @@ export interface Snapshot {
 }
 
 export interface StreetView extends Omit<Snapshot, 'changed' | 'removed'> {
+  ackTick?: number
   nearby: Map<number, Neighbour>
+  routineMs?: number
 }
 
 // Only the online room carries movement acknowledgements. Both simulations
 // supply the same render data, with player zero reserved for standalone play.
 export type StreetFrame = Pick<
   StreetView,
-  'down' | 'hp' | 'id' | 'nearby' | 'witnesses' | 'reactions' | 'respawnTick' | 'shots' | 'tick'
+  'down' | 'hp' | 'id' | 'nearby' | 'witnesses' | 'reactions' | 'respawnTick' | 'routineMs' | 'shots' | 'tick'
 >
 
 export interface Solo {
@@ -59,6 +61,7 @@ export interface Solo {
 
 export interface CityLink {
   fire: (aim: Point) => void
+  latest: () => StreetView | undefined
   look: (angle: number | undefined) => void
   sample: () => StreetView | undefined
   send: (movement: Movement) => number

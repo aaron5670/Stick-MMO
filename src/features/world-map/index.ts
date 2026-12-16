@@ -2,12 +2,13 @@ import type Phaser from 'phaser'
 import { distance } from '../../core/city/navigation.ts'
 import type { Point } from '../../core/city/rift-city.ts'
 import { closestPlace, createTravel } from '../../core/city/travel.ts'
-import type { CityLink, Footsteps, Pistol, Solo, StreetFrame } from '../../core/protocol.ts'
+import type { CityLink, Footsteps, Pistol, Solo, StreetFrame, StreetView } from '../../core/protocol.ts'
 import { tickMs } from '../../core/protocol.ts'
 import type { Cue } from './animation/acting.ts'
 import alertSheet from './art/alert.png?inline'
 import { scenery } from './art/scenery.ts'
 import { paintCity } from './illustration.ts'
+import { movementPrediction } from './prediction.ts'
 import { lockCamera } from './viewport.ts'
 import './map.css'
 
@@ -74,6 +75,7 @@ export function startCity(
 ) {
   const render = scenery(scene, signal)
   const travel = createTravel()
+  const prediction = movementPrediction(travel.nav)
   const paint = paintCity(scene, travel, pistol.paint, footsteps)
   const ui = controls()
   const { follow, touch } = lockCamera(scene, signal, board, pistol, ui.hud)
@@ -100,13 +102,32 @@ export function startCity(
   const axis = keyboard(signal, () => {
     travel.stop()
     if (online && link) {
-      pending = link.send({ axis: [0, 0] })
+      lastAxis = [0, 0]
+      pending = link.send({ axis: lastAxis })
     }
   })
   ui.ride.onclick = callCar
+  function localFeet(view: StreetView, latest: StreetView, now: number) {
+    // Keep boarding, the cabin and the respawn transition on the street clock.
+    // Only ordinary steering can move ahead of confirmed positions.
+    if (
+      view.hp === 0 ||
+      latest.hp === 0 ||
+      view.riding ||
+      latest.riding ||
+      travel.path.length ||
+      travel.waiting ||
+      view.remaining
+    ) {
+      prediction.reset()
+      return latest.hp === 0 ? latest.feet : view.feet
+    }
+    return prediction.sample(latest, now, lastAxis, pending)
+  }
   function step(now: number, dt: number, input: Point) {
     const view = link?.sample()
-    if (!(view && link)) {
+    const latest = link?.latest()
+    if (!(view && latest && link)) {
       online = false
       lastAxis = [0, 0]
       return solo.advance(travel, dt, input)
@@ -114,10 +135,11 @@ export function startCity(
     if (!online) {
       solo.reset()
       travel.stop()
+      prediction.reset()
       pending = 0
       online = true
     }
-    if (view.hp === 0) {
+    if (view.hp === 0 || latest.hp === 0) {
       lastAxis = [0, 0]
       travel.stop()
       pending = 0
@@ -128,7 +150,7 @@ export function startCity(
       travel.stop()
     }
     travel.sync(
-      view.feet,
+      localFeet(view, latest, now),
       (view.tick * tickMs) / 1000,
       view.riding,
       view.waiting,

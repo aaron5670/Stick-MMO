@@ -340,13 +340,13 @@ export function createCity(seed?: number) {
         }
       }
     }
-    // Hide a distant pursuer's ordinary route without sending its location.
+    // Both live feet and timed escapes can leave a visible routine unoccupied.
     const hidden = down.slice()
-    function nearbyReaction({ id, feet }: Reaction) {
+    function nearbyReaction({ id, feet, escape: refuge }: Reaction) {
       if (visible(positions[-id - 1])) {
         return true
       }
-      if (feet && visible(routePosition(id, tick * tickMs))) {
+      if ((feet || refuge) && visible(routePosition(id, tick * tickMs))) {
         hidden.push(id)
       }
       return false

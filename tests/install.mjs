@@ -19,7 +19,8 @@ async function nativePrompt(page, outcome) {
   }, outcome)
   assert(prevented)
   await page.getByRole('button', { name: 'Install App' }).tap()
-  await page.locator(`body[data-prompt="${outcome}"]`).waitFor()
+  // The fixed game fills the viewport even when the body has no layout height.
+  await page.locator(`body[data-prompt="${outcome}"] #game canvas`).waitFor()
 }
 
 export async function checkButton(page) {

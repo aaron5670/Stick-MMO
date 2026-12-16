@@ -45,6 +45,12 @@ The app can pass an optional mutable map as `startCity`'s `cues` option. Key it 
 
 Run `npm run dev` and open `/scripts/npc-preview.html` at the printed local URL. Space pauses, S slows to quarter speed, M mirrors and the arrow keys step by 40 ms. The preview is excluded from production. Run `node --test src/features/world-map/animation/acting.test.mjs` for timing, precedence and contact checks. The offline review watches the square, reloads for a civilian escape, then reloads for the crew pursuit.
 
+## Online movement
+
+[Prediction](prediction.ts) advances keyboard and touch steering on each draw using the same street clearance and movement rules as the room. It checks other players at their latest confirmed positions. The local figure and camera follow the same predicted feet. Every new room sample restores the authoritative position and replays recent steering after the acknowledged tick. Small display corrections ease out without feeding back into the simulation. A stalled stream allows at most 250 ms of additional steering.
+
+The room still controls the route to a cabin, boarding, defeat and respawn. These transitions and reconnects clear prediction. Run `node --test src/features/world-map/prediction.test.mjs` to check steering at 30, 60 and 120 Hz, grouped updates, stops, collisions and stalls.
+
 ## Touch controls
 
 [touch.ts](touch.ts) captures each thumb independently on the canvas. Start near either ring to set its centre. Drag at least nine CSS pixels to walk at normal speed or aim along the dotted orange guide. The right stick fires immediately and every 800 ms while aiming. Each shot uses the latest direction. Releasing or centring the stick stops firing without an extra shot. Turning or quickly re-engaging the stick preserves the cooldown. World taps still use camera coordinates. Rotation, loss of focus, defeat and riding clear both sticks.

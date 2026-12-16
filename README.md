@@ -65,3 +65,5 @@ Use `REVIEW_STICKS=1 npm run review` for two-thumb movement and aim in portrait 
 Use `REVIEW_CITY=1 npm run review` for the [City Director](src/features/city-director/README.md) route. The offline camera watches a stall queue and follows a diner group towards the casino.
 
 Use `REVIEW_ONLINE=1 npm run review` to also record the ZIP with a desktop player and an emulated phone playing together. The offline route includes a disturbance and 42 seconds in Station Square to show the crowd. After The Foundry, a second pass takes the player to Market Row to watch three shoppers meet before the scene reloads for the [pursuit route](tests/pursuit.mjs). Online, the phone stays put while the desktop player walks through the neighbourhood.
+
+Use `REVIEW_MOVEMENT=1 REVIEW_STICKS=1 REVIEW_ONLINE=1 npm run review` for a short Chromium comparison. The phone player walks with the left stick, then the desktop player walks with the keyboard. On each outward walk both clients experience a roughly 250 ms gap in server updates. Compare the moving camera and the mint ring on the other screen with the uninterrupted return walk.

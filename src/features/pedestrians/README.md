@@ -10,6 +10,8 @@ Keep the first departure after the opening walk. Check that the last opening poi
 
 Room ticks and offline time use the same [position sampler](../../core/city/routines.ts), including future positions for civilian escapes. Only rendering requests the current stops. [Social timing](../../core/city/social.ts) pairs nearby visitors with overlapping stops on clear pavement. An encounter, departure or hidden participant ends the exchange immediately. Ordinary visits add no messages or room state.
 
+During a short online interruption, ordinary walks can advance up to 150 ms past the last confirmed tick. Their clock slows until the street catches up. Encounters, detours and witnesses stay on the confirmed timeline. The room hides the ordinary route while a timed escape is outside the viewer's area, including on Red Bridge.
+
 ## Activities and companions
 
 [Activities](../../core/city/activities.ts) use the same feet, tick, reactions and hidden IDs as the street sample. The room controls all travel and availability. Each destination can use nearby scenery within a configured radius. The earliest active visitor claims a place until their gesture ends, they leave or an interruption removes their stop. Overflow visitors try another focus or wait. Capacity counts active visitors, not passing traffic. No reservation survives a sample.

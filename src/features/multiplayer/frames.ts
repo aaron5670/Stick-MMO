@@ -2,6 +2,7 @@ import { shotLife } from '../../core/city/pistol.ts'
 import type { Point } from '../../core/city/rift-city.ts'
 import type { Neighbour, Snapshot, StreetView } from '../../core/protocol.ts'
 import { tickMs } from '../../core/protocol.ts'
+import { historyMs, playback } from './playback.ts'
 
 function between(a: Point, b: Point, t: number): Point {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
@@ -19,17 +20,18 @@ function interpolate(row: Neighbour, next: Neighbour, t: number): Neighbour {
   return result
 }
 
-// Play one tick behind the stream. Advance on the render clock, even when
-// packets arrive in bursts. Hold the last verified position on a stalled socket.
+// Merge every ordered delta before trimming history. The local player can
+// reconcile against the newest state while neighbours share delayed playback.
 export function streetFrames() {
   const frames: StreetView[] = []
-  let previous = 0
-  let cursor = 0
-  function push({ changed, removed, shots: updates, ...state }: Snapshot) {
-    const last = frames.at(-1)
+  const clock = playback()
+  const latest = () => frames.at(-1)
+  function push({ changed, removed, shots: updates, ...state }: Snapshot, now: number) {
+    const last = latest()
     if (last && last.tick >= state.tick) {
       return
     }
+    clock.arrive(state.tick, now)
     const nearby = new Map(last?.nearby)
     for (const id of removed) {
       nearby.delete(id)
@@ -44,26 +46,26 @@ export function streetFrames() {
         state.tick * tickMs - shot.at < shotLife(shot) &&
         (id < 0 || (id === state.id ? !state.riding : nearby.get(id)?.[3] === false))
     )
-    frames.push({ ...state, nearby, shots: updates ? (shots ?? []).concat(updates) : shots })
-    if (frames.length > 6) {
+    // Several acknowledgements may arrive within one render frame. Replay
+    // starts when this command took effect, not when it was first drawn.
+    const ackTick = last && last.ack === state.ack ? last.ackTick : state.tick
+    frames.push({ ...state, ackTick, nearby, shots: updates ? (shots ?? []).concat(updates) : shots })
+    if (frames.length > 1 + historyMs / tickMs) {
       frames.shift()
     }
   }
 
   function sample(now: number): StreetView | undefined {
-    const last = frames.at(-1)
-    if (!last) {
+    if (!frames.length) {
       return
     }
-    const elapsed = (now - previous) / tickMs
-    previous = now
-    cursor = Math.max(last.tick - 2, Math.min(last.tick, cursor + elapsed))
+    const { cursor, routineMs } = clock.sample(now)
     while (frames.length > 1 && frames[1].tick <= cursor) {
       frames.shift()
     }
     const [a, b] = frames
     if (!b || cursor <= a.tick) {
-      return a
+      return routineMs > a.tick * tickMs ? { ...a, routineMs } : a
     }
     const t = (cursor - a.tick) / (b.tick - a.tick)
     const nearby = new Map<number, Neighbour>()
@@ -87,7 +89,7 @@ export function streetFrames() {
       const next = b.witnesses?.find((other) => other.id === row.id)
       return next?.feet && row.feet ? { ...row, feet: between(row.feet, next.feet, t) } : row
     })
-    return { ...a, feet, reactions, witnesses, tick: cursor, nearby }
+    return { ...a, feet, reactions, witnesses, tick: cursor, routineMs, nearby }
   }
-  return { push, sample }
+  return { push, sample, latest }
 }

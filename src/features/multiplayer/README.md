@@ -4,7 +4,11 @@
 
 The [shared contract](../../core/protocol.ts) describes the [server state](../../../server/room.ts). Test with `npm run check`, `npm run test:browser` and `npm run test:online`. Two tabs should show **2 online** and closing one should leave **1 online**.
 
-Movement uses one ordered connection. The browser coalesces commands and refreshes held keys every 200 ms. [Frames](frames.ts) apply nearby changes and removals, then interpolate on the render clock. A stalled stream holds the last positions. Leaving clears the buffer. A new connection starts at the server-assigned spawn.
+Movement uses one ordered connection. Send steering immediately when the 20 Hz budget allows, coalesce changes between sends and refresh held input every 200 ms. [Frames](frames.ts) merge every nearby change and removal before trimming history. The local player reconciles against the newest state. Keep the first tick of each acknowledgement even if several updates arrive together.
+
+[Playback](playback.ts) draws neighbours and active encounters about 100 ms behind the incoming stream. Uneven arrivals increase that target up to 150 ms. Adjust playback speed gradually to avoid skipping ahead on a burst. If the buffer empties, hold the last confirmed positions. Only ordinary pedestrian routes may keep advancing for up to another 150 ms. A resumed tab can rejoin recent history directly. Leaving clears the buffer and a new connection starts at its assigned spawn.
+
+Run `node --test src/features/multiplayer/*.test.mjs` for burst recovery at 30, 60 and 120 FPS, jitter and long stalls. Use `REVIEW_MOVEMENT=1 REVIEW_STICKS=1 REVIEW_ONLINE=1 npm run review` to compare a simulated delivery gap from both cameras.
 
 The client shares changes in aim as whole degrees in the existing 20 Hz movement stream. Nearby players see turns interpolated along the shorter arc. Local aim updates immediately.
 

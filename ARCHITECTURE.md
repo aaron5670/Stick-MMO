@@ -4,7 +4,7 @@
 
 [Audio startup](src/app/audio.ts) requests iOS playback mode before Phaser creates the shared Web Audio context. On supported iPhones this allows effects in Silent Mode and may pause other media. GameScene retries interrupted audio on foreground and touch events. Check both effects after locking and reopening the installed app on a real iPhone. The packaged browser test simulates the session and blocked resume.
 
-The [world map](src/features/world-map/README.md) owns controls, scenery, animation and the locked street camera. The [city rules](src/core/city/travel.ts) and [collision mask](src/core/city/collision.ts) run in both environments. Offline play advances locally. Online, the browser plans routes and [the server](server/city.ts) validates them, simulates movement and controls the cabin.
+The [world map](src/features/world-map/README.md) owns controls, scenery, animation and the locked street camera. The [city rules](src/core/city/travel.ts) and [collision mask](src/core/city/collision.ts) run in both environments. Offline play advances locally. Online, the browser predicts local steering against the latest acknowledged position and buffers nearby movement for smooth playback. [The server](server/city.ts) validates routes, simulates movement and controls the cabin.
 
 The [browser connection](src/features/multiplayer/index.ts) loads the SDK only over HTTP or HTTPS. [GameRoom](server/room.ts) sends the room count through Colyseus schema updates and nearby movement through per-session messages. [GameScene](src/app/game-scene.ts) passes a [CityLink](src/core/protocol.ts) to the map. The scene signal releases the map and connection together.
 

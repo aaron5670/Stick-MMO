@@ -56,9 +56,14 @@ function detour(ms: number, row: Reaction, refuge: Point) {
   return end
 }
 
-export function pedestrianPositions(ms: number, reactions?: Reaction[], stops?: Map<number, Stop>) {
+export function pedestrianPositions(
+  ms: number,
+  reactions?: Reaction[],
+  stops?: Map<number, Stop>,
+  routineMs = ms
+) {
   stops?.clear()
-  const positions = people.map((_, i) => routePosition(-i - 1, ms, stops))
+  const positions = people.map((_, i) => routePosition(-i - 1, routineMs, stops))
   for (const row of reactions ?? []) {
     const { id, at, feet, ambientUntil, escape: refuge } = row
     stops?.delete(id)
@@ -69,6 +74,8 @@ export function pedestrianPositions(ms: number, reactions?: Reaction[], stops?: 
       positions[-id - 1] = feet
     } else if (refuge && ms >= at && ms < at + returnMs) {
       positions[-id - 1] = detour(ms, row, refuge)
+    } else if (routineMs !== ms) {
+      positions[-id - 1] = routePosition(id, ms)
     }
   }
   return positions

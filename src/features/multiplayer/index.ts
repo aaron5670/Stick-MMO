@@ -52,7 +52,7 @@ export function connect(signal: AbortSignal, status: (message: string) => void):
       room = live
       delay = 1000
       live.onLeave(retry)
-      live.onMessage<Snapshot>('street', frames.push)
+      live.onMessage<Snapshot>('street', (state) => frames.push(state, performance.now()))
       live.onStateChange(({ online }) => {
         if (!signal.aborted) {
           status(`${online} online`)
@@ -67,6 +67,15 @@ export function connect(signal: AbortSignal, status: (message: string) => void):
     window.clearTimeout(timer)
     void room?.leave()
   }
+  function flush(now: number) {
+    if (room && now >= nextSend && (pending || look !== sentLook)) {
+      // Share the movement budget. Looking around never issues a walk command.
+      room.send('move', look === sentLook ? pending : { ...pending, look })
+      sentLook = look
+      pending = undefined
+      nextSend = now + tickMs
+    }
+  }
   signal.addEventListener('abort', leave, { once: true })
   window.addEventListener('pagehide', leave, { signal })
   status('Connecting…')
@@ -75,23 +84,19 @@ export function connect(signal: AbortSignal, status: (message: string) => void):
     fire(aim) {
       room?.send('pistol', aim)
     },
+    latest: () => frames.latest(),
     look(angle) {
       look = angle === undefined ? null : Math.round((angle * 180) / Math.PI)
     },
     send(movement) {
       seq += 1
       pending = { ...movement, seq }
+      flush(performance.now())
       return seq
     },
     sample() {
       const now = performance.now()
-      if (room && now >= nextSend && (pending || look !== sentLook)) {
-        // Share the movement budget. Looking around never issues a walk command.
-        room.send('move', look === sentLook ? pending : { ...pending, look })
-        sentLook = look
-        pending = undefined
-        nextSend = now + tickMs
-      }
+      flush(now)
       return frames.sample(now)
     },
   }

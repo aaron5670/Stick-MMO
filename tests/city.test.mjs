@@ -469,6 +469,44 @@ test('A chase follows the attacker across Red Bridge, hides the vacant patrol an
   }
 })
 
+test('A civilian fleeing across Red Bridge stays hidden until the detour returns to view', () => {
+  const city = createCity(52)
+  city.join('bridge')
+  city.join('east')
+  city.input('bridge', {
+    seq: 1,
+    path: [
+      [608, 645],
+      [1160, 645],
+      [1160, 655],
+    ],
+    ride: false,
+  })
+  city.input('east', {
+    seq: 1,
+    path: [
+      [640, 655],
+      [1280, 655],
+    ],
+    ride: false,
+  })
+  advance(city, 119)
+  city.fire('bridge', [-120, 0])
+  const detour = (view) => view.reactions?.find((row) => row.id === -14)
+  for (let tick = 120; tick <= 154; tick += 1) {
+    city.advance()
+    const bridge = city.snapshot('bridge')
+    const east = city.snapshot('east')
+    const walker = detour(bridge)
+    assert(walker?.escape && !walker.feet)
+    assert(!bridge.down?.includes(-14))
+    // The usual route remains visible from the east bank throughout the detour.
+    const hidden = tick >= 137 && tick <= 153
+    assert.equal(east.down?.includes(-14) ?? false, hidden, `east bank at tick ${tick}`)
+    assert.deepEqual(detour(east), hidden ? undefined : walker)
+  }
+})
+
 test('Late and returning players see the same ambient feet as the first player', () => {
   // Both visitors are inside the two spawns’ shared visibility area.
   const city = createCity(38)

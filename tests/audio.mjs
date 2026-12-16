@@ -96,15 +96,22 @@ export async function checkWalk(listener, walker) {
   await listener.evaluate(() => {
     window.steps.length = 0
   })
-  // After rejoining, the phone starts just west of the desktop player.
+  // The phone predicts its steps before the room has confirmed the full
+  // stride. Keep walking west until both listeners have heard two steps.
   await walker.keyboard.down('a')
-  await walker.waitForFunction(
-    () => window.steps.filter((step) => step.gain === 1).length >= 2 && window.stepMeter()
-  )
-  await walker.keyboard.up('a')
-  await listener.waitForFunction(
-    () => window.steps.filter((step) => step.pan < -0.5 && step.slot < 8).length >= 2 && window.stepMeter()
-  )
+  try {
+    await Promise.all([
+      walker.waitForFunction(
+        () => window.steps.filter((step) => step.gain === 1).length >= 2 && window.stepMeter()
+      ),
+      listener.waitForFunction(
+        () =>
+          window.steps.filter((step) => step.pan < -0.5 && step.slot < 8).length >= 2 && window.stepMeter()
+      ),
+    ])
+  } finally {
+    await walker.keyboard.up('a')
+  }
   const local = await walker.evaluate(() => window.steps.filter((step) => step.gain === 1))
   assert(local.every((step) => step.slot < 8 && step.pan === 0))
   const remote = await listener.evaluate(() =>
