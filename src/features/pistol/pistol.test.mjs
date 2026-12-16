@@ -3,7 +3,35 @@ import test from 'node:test'
 import { pedestrianHealth } from '../../core/city/pedestrians.ts'
 import { canFire, shoot, shotLife } from '../../core/city/pistol.ts'
 
+import { takeHit } from '../../core/city/player-health.ts'
+
 const open = () => true
+
+test('Damage follows the target at release for both weapons, independent of aim length', () => {
+  for (const [distance, pistol, orb] of [
+    [10, [10, 27], [20, 36]],
+    [85, [10, 27], [20, 36]],
+    [132.5, [8, 20], [15, 27]],
+    [180, [5, 14], [10, 18]],
+    [185, [5, 14], [10, 18]],
+  ]) {
+    for (const [equipped, [playerLoss, walkerLoss]] of [
+      [undefined, pistol],
+      [0, orb],
+    ]) {
+      const fire = (id) => shoot(0, [0, 0], [300, 0], open, [[id, [distance, 0]]], equipped)
+      const player = { hp: 100 }
+      const hit = fire(1)
+      assert.equal(hit.hit, 1)
+      takeHit(player, hit, 1)
+      assert.equal(player.hp, 100 - playerLoss)
+      const walker = fire(-1)
+      pedestrianHealth().apply(walker)
+      assert.equal(walker.remainingHp, 108 - walkerLoss)
+    }
+  }
+})
+
 test('One immediate shot per press with independent direction and a 100 ms recovery', () => {
   const aim = [150, 0]
   assert(canFire(aim, 0))

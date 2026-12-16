@@ -6,6 +6,7 @@ export interface Shot {
   contact: boolean
   from: Point
   hit?: number
+  hitDistance?: number
   orb?: true
   remainingHp?: number
   to: Point
@@ -35,6 +36,20 @@ export function shotLife(shot: Shot) {
   return shot.remainingHp === undefined ? smokeLife : flight + 1050
 }
 export const range = 180
+const closeRange = 85
+
+const pistolDamage = { player: 10, walker: 27 }
+const orbDamage = { player: 20, walker: 36 }
+
+export function maxDamage(shot: Shot, target: 'player' | 'walker') {
+  return (shot.orb ? orbDamage : pistolDamage)[target]
+}
+
+export function hitDamage(shot: Shot, target: 'player' | 'walker') {
+  const { hitDistance = 0 } = shot
+  const progress = Math.max(0, Math.min(1, (hitDistance - closeRange) / (range - closeRange)))
+  return Math.round(maxDamage(shot, target) * (1 - progress / 2))
+}
 
 export function canFire(aim: Point, now: number, last = Number.NEGATIVE_INFINITY) {
   const length = Math.hypot(...aim)
@@ -57,6 +72,7 @@ export function shoot(
   const point = (d: number): Point => [origin[0] + dx * d, origin[1] + dy * d]
   let end = Math.min(range, Math.max(reach + 1, length))
   let hit: number | undefined
+  let hitDistance: number | undefined
   let contact = length <= range
   for (const [id, feet] of actors) {
     const x = feet[0] - origin[0]
@@ -65,6 +81,7 @@ export function shoot(
     if (along > 0 && along < end + 6 && Math.abs(x * dy - y * dx) < 8) {
       end = Math.max(1, along - 6)
       hit = id
+      hitDistance = Math.hypot(x, y)
       contact = true
     }
   }
@@ -83,6 +100,7 @@ export function shoot(
     from: point(Math.min(end, reach)),
     to: point(end),
     hit,
+    hitDistance: hit === undefined ? undefined : hitDistance,
     contact,
     variant: Math.floor(at / recovery) % 2,
   }

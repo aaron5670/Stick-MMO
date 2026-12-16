@@ -15,7 +15,7 @@ export function loadRiftOrb(scene: Phaser.Scene) {
   scene.load.spritesheet('rift-burst', burst, { frameWidth: 112, frameHeight: 108, endFrame: 41 })
   scene.load.spritesheet('rift-pulse', bolt, { frameWidth: 144, frameHeight: 60, endFrame: 23 })
   scene.load.spritesheet('rift-impact', impact, { frameWidth: 96, frameHeight: 96, endFrame: 11 })
-  scene.load.spritesheet('rift-damage', damage, { frameWidth: 76, frameHeight: 68, endFrame: 32 })
+  scene.load.spritesheet('rift-damage', damage, { frameWidth: 76, frameHeight: 68 })
   if ('context' in scene.sound) {
     scene.load.audio('rift-equip', equip)
     scene.load.audio('rift-pulse', pulse)

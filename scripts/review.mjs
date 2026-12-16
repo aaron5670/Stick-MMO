@@ -345,7 +345,11 @@ async function record(browser, url, dir, viewport, isMobile) {
     await requireTap(page)
   }
   await page.goto(url)
-  if (process.env.REVIEW_UNLOCK) {
+  if (process.env.REVIEW_DAMAGE) {
+    // Watch the rivals move apart between volleys at the south crossing.
+    await page.getByText('Offline', { exact: true }).waitFor()
+    await page.waitForTimeout(11_500)
+  } else if (process.env.REVIEW_UNLOCK) {
     await reviewUnlock(page)
   } else if (process.env.REVIEW_ROUND) {
     await reviewRound(page)

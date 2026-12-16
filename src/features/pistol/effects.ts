@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import type { Pose, Shot } from '../../core/city/pistol.ts'
-import { flight, handHeight, smokeLife } from '../../core/city/pistol.ts'
+import { flight, handHeight, hitDamage, maxDamage, smokeLife } from '../../core/city/pistol.ts'
 import type { Point } from '../../core/city/rift-city.ts'
 import type { StreetFrame } from '../../core/protocol.ts'
 import { tickMs } from '../../core/protocol.ts'
@@ -197,7 +197,16 @@ export function effects(scene: Phaser.Scene) {
     const side = lane % 2 === 0 ? 1 : -1
     const left = x + side * (below ? 38 : 20) - 10
     const top = y - (below ? 21 : 36) - Math.floor(lane / 2) * 23
-    sprite(shot.orb ? 'rift-damage' : 'damage', Math.floor(since * 0.03), left, top, 30, 52, y + 5)
+    const sequence = maxDamage(shot, 'walker') - hitDamage(shot, 'walker')
+    sprite(
+      shot.orb ? 'rift-damage' : 'damage',
+      sequence * 33 + Math.floor(since * 0.03),
+      left,
+      top,
+      30,
+      52,
+      y + 5
+    )
   }
 
   function orbImpact(shot: Shot, since: number) {

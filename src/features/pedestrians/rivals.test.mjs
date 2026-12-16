@@ -34,6 +34,12 @@ test('Only visible rival patrols start a duel, break it on lost sight and take a
 test('Idle standalone patrols exchange real damage on both sides of the bridge and leave the hero alone', () => {
   const solo = startPedestrians()
   const travel = createTravel(nav)
+  const firstHp = new Map([
+    [crosswalk, 85],
+    [foundry, 86],
+    [-29, 81],
+    [-26, 81],
+  ])
   const hits = new Map()
   for (let ms = 50; ms <= 14_000; ms += 50) {
     const frame = solo.advance(travel, 0.05, [0, 0])
@@ -41,7 +47,7 @@ test('Idle standalone patrols exchange real damage on both sides of the bridge a
     for (const [source, shot] of frame.shots) {
       assert.notEqual(gangOf(source), gangOf(shot.hit))
       if (!hits.has(source)) {
-        assert.equal(shot.remainingHp, 81)
+        assert.equal(shot.remainingHp, firstHp.get(source))
         hits.set(source, shot.hit)
       }
     }

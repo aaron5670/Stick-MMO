@@ -55,7 +55,7 @@ The simulation shares live feet, search start and return status with the rendere
 
 The [roster](../../core/city/gangs.ts) groups stable route IDs. The Crosswalk Crew has a pair in Station Square and a third member patrolling past Central Station. The Foundry Crew walks east of Red Bridge. Append walking routes to `people`, add their IDs to one roster and give the group a matching [outfit set](../world-map/art/accessories.ts). Paired arrivals begin at 24 world pixels per second, then share a visit schedule.
 
-Each confirmed player hit, including a final hit, alerts available members of the same gang within 96 world pixels of the struck walker's feet. Check proximity at the time of the hit. Helpers cannot relay the alert, switch between players or extend an existing timer. Each helper checks range and sight to the attacker independently. Replies start 250 ms apart in roster order. A confirmed hit costs 10 HP.
+Each confirmed player hit, including a final hit, alerts available members of the same gang within 96 world pixels of the struck walker's feet. Check proximity at the time of the hit. Helpers cannot relay the alert, switch between players or extend an existing timer. Each helper checks range and sight to the attacker independently. Replies start 250 ms apart in roster order. A confirmed hit costs 5–10 HP depending on distance.
 
 ## Neighbourhood walks
 
@@ -69,7 +69,7 @@ Room time determines the walk and overlapping stops. The existing greeting, inte
 
 Two more members approach the south crossing from opposite directions. A Crosswalk visitor patrols near the Foundry. The [rivalry scan](../../core/city/rivalries.ts) checks available crew members every 200 ms. Two walkers from different crews can pair within 88 world pixels on a clear street. Both walkers show the existing alert. Some pass without engaging after 1.35 seconds. Familiarity at the midpoint raises tension gradually near home. Each meeting quiets the participants and the surrounding 132 pixels for 10 to 24 seconds. These limits apply only to rival meetings. Player hits still take priority.
 
-Rivals keep their four-second response window, staggered by 250 ms. They target only each other. Each hit takes 27 walker HP and uses the existing defeat and return cycle. A duel ends early on lost sight, separation or defeat. NPC hits cannot summon reinforcements. A player hit takes priority and cancels both sides of any duel involving the victim or a responding helper.
+Rivals keep their four-second response window, staggered by 250 ms. They target only each other. Each hit takes 14–27 walker HP based on distance and uses the existing defeat and return cycle. A duel ends early on lost sight, separation or defeat. NPC hits cannot summon reinforcements. A player hit takes priority and cancels both sides of any duel involving the victim or a responding helper.
 
 ## Verification
 

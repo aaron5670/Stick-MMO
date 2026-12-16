@@ -1,6 +1,6 @@
 import { distance } from './navigation.ts'
 import type { Shot } from './pistol.ts'
-import { flight } from './pistol.ts'
+import { flight, hitDamage } from './pistol.ts'
 import type { Point } from './rift-city.ts'
 import { people } from './rift-city.ts'
 import type { Stop } from './routines.ts'
@@ -112,7 +112,7 @@ export function pedestrianHealth() {
     if (!id || id >= 0 || defeated.has(id) || people[-id - 1].length === 1) {
       return
     }
-    const remaining = Math.max(0, (health.get(id) ?? 108) - (shot.orb ? 36 : 27))
+    const remaining = Math.max(0, (health.get(id) ?? 108) - hitDamage(shot, 'walker'))
     health.set(id, remaining)
     shot.remainingHp = remaining
     if (!remaining) {

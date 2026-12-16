@@ -137,7 +137,9 @@ test('Server steering stops at the cliff, and player footprints block both steer
   assert.equal(Math.round(city.snapshot('a').feet[0]), 807)
 })
 
-test('Walking across the bridge removes distant players and sends them again on return', () => {
+test('Walking across the bridge removes distant players and sends them again on return', (t) => {
+  // Keep the random orb off the bridge for this unequipped round trip.
+  t.mock.method(crypto, 'getRandomValues', (values) => values.fill(1))
   const city = createCity()
   city.join('a')
   city.join('b')
@@ -253,7 +255,7 @@ test('Walking NPC damage is shared, stops at zero and resets after respawn', () 
   }
 })
 
-test('Confirmed hits cost 10 HP, defeat suspends controls, then the room finds free pavement', () => {
+test('Close pistol hits cost 10 HP, defeat suspends controls, then the room finds free pavement', () => {
   const city = createCity()
   city.join('a')
   city.join('b')
@@ -389,7 +391,7 @@ test('One idle online player sees a rivalry, late arrivals share hits and a defe
   let joined = false
   let downAt
   const hits = []
-  for (let tick = 1; tick <= 580; tick += 1) {
+  for (let tick = 1; tick <= 620; tick += 1) {
     city.advance()
     const frame = city.snapshot('a')
     assert.equal(frame.hp, 100)
@@ -420,12 +422,14 @@ test('One idle online player sees a rivalry, late arrivals share hits and a defe
     }
   }
   assert.deepEqual(hits, [
-    [-27, -28, 81],
-    [-28, -27, 81],
-    [-27, -28, 54],
-    [-28, -27, 54],
-    [-27, -28, 27],
-    [-28, -27, 27],
+    [-27, -28, 85],
+    [-28, -27, 86],
+    [-27, -28, 70],
+    [-28, -27, 72],
+    [-27, -28, 43],
+    [-28, -27, 45],
+    [-27, -28, 16],
+    [-28, -27, 18],
     [-27, -28, 0],
   ])
 })
