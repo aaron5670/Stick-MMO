@@ -235,7 +235,7 @@ export function encounters(director?: {
     }
     const aim: Point = [Math.cos(reaction.angle) * gap, Math.sin(reaction.angle) * gap]
     encounter.next = ms + (ms - reaction.at < 1600 ? 1100 : 1850)
-    return shoot(ms, from, aim, streets.open, [[target, to]])
+    return shoot(ms, from, aim, streets.open, [[target, to]], { clear: streets.clear })
   }
 
   function alertWitnesses(ms: number, encounter: Encounter, streets: Streets) {
@@ -308,7 +308,7 @@ export function encounters(director?: {
     if (ms < encounter.next) {
       return
     }
-    const shot = shoot(ms, from, aim, streets.open, [[target, to]])
+    const shot = shoot(ms, from, aim, streets.open, [[target, to]], { clear: streets.clear })
     health.apply(shot)
     if (shot.remainingHp === 0) {
       endDuel(id)

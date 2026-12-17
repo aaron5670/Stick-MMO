@@ -215,12 +215,12 @@ test('The room drops duplicate and early presses and accepts a fresh aim every t
   city.snapshot('a')
   for (let i = 0; i < 12; i += 1) {
     const sign = i % 2 ? -1 : 1
-    city.fire('a', [100 * sign, 0])
+    city.fire('a', [100 * sign, 30])
     city.fire('a', [0, 100])
     city.advance()
     const { shots } = city.snapshot('a')
     assert.equal(shots.length, 1)
-    assert.equal(Math.cos(shots[0][1].angle), sign)
+    assert.equal(shots[0][1].angle, Math.atan2(30, 100 * sign))
     city.fire('a', [0, 100])
     city.advance()
     assert.equal(city.snapshot('a').shots, undefined)
@@ -280,7 +280,8 @@ test('Close pistol hits cost 10 HP, defeat suspends controls, then the room find
   city.fire('b', [-100, 0])
   city.advance()
   assert.equal(city.snapshot('b').shots, undefined)
-  city.fire('a', [100, 0])
+  // Aim through the defeated player's legs, clear of the patrol behind.
+  city.fire('a', [40, 12])
   city.advance()
   assert.equal(city.snapshot('a').shots[0][1].hit, undefined)
   advance(city, 2)
@@ -352,7 +353,7 @@ test('Nearby clients see both gang replies exactly once and only the attacker lo
   city.join('a')
   city.join('b')
   const attacker = city.snapshot('a').id
-  city.fire('a', [81, -22])
+  city.fire('a', [81, -34])
   city.advance()
   assert.equal(city.snapshot('a').shots[0][1].hit, -23)
   assert.deepEqual(
@@ -438,7 +439,7 @@ test('A chase follows the attacker across Red Bridge, hides the vacant patrol an
   const city = createCity()
   city.join('runner')
   city.join('observer')
-  city.fire('runner', [81, -22])
+  city.fire('runner', [81, -34])
   city.advance()
   for (let tick = 1; tick <= 340; tick += 1) {
     if (tick === 1 || tick === 15 || tick % 5 === 0) {

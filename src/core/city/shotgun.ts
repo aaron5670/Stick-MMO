@@ -28,7 +28,8 @@ export function spread(
   origin: Point,
   aim: Point,
   open: (p: Point) => boolean,
-  targets: Iterable<[number, Point]>
+  targets: Iterable<[number, Point]>,
+  clear?: (a: Point, b: Point) => boolean
 ): Shot {
   const actors = Array.from(targets).filter(([, feet]) => distance(origin, feet) <= shotgunRange)
   const direction = Math.atan2(aim[1], aim[0])
@@ -37,9 +38,10 @@ export function spread(
     const shot = shoot(
       at,
       origin,
-      [shotgunRange * Math.cos(angle), shotgunRange * Math.sin(angle)],
+      offset === 0 ? aim : [shotgunRange * Math.cos(angle), shotgunRange * Math.sin(angle)],
       open,
-      actors
+      actors,
+      { limit: shotgunRange, clear }
     )
     shot.shotgun = true
     shot.contact = shot.hit !== undefined || !open(shot.to)

@@ -49,7 +49,7 @@ test('The room shares one rocket and blast, enforces cooldown and restores the p
   const first = city.snapshot('a').rpgPickup
   assert.deepEqual(city.snapshot('b').rpgPickup, first)
   city.input('a', { seq: 1, path: [first], ride: false })
-  city.input('c', { seq: 1, path: [[632, 540]], ride: false, rpgAt: 1 })
+  city.input('c', { seq: 1, path: [[630, 532]], ride: false, rpgAt: 1 })
   for (let i = 0; i < 13; i += 1) {
     city.advance()
   }
@@ -86,8 +86,13 @@ test('The room shares one rocket and blast, enforces cooldown and restores the p
   const second = city.snapshot('b')
   assert.equal(second.hp, 30)
   assert.equal(second.shots[0][1].at - peer.shots[0][1].at, 1200)
+  // Step below the alerted crew so they do not intercept the return shots.
+  city.input('b', { seq: 1, axis: [0, 1] })
+  city.advance()
+  city.advance()
+  city.input('b', { seq: 2, axis: [0, 0] })
   for (let i = 0; i < 12; i += 1) {
-    city.fire('b', [-150, 0])
+    city.fire('b', [-110, 0])
     city.advance()
     city.advance()
   }

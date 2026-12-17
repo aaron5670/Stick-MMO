@@ -71,7 +71,7 @@ test('A rocket produces one direct hit and a bounded blast with clear sight, eve
   assert(contacts(shot).every((hit) => hit.rpg && hit.contact))
   assert.equal(shotLife(shot), 1190)
   const wall = launch([
-    [1, [90, 14]],
+    [1, [90, 17]],
     [2, [109, 0]],
   ])
   assert.deepEqual(wall.to, [99, 0])
@@ -100,7 +100,7 @@ test('RPG damage uses each target’s distance from the shooter, including splas
     assert.equal(hitDamage(shot, 'walker'), walker)
   }
   const blast = fire([
-    [-1, [150, 12]],
+    [-1, [150, 15.4]],
     [-2, [200, 12]],
   ])
   assert.equal(blast.hit, undefined)
@@ -108,4 +108,22 @@ test('RPG damage uses each target’s distance from the shooter, including splas
     blast.splash.map((hit) => hitDamage(hit, 'walker')),
     [35, 27]
   )
+})
+
+test('Only a direct rocket strike can be a headshot, never the surrounding blast', () => {
+  const nav = { open: () => true, clear: () => true }
+  const shot = playerShot(
+    0,
+    [0, 0],
+    [90, -10],
+    nav,
+    [
+      [1, [90, 0]],
+      [-1, [98, 10]],
+    ],
+    { rpgAt: 0 }
+  )
+  assert.equal(shot.headshot, true)
+  assert.equal(shot.splash[0].hit, -1)
+  assert.equal(shot.splash[0].headshot, undefined)
 })

@@ -236,7 +236,8 @@ async function gangEncounter(a, b) {
   // the square and the height of the purple cap changes along the way.
   const [x, y] = await headPosition(a, [660, 240, 165, 94], [0xc3_70_ff], false)
   await Promise.all([clearShots(a), clearShots(b)])
-  await a.mouse.click(x, y + 17)
+  // Aim above the exposed chin so the shot clears the nearer player's head.
+  await a.mouse.click(x, y - 5)
   // Sample on animation frames so locator backoff cannot skip the short
   // interval between the two replies.
   await a.waitForFunction(() => document.querySelector('[role="meter"]')?.textContent === '80/100')

@@ -112,7 +112,7 @@ export interface Solo {
 }
 
 export interface CityLink {
-  fire: (aim: Point) => void
+  fire: (cursor: Point, viewTick: number) => void
   latest: () => StreetView | undefined
   look: (angle: number | undefined) => void
   sample: () => StreetView | undefined

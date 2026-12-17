@@ -1,6 +1,6 @@
 import { distance } from './navigation.ts'
 import type { Shot } from './pistol.ts'
-import { range, shoot } from './pistol.ts'
+import { range, reach, shoot } from './pistol.ts'
 import type { Point } from './rift-city.ts'
 import { spread } from './shotgun.ts'
 import type { Travel } from './travel.ts'
@@ -41,17 +41,18 @@ export function playerShot(
   equipment: Equipment
 ): Shot {
   if (equipment.shotgunAt !== undefined) {
-    return spread(at, origin, aim, nav.open, targets)
+    return spread(at, origin, aim, nav.open, targets, nav.clear)
   }
   if (equipment.rpgAt === undefined) {
-    const shot = shoot(at, origin, aim, nav.open, targets, equipment.orbAt)
+    const shot = shoot(at, origin, aim, nav.open, targets, { orbAt: equipment.orbAt, clear: nav.clear })
     if (equipment.akAt !== undefined) {
       shot.ak = true
     }
     return shot
   }
   const actors = Array.from(targets)
-  const shot = shoot(at, origin, aim, nav.open, actors)
+  const limit = Math.min(range, Math.max(reach + 1, Math.hypot(...aim)))
+  const shot = shoot(at, origin, aim, nav.open, actors, { limit, clear: nav.clear })
   shot.rpg = true
   shot.contact = true
   // A wall contact is the first blocked pixel. Keep the blast on the open side.
@@ -68,6 +69,8 @@ export function playerShot(
     const angle = Math.atan2(feet[1] - shot.to[1], feet[0] - shot.to[0])
     splash.push({
       ...shot,
+      headshot: undefined,
+      targetFeet: feet,
       hit,
       hitDistance: distance(origin, feet),
       angle,

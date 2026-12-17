@@ -15,6 +15,8 @@ import type { StreetFrame } from '../../core/protocol.ts'
 import { tickMs } from '../../core/protocol.ts'
 import blood from './blood.png?url'
 import { bloodEffects } from './blood.ts'
+import critHit from './crit-hit.png?url'
+import critNumber from './crit-number.png?url'
 import damage from './damage.png?url'
 import flash from './flash.png?url'
 import spark from './spark.png?url'
@@ -23,6 +25,8 @@ import tracer from './tracer.png?url'
 
 const sheets = {
   blood: { url: blood, frameWidth: 112, frameHeight: 96 },
+  'crit-hit': { url: critHit, frameWidth: 216, frameHeight: 136 },
+  'crit-number': { url: critNumber, frameWidth: 152, frameHeight: 120 },
   damage: { url: damage, frameWidth: 76, frameHeight: 68 },
   flash: { url: flash, frameWidth: 96, frameHeight: 72 },
   tracer: { url: tracer, frameWidth: 200, frameHeight: 40 },
@@ -122,6 +126,7 @@ export function effects(scene: Phaser.Scene, blast?: (at: Point, listener: Point
       .setDisplayOrigin(ox, oy)
       .setPosition(Math.round(x), Math.round(y))
       .setVisible(true)
+      .setAlpha(1)
       .setScale(1)
       .setRotation(0)
       .setCrop()
@@ -387,6 +392,29 @@ export function effects(scene: Phaser.Scene, blast?: (at: Point, listener: Point
       .setScale(shot.hit === undefined || reducedMotion.matches ? 0.44 : 0.78)
   }
 
+  function criticalImpact(shot: Shot, since: number) {
+    const [x, y] = shot.to
+    const [cx, ground] = shot.targetFeet ?? shot.to
+    const reduced = reducedMotion.matches
+    const sign = Math.cos(shot.angle) < 0 ? -1 : 1
+    if (!reduced && since < 900) {
+      sprite('crit-hit', Math.floor(since * 0.03), x, y - handHeight, 84, 80, ground + 6).setScale(
+        sign * 0.65,
+        0.65
+      )
+    }
+    const lane = damageRow(shot)
+    const loss = hitDamage(shot, shot.remainingHp === undefined ? 'player' : 'walker')
+    const rise = reduced ? 0 : 10 * (1 - (1 - Math.min(1, since / 280)) ** 3)
+    const scale = reduced ? 0.5 : 0.56 + 0.18 * Math.max(0, 1 - since / 120)
+    // The local health loss popup occupies the right side of the screen.
+    const side = lane % 2 === 0 ? -1 : 1
+    const top = ground - 54 - rise - Math.floor(lane / 2) * 28
+    sprite('crit-number', (loss - 10) / 2, cx + side * 16, top, 76, 60, ground + 7)
+      .setScale(scale)
+      .setAlpha(Math.min(1, (1050 - since) / 200))
+  }
+
   function impact(shot: Shot, since: number, local: boolean) {
     const {
       angle,
@@ -394,6 +422,10 @@ export function effects(scene: Phaser.Scene, blast?: (at: Point, listener: Point
       to: [x, y],
     } = shot
     if (!visible(shot.to)) {
+      return
+    }
+    if (shot.critical) {
+      criticalImpact(shot, since)
       return
     }
     if (shot.orb) {

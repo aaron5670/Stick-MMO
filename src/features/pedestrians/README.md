@@ -49,7 +49,7 @@ The [City Director](../city-director/README.md) temporarily supplies live feet i
 
 A blocked street or a gap over 230 pixels starts a search. The walker pauses, visits the last sighting and explores nearby open ground for about three to five seconds in total. The player must come back into clear view within 155 pixels to restart pursuit. Reacquisition delays the next reply. Losing the trail, reaching a limit, boarding, leaving or player defeat clears the target. The defender walks back to its moving route and can respond to a new hit on the way. Only obstructed destinations need a planned path. The ordinary patrol resumes at contact without a position jump.
 
-The simulation shares live feet, search start and return status with the renderer. Targets and search destinations remain private. All hits, alerts and final staggers use the current feet. Remaining HP follows the existing pedestrian damage and respawn rules.
+The simulation shares live feet, search start and return status with the renderer. Targets and search destinations remain private. Online player shots use [recent visible feet](../../../server/shot-history.ts) for hit testing. Alerts and final staggers use current feet. Direct headshots follow the [shared critical hit rule](../pistol/README.md#aim-and-critical-hits). Remaining HP follows the existing pedestrian damage and respawn rules.
 
 ## Street gangs
 

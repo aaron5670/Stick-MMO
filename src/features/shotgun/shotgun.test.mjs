@@ -54,7 +54,7 @@ test('Swapping with other pickups, defeat and recovery', () => {
 
 test('Five independent paths stop at cover, share a release and never double-count a target', () => {
   const actors = [
-    [1, [40, 0]],
+    [1, [37, -14]],
     [2, [90, 26]],
     [3, [90, -26]],
     [4, [90, 0]],

@@ -1,4 +1,5 @@
 import type Phaser from 'phaser'
+import { headHeight } from '../../../core/city/hitboxes.ts'
 import type { Pose } from '../../../core/city/pistol.ts'
 import { handHeight, reach } from '../../../core/city/pistol.ts'
 import type { Actor } from './acting.ts'
@@ -152,7 +153,7 @@ export function figure(
   const brace = walking ? 0 : (pose.lift ?? 0)
   const swing = walking ? Math.sin(phase) : 0
   const bob = walking ? Math.abs(swing) * 2 : Math.sin(phase) * 0.65
-  const y = -29 + brace + (npc?.dip ?? bob)
+  const y = -headHeight + brace + (npc?.dip ?? bob)
 
   const lean = (npc?.lean ?? (walking ? 2 : brace)) - kick * 3 * flip + (pose.stagger ?? 0) * g.scaleX
   g.clear().fillStyle(0x26_14_24, 0.26).fillEllipse(3, 0, 23, 6)

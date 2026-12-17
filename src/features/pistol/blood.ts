@@ -26,11 +26,11 @@ export function bloodEffects() {
     const dy = Math.sin(shot.angle)
     const vertical = dy < 0 ? 1 : 2
     const direction = Math.abs(dx) >= Math.abs(dy) ? 0 : vertical
-    // The contact point is six pixels short of the target's centre.
+    // Older rooms only supplied the contact point, six pixels short of centre.
     splashes.add({
       at,
       base: (direction * 2 + shot.variant) * frames * 2,
-      feet: [shot.to[0] + dx * 6, shot.to[1] + dy * 6],
+      feet: shot.targetFeet ?? [shot.to[0] + dx * 6, shot.to[1] + dy * 6],
       sign: dx < 0 ? -1 : 1,
     })
   }

@@ -99,9 +99,27 @@ async function reviewRound(page) {
   await page.waitForTimeout(1400)
 }
 
+async function reviewCritical(page) {
+  const { width, height } = page.viewportSize()
+  const zoom = Math.max(width / 512, height / 366)
+  const fire = (x, y) => (width < 500 ? page.touchscreen.tap(x, y) : page.mouse.click(x, y))
+  // Seed the roll only in this offline replay. The purple patrol pauses east of the fountain.
+  await page.evaluate(() => {
+    Math.random = () => 0.05
+  })
+  await page.waitForTimeout(1850)
+  await fire(width / 2 + 42 * zoom, height / 2 - 35 * zoom)
+  await page.waitForTimeout(1250)
+  await fire(width / 2 + 42 * zoom, height / 2 - 21 * zoom)
+  await page.waitForTimeout(1700)
+}
+
 async function route(page) {
   await page.locator('#game canvas').waitFor()
   await page.getByText('Offline', { exact: true }).waitFor()
+  if (process.env.REVIEW_CRITICAL) {
+    return reviewCritical(page)
+  }
   if (process.env.REVIEW_SHOTGUN) {
     const { width, height } = page.viewportSize()
     await page.waitForTimeout(650)

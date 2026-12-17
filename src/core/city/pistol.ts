@@ -1,3 +1,4 @@
+import { intersect } from './hitboxes.ts'
 import type { Point } from './rift-city.ts'
 import type { Equipment } from './weapon-pickup.ts'
 
@@ -6,7 +7,9 @@ export interface Shot {
   angle: number
   at: number
   contact: boolean
+  critical?: true
   from: Point
+  headshot?: true
   hit?: number
   hitDistance?: number
   orb?: true
@@ -15,6 +18,7 @@ export interface Shot {
   rpg?: true
   shotgun?: true
   splash?: Shot[]
+  targetFeet?: Point
   to: Point
   variant: number
 }
@@ -33,7 +37,8 @@ export interface Pose {
   stagger?: number
 }
 
-export const handHeight = 21
+export { handHeight } from './hitboxes.ts'
+
 const shotgunInterval = 900
 export const shotgunRange = 120
 const akInterval = 200
@@ -60,7 +65,7 @@ export function shotLife(shot: Shot) {
   if (shot.rpg) {
     return rocketFlight + Math.max(blastLife, 1050)
   }
-  return shot.remainingHp === undefined && !shot.splash ? smokeLife : flight + 1050
+  return shot.remainingHp === undefined && !shot.splash && !shot.critical ? smokeLife : flight + 1050
 }
 export const range = 180
 const closeRange = 85
@@ -81,7 +86,16 @@ export function hitDamage(shot: Shot, target: 'player' | 'walker') {
   const start = shot.shotgun ? 40 : closeRange
   const end = shot.shotgun ? shotgunRange : range
   const progress = Math.max(0, Math.min(1, (hitDistance - start) / (end - start)))
-  return Math.round(maxDamage(shot, target) * (1 - progress / 2))
+  const damage = Math.round(maxDamage(shot, target) * (1 - progress / 2))
+  return shot.critical ? damage * 2 : damage
+}
+
+// Only the simulation applying HP loss rolls. Prediction and rendering stay deterministic.
+export function resolveDamage(shot: Shot, target: 'player' | 'walker') {
+  if (shot.headshot && Math.random() < 0.1) {
+    shot.critical = true
+  }
+  return hitDamage(shot, target)
 }
 
 export function canFire(aim: Point, now: number, last = Number.NEGATIVE_INFINITY, previous?: Shot) {
@@ -91,52 +105,76 @@ export function canFire(aim: Point, now: number, last = Number.NEGATIVE_INFINITY
   return length >= 1 && length <= 1024 && now - last >= (previous?.rpg ? rocketInterval : delay)
 }
 
-// Sample the shared street mask at ground level,
-// while drawing the same line at the height of the hands.
+function nearestHit(
+  origin: Point,
+  aim: Point,
+  dx: number,
+  dy: number,
+  end: number,
+  actors: Iterable<[number, Point]>
+) {
+  let nearest: (ReturnType<typeof intersect> & { id: number; feet: Point; distance: number }) | undefined
+  for (const [id, feet] of actors) {
+    const x = feet[0] - origin[0]
+    const y = feet[1] - origin[1]
+    const distance = Math.hypot(x, y)
+    if (x * dx + y * dy <= 0 || distance > range + 6) {
+      continue
+    }
+    const zone = intersect(x, y, dx, dy, aim)
+    if (zone.entry > end) {
+      continue
+    }
+    if (!nearest || zone.entry < nearest.entry || (zone.entry === nearest.entry && id < nearest.id)) {
+      nearest = { id, feet, distance, ...zone }
+    }
+  }
+  return nearest
+}
+
 export function shoot(
   at: number,
   origin: Point,
   aim: Point,
   open: (p: Point) => boolean,
   actors: Iterable<[number, Point]>,
-  orbAt?: number
+  {
+    orbAt,
+    limit = range,
+    clear,
+  }: { orbAt?: number; limit?: number; clear?: (a: Point, b: Point) => boolean } = {}
 ): Shot {
   const length = Math.hypot(...aim)
   const dx = aim[0] / length
   const dy = aim[1] / length
   const point = (d: number): Point => [origin[0] + dx * d, origin[1] + dy * d]
-  let end = Math.min(range, Math.max(reach + 1, length))
-  let hit: number | undefined
-  let hitDistance: number | undefined
-  let contact = length <= range
-  for (const [id, feet] of actors) {
-    const x = feet[0] - origin[0]
-    const y = feet[1] - origin[1]
-    const along = x * dx + y * dy
-    if (along > 0 && along < end + 6 && Math.abs(x * dy - y * dx) < 8) {
-      end = Math.max(1, along - 6)
-      hit = id
-      hitDistance = Math.hypot(x, y)
-      contact = true
-    }
+  const target = nearestHit(origin, aim, dx, dy, limit, actors)
+  const end = target ? Math.max(1, Math.min(limit, target.impact)) : limit
+  const shot: Shot = {
+    at,
+    ...(orbAt === undefined ? {} : { orb: true as const }),
+    angle: Math.atan2(aim[1], aim[0]),
+    from: point(Math.min(end, reach)),
+    to: point(end),
+    contact: !!target,
+    variant: Math.floor(at / recovery) % 2,
   }
   for (let d = 1; d <= end; d += 1) {
     if (!open(point(d))) {
-      end = d
-      hit = undefined
-      contact = true
-      break
+      shot.from = point(Math.min(d, reach))
+      shot.to = point(d)
+      shot.contact = true
+      return shot
     }
   }
-  return {
-    at,
-    ...(orbAt === undefined ? {} : { orb: true as const }),
-    angle: Math.atan2(dy, dx),
-    from: point(Math.min(end, reach)),
-    to: point(end),
-    hit,
-    hitDistance: hit === undefined ? undefined : hitDistance,
-    contact,
-    variant: Math.floor(at / recovery) % 2,
+  // A tall silhouette may project over a wall even with a clear tracer.
+  if (target && (!clear || clear(origin, target.feet))) {
+    shot.hit = target.id
+    shot.hitDistance = target.distance
+    shot.targetFeet = target.feet
+    if (target.headshot) {
+      shot.headshot = true
+    }
   }
+  return shot
 }

@@ -41,6 +41,7 @@ export function startPistol(
   let facing = 1
   let disabled = false
   let shared = false
+  let viewTick = 0
 
   function fire(offset: Point) {
     const now = performance.now()
@@ -50,7 +51,7 @@ export function startPistol(
     lastPress = now
     pending = offset
     if (shared) {
-      link?.fire(offset)
+      link?.fire([feet[0] + offset[0], feet[1] + offset[1]], viewTick)
     }
     return true
   }
@@ -142,6 +143,7 @@ export function startPistol(
       facing = Math.sign(travel.feet[0] - feet[0])
     }
     ;({ feet } = travel)
+    viewTick = view.tick
     updatePlayback(view, travel.riding)
     expire(now)
     if (pending) {

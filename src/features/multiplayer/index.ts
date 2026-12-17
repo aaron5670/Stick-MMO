@@ -91,8 +91,8 @@ export function connect(
   status('Connecting…')
   void start()
   return {
-    fire(aim) {
-      room?.send('pistol', aim)
+    fire(cursor, viewTick) {
+      room?.send('pistol', { cursor, viewTick })
     },
     latest: () => frames.latest(),
     look(angle) {

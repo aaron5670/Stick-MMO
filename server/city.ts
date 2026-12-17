@@ -24,6 +24,7 @@ import { defeated, maxHp, tickMs } from '../src/core/protocol.ts'
 import { cityDirector } from '../src/features/city-director/index.ts'
 
 import { roomScores } from './scores.ts'
+import { shotHistory } from './shot-history.ts'
 
 const nav = createNavigation(bounds, cityMask())
 const idle: Point = [0, 0]
@@ -34,7 +35,7 @@ const bucket = ([x, y]: Point) => row(y) * columns + row(x)
 
 interface Walker {
   ack: number
-  aim?: Point
+  aim?: { offset: Point; cursor?: Point; viewTick?: number }
   akAt?: number
   axis: Point
   expires: number
@@ -181,6 +182,7 @@ export function createCity(seed?: number, round = createRound()) {
   let witnesses: ReturnType<typeof crowd.witnesses> = []
   let reactions: Reaction[] = []
   let responses: [number, Shot][] = []
+  const history = shotHistory()
   const scores = roomScores()
   const deaths = new Map<number, number>()
   let positions = pedestrianPositions(0)
@@ -297,32 +299,61 @@ export function createCity(seed?: number, round = createRound()) {
     }
   }
 
+  function request(value: unknown, [x, y]: Point) {
+    // Older clients send only a direction offset.
+    if (point(value)) {
+      return { offset: value }
+    }
+    if (!value || typeof value !== 'object' || !('cursor' in value) || !('viewTick' in value)) {
+      return
+    }
+    const { cursor, viewTick } = value
+    if (
+      !point(cursor) ||
+      typeof viewTick !== 'number' ||
+      !Number.isFinite(viewTick) ||
+      viewTick < 0 ||
+      viewTick > tick
+    ) {
+      return
+    }
+    const offset: Point = [cursor[0] - x, cursor[1] - y]
+    return { cursor, viewTick, offset }
+  }
+
   function fire(session: string, value: unknown) {
     const player = players.get(session)
+    if (!player?.hp || player.travel.riding || player.aim) {
+      return
+    }
     // Held input uses a browser clock. Allow one queued press across up to three
     // ticks of delivery jitter, but never shorten the room's cooldown.
-    const queuedTicks = player?.shot?.rpg || player?.shot?.shotgun ? 3 : Number(!!player?.shot?.ak)
-    if (
-      player?.hp &&
-      !player.travel.riding &&
-      !player.aim &&
-      point(value) &&
-      canFire(value, (tick + 1 + queuedTicks) * tickMs, player.shot?.at, player.shot)
-    ) {
-      player.aim = value
+    const queuedTicks = player.shot?.rpg || player.shot?.shotgun ? 3 : Number(!!player.shot?.ak)
+    const aim = request(value, player.position)
+    if (aim && canFire(aim.offset, (tick + 1 + queuedTicks) * tickMs, player.shot?.at, player.shot)) {
+      player.aim = aim
     }
   }
 
-  function* targets(player: Walker): Generator<[number, Point]> {
+  function* liveTargets(group: Iterable<Walker> = players.values()): Generator<[number, Point]> {
     for (const target of walkers(positions, down)) {
       if (!crowd.defeated.has(target[0])) {
         yield target
       }
     }
-    const extent = player.rpgAt === undefined ? 192 : rocketReach
-    for (const other of nearby(player.position, extent, extent)) {
-      if (other !== player && other.hp && !other.travel.riding) {
+    for (const other of group) {
+      if (other.hp && !other.travel.riding) {
         yield [other.id, other.position]
+      }
+    }
+  }
+
+  function* targets(player: Walker, viewTick?: number): Generator<[number, Point]> {
+    // Include up to 250 ms of movement past the edge of a blast.
+    const extent = rocketReach + 33
+    for (const [id, feet] of liveTargets(nearby(player.position, extent, extent))) {
+      if (id !== player.id) {
+        yield [id, history.sample(id, feet, viewTick)]
       }
     }
   }
@@ -359,6 +390,31 @@ export function createCity(seed?: number, round = createRound()) {
     return target?.hp && !target.travel.riding ? target.position : undefined
   }
 
+  function release(player: Walker, aim: NonNullable<Walker['aim']>) {
+    // Recompute the line from authoritative feet if the shooter moved after clicking.
+    const offset: Point = aim.cursor
+      ? [aim.cursor[0] - player.position[0], aim.cursor[1] - player.position[1]]
+      : aim.offset
+    if (Math.hypot(...offset) < 1) {
+      return
+    }
+    player.shot = playerShot(
+      tick * tickMs,
+      player.position,
+      offset,
+      nav,
+      targets(player, aim.viewTick),
+      player
+    )
+    for (const contact of contacts(player.shot)) {
+      crowd.hit(contact, player.id, player.position, nav)
+      if (contact.remainingHp === 0) {
+        round.kill(player.id, tick)
+        scores.npcKill(player.id)
+      }
+    }
+  }
+
   function playerShots() {
     for (const player of players.values()) {
       const { aim } = player
@@ -366,18 +422,11 @@ export function createCity(seed?: number, round = createRound()) {
         player.aim = undefined
         continue
       }
-      if (!canFire(aim, tick * tickMs, player.shot?.at, player.shot)) {
+      if (!canFire(aim.offset, tick * tickMs, player.shot?.at, player.shot)) {
         continue
       }
       player.aim = undefined
-      player.shot = playerShot(tick * tickMs, player.position, aim, nav, targets(player), player)
-      for (const contact of contacts(player.shot)) {
-        crowd.hit(contact, player.id, player.position, nav)
-        if (contact.remainingHp === 0) {
-          round.kill(player.id, tick)
-          scores.npcKill(player.id)
-        }
-      }
+      release(player, aim)
     }
   }
 
@@ -423,6 +472,7 @@ export function createCity(seed?: number, round = createRound()) {
       }
     }
     advanceStreet()
+    history.record(tick, liveTargets())
   }
 
   function advanceStreet() {
