@@ -31,8 +31,9 @@ const bases: Record<keyof typeof props, readonly [left: number, top: number, rig
     tower: [-27, -12, 27, 1],
   }
 
-export function cityMask() {
-  const { width, height } = bounds
+export function groundMask({ width, height }: typeof bounds, scale = 1) {
+  const padX = Math.round(footX * scale)
+  const padY = Math.round(footY * scale)
   const cells = new Uint8Array(width * height)
   function rect(value: number, x1: number, y1: number, x2: number, y2: number) {
     for (let y = Math.max(1, y1); y <= Math.min(height - 2, y2); y += 1) {
@@ -40,8 +41,13 @@ export function cityMask() {
     }
   }
   function block(x1: number, y1: number, x2: number, y2: number) {
-    rect(0, x1 - footX, y1 - footY, x2 + footX, y2 + footY)
+    rect(0, x1 - padX, y1 - padY, x2 + padX, y2 + padY)
   }
+  return { cells, rect, block }
+}
+
+export function cityMask() {
+  const { cells, rect, block } = groundMask(bounds)
   // Inset cliff edges by the feet. Extend the deck openings into both pavements.
   for (const [x, w, top, bottom] of islands) {
     rect(1, x + 16 + footX, top + 18 + footY, x + w - 16 - footX, bottom - 22 - footY)

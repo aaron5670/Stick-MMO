@@ -12,8 +12,8 @@ import {
   westCrossing,
   westEdge,
 } from '../../../core/city/rift-city.ts'
-import type { Pen } from './ink.ts'
-import { cream, ink, shadow } from './ink.ts'
+import type { Pen } from '../../../core/ink.ts'
+import { cream, ink, shadow } from '../../../core/ink.ts'
 
 function paving({ box, line, c }: Pen, x: number, y: number, width: number, h: number) {
   c.save()

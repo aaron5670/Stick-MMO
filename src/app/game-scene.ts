@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { startCasino } from '../features/casino/index.ts'
 import { cityDirector } from '../features/city-director/index.ts'
 import { loadFootsteps, startFootsteps } from '../features/footsteps/index.ts'
 import { loadHearts, startHearts } from '../features/hearts/index.ts'
@@ -12,6 +13,7 @@ import { loadRiftOrb, startRiftOrb } from '../features/rift-orb/index.ts'
 import { loadRounds, startRounds } from '../features/rounds/index.ts'
 import { loadRpg, startRpg } from '../features/rpg/index.ts'
 import { loadShotgun, startShotgun } from '../features/shotgun/index.ts'
+import { loadSlots, startSlots } from '../features/slots/index.ts'
 import { loadCity, startCity } from '../features/world-map/index.ts'
 import { recoverAudio } from './audio.ts'
 
@@ -30,6 +32,7 @@ export class GameScene extends Phaser.Scene {
     loadKalashnikov(this)
     loadShotgun(this)
     loadCity(this)
+    loadSlots(this)
   }
 
   create() {
@@ -63,6 +66,7 @@ export class GameScene extends Phaser.Scene {
     const showRound = startRounds(this, lifetime.signal)
     const health = startHealth(lifetime.signal)
     startCity(this, lifetime.signal, {
+      casino: startCasino(this, lifetime.signal, pistol, startSlots, link),
       pistol,
       link,
       solo,

@@ -1,5 +1,5 @@
-import type { Pen } from './ink.ts'
-import { brass, cream, ink } from './ink.ts'
+import type { Pen } from '../../../core/ink.ts'
+import { brass, cream, ink } from '../../../core/ink.ts'
 
 // Keep the side edges flush with the solid block on the street.
 function block({ box, line, gradient }: Pen, w: number, h: number, paint: string) {

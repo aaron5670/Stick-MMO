@@ -1,11 +1,9 @@
 import type Phaser from 'phaser'
 import { handHeight } from '../../core/city/pistol.ts'
 import type { Point } from '../../core/city/rift-city.ts'
-import { spawn, streetScale } from '../../core/city/rift-city.ts'
+import { focusHeight, spawn, streetScale } from '../../core/city/rift-city.ts'
 import type { Pistol } from '../../core/protocol.ts'
 import { touchControls } from './touch.ts'
-
-const focusHeight = 19
 
 export function lockCamera(
   scene: Phaser.Scene,

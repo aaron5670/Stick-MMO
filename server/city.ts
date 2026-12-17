@@ -1,4 +1,5 @@
 import { bearing } from '../src/core/city/bearing.ts'
+import { atCasino, lobby, nearbySeat, walkCasino } from '../src/core/city/casino.ts'
 import { cityMask, footprint, overlap } from '../src/core/city/collision.ts'
 import { encounters } from '../src/core/city/encounters.ts'
 import { createHearts } from '../src/core/city/hearts.ts'
@@ -38,6 +39,7 @@ interface Walker {
   aim?: { offset: Point; cursor?: Point; viewTick?: number }
   akAt?: number
   axis: Point
+  casino?: Point
   expires: number
   healing?: Snapshot['healing']
   hp: number
@@ -50,6 +52,7 @@ interface Walker {
   respawnTick?: number
   rpgAt?: number
   scores?: Snapshot['scores']
+  seat?: number
   seen: Map<number, Neighbour>
   shot?: Shot
   shotgunAt?: number
@@ -135,6 +138,17 @@ function validPath(from: Point, path: Point[]) {
   return true
 }
 
+function steerGuest(player: Walker, value: unknown) {
+  if (
+    command(value) &&
+    'axis' in value &&
+    value.indoor === true &&
+    value.seq > (player.pending?.seq ?? player.ack)
+  ) {
+    player.pending = value
+  }
+}
+
 function applyInput(player: Walker, tick: number) {
   const input = player.pending
   if (tick >= player.expires) {
@@ -200,7 +214,13 @@ export function createCity(seed?: number, round = createRound()) {
 
   function available(p: Point, id: number) {
     for (const other of nearby(p, footprint.width, footprint.height)) {
-      if (other.id !== id && other.hp && !other.travel.riding && overlap(p, other.position)) {
+      if (
+        !other.casino &&
+        other.id !== id &&
+        other.hp &&
+        !other.travel.riding &&
+        overlap(p, other.position)
+      ) {
         return false
       }
     }
@@ -224,6 +244,8 @@ export function createCity(seed?: number, round = createRound()) {
   }
 
   function eliminate(player: Walker, restart: number) {
+    player.seat = undefined
+    player.casino = undefined
     player.hp = 0
     player.respawnTick = restart
     player.travel.stop()
@@ -281,11 +303,71 @@ export function createCity(seed?: number, round = createRound()) {
     }
   }
 
+  function visit(player: Walker, inside: unknown) {
+    if (
+      inside === true &&
+      !player.casino &&
+      !round.finale &&
+      !player.travel.riding &&
+      atCasino(player.position)
+    ) {
+      player.casino = lobby
+      player.travel.stop()
+      player.aim = undefined
+      player.look = undefined
+      player.pending = undefined
+      player.axis = idle
+    } else if (inside === false && player.casino) {
+      player.seat = undefined
+      player.casino = undefined
+      player.axis = idle
+      player.pending = undefined
+      player.travel.sync(vacant(player.position, player.id), (tick * tickMs) / 1000, false, false, 0)
+    }
+  }
+
+  function claimSeat(player: Walker, seat: unknown) {
+    if (!player.casino) {
+      return
+    }
+    if (seat === null) {
+      player.seat = undefined
+    } else if (
+      typeof seat === 'number' &&
+      player.seat === undefined &&
+      nearbySeat(player.casino) === seat &&
+      !Array.from(players.values()).some((other) => other.seat === seat)
+    ) {
+      player.seat = seat
+      player.axis = idle
+      player.pending = undefined
+    }
+  }
+
   function input(session: string, value: unknown) {
     const player = players.get(session)
     if (!player?.hp) {
       return
     }
+    if (value && typeof value === 'object' && 'casino' in value) {
+      visit(player, value.casino)
+      return
+    }
+    if (player.casino) {
+      if (value && typeof value === 'object' && 'seat' in value) {
+        claimSeat(player, value.seat)
+      } else if (player.seat === undefined) {
+        steerGuest(player, value)
+      }
+      return
+    }
+    if (value && typeof value === 'object' && 'indoor' in value) {
+      return
+    }
+    streetInput(player, value)
+  }
+
+  function streetInput(player: Walker, value: unknown) {
     if (value && typeof value === 'object' && 'look' in value) {
       const { look } = value
       if (look === null) {
@@ -294,7 +376,8 @@ export function createCity(seed?: number, round = createRound()) {
         player.look = (look * Math.PI) / 180
       }
     }
-    if (command(value) && value.seq > (player.pending?.seq ?? player.ack)) {
+    const newest = player.pending?.seq ?? player.ack
+    if (command(value) && value.seq > newest) {
       player.pending = value
     }
   }
@@ -323,7 +406,7 @@ export function createCity(seed?: number, round = createRound()) {
 
   function fire(session: string, value: unknown) {
     const player = players.get(session)
-    if (!player?.hp || player.travel.riding || player.aim) {
+    if (!player?.hp || player.casino || player.travel.riding || player.aim) {
       return
     }
     // Held input uses a browser clock. Allow one queued press across up to three
@@ -342,7 +425,7 @@ export function createCity(seed?: number, round = createRound()) {
       }
     }
     for (const other of group) {
-      if (other.hp && !other.travel.riding) {
+      if (!other.casino && other.hp && !other.travel.riding) {
         yield [other.id, other.position]
       }
     }
@@ -363,6 +446,10 @@ export function createCity(seed?: number, round = createRound()) {
     const elapsed = (tick * tickMs) / 1000
     if (player.respawnTick === undefined) {
       applyInput(player, tick)
+      if (player.casino) {
+        player.casino = walkCasino(player.casino, player.axis, tickMs / 1000)
+        return
+      }
       travel.advance(tickMs / 1000, player.axis, elapsed)
     } else {
       if (tick < player.respawnTick) {
@@ -387,7 +474,7 @@ export function createCity(seed?: number, round = createRound()) {
 
   function locate(id: number) {
     const target = byId.get(id)
-    return target?.hp && !target.travel.riding ? target.position : undefined
+    return target?.hp && !target.casino && !target.travel.riding ? target.position : undefined
   }
 
   function release(player: Walker, aim: NonNullable<Walker['aim']>) {
@@ -432,7 +519,7 @@ export function createCity(seed?: number, round = createRound()) {
 
   function applyHit(source: number, shot: Shot) {
     const player = shot.hit === undefined ? undefined : byId.get(shot.hit)
-    if (!player?.hp) {
+    if (!player?.hp || player.casino) {
       return
     }
     takeHit(player, shot, tick)
@@ -574,6 +661,24 @@ export function createCity(seed?: number, round = createRound()) {
     return tick >= (round.finale?.impact ?? Number.POSITIVE_INFINITY)
   }
 
+  function casinoView(viewer: Walker) {
+    if (!viewer.casino) {
+      return {}
+    }
+    const guests: NonNullable<Snapshot['guests']> = []
+    for (const other of players.values()) {
+      if (other === viewer || !other.casino) {
+        continue
+      }
+      const guest: [number, Point, number?] = [other.id, other.casino]
+      if (other.seat !== undefined) {
+        guest.push(other.seat)
+      }
+      guests.push(guest)
+    }
+    return { casino: viewer.casino, guests, ...(viewer.seat === undefined ? {} : { seat: viewer.seat }) }
+  }
+
   function snapshot(session: string): Snapshot | undefined {
     const viewer = players.get(session)
     if (!viewer) {
@@ -605,6 +710,8 @@ export function createCity(seed?: number, round = createRound()) {
         position: [px, py],
       } = other
       if (
+        other.casino ||
+        viewer.casino ||
         other === viewer ||
         afterImpact() ||
         defeated(tick, other.respawnTick) ||
@@ -639,6 +746,7 @@ export function createCity(seed?: number, round = createRound()) {
       ...localCrowd(viewer.position, fresh, shots),
       ...(initial || shots.length ? { shots } : {}),
       ack,
+      ...casinoView(viewer),
       feet: travel.feet,
       riding: travel.riding,
       waiting: travel.waiting,

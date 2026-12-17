@@ -1,8 +1,8 @@
 # ![Stick MMO](docs/readme/stick-mmo.png)
 
-**A multiplayer browser shooter for up to 64 players per room.** Stand still in Rift City for ten seconds and a street fight might break out without you. Join in, grab a rocket launcher and race to 20 kills before someone else sets off the citywide finale.
+**A multiplayer browser shooter for up to 64 players per room.** Stand still in Rift City for ten seconds and a street fight might break out without you. Join in, grab a rocket launcher and race to 20 kills before someone else sets off the citywide finale. Or holster your pistol in Old Town and try to hit triple sevens at Flush Funds.
 
-[Play locally](#play-locally) · [Controls](#controls) · [Pickups](#street-pickups) · [Build with AI agents](#build-with-ai-agents) · [World map](docs/world-map.md)
+[Play locally](#play-locally) · [Controls](#controls) · [Casino](#rift-city-casino) · [Pickups](#street-pickups) · [Build with AI agents](#build-with-ai-agents) · [World map](docs/world-map.md)
 
 ## Play locally
 
@@ -15,7 +15,7 @@ npm install
 npm run dev
 ```
 
-Open the **Local** URL printed by Vite. You're the blue stick figure by the fountain. **Open the same URL in a second tab** and watch the online count go up. Look for a mint ring around the other player.
+Open the **Local** URL printed by Vite and choose **Play**. You're the blue stick figure by the fountain. **Choose Play in a second tab** and watch the online count go up. Look for a mint ring around the other player.
 
 ![Live gameplay in Station Square. The blue player fires across the fountain as the Crosswalk Crew walks past.](docs/readme/station-square.gif)
 
@@ -38,6 +38,24 @@ You can aim while running. The [pistol](src/features/pistol/README.md) fires imm
 2. **Pick your fight.** Figures without rings are [pedestrians](src/features/pedestrians/README.md). The walker with headphones flees when hit. The red walker with the blue bag fires back. Hit someone wearing twin yellow slashes and the Crosswalk Crew can join the chase.
 3. **Lose the tail.** Put the fountain between you and a defender. A white question mark means they're searching your last known position. Slip across Red Bridge or choose **Ride cable car** at a terminal. Escape cancels a pending ride.
 4. **Beat the room to 20 kills.** Finishing blows on walkers and players count. You respawn after three seconds with 100 HP, a pistol and your round kills intact. The [leaderboard crown](src/features/leaderboard/README.md) tracks points separately. When someone reaches 20, everyone gets ten seconds of warning before [impact](src/features/rounds/README.md).
+
+## Rift City Casino
+
+Look for the red curtains under the **CASINO** sign in Old Town and choose **Enter casino**. The guard sweeps you with a cyan scanner. It turns red. He has a few words about that pistol.
+
+![The guard scans the blue player, who heads past the champagne fountain to Flush Funds and hits triple sevens.](docs/readme/flush-funds.gif)
+
+_Recorded in-game with a jackpot staged for the demo. Two credits in, 500 out._
+
+**Take a seat.** Turn right at reception. Walk up to any of the five red stools and press **E** or tap **Play slots**. Each seat fits one player. That pink machine spitting out IOUs? That's the printer.
+
+**Play [Flush Funds](src/features/slots/README.md).** You start with 100 credits. Tap **Bet** (B) to cycle through 1, 2, 5, 10 or 25, then hit **Spin** (Space). Match three across the red line. IOUs pay 6×, plungers 12×, pigs 25×, gold toilets 60× and sevens 250×.
+
+**Watch the third reel.** Line up the first two symbols but miss the third, and the machine cuts to **GET STUFFED**. Wins, jackpots and cashing out each get their own cutscene. Tap **Skip** to cut it short.
+
+**Cash out** (Escape) to get back on your feet. Your credits stay in this browser, separate from leaderboard points. They're fictional. Hit zero and **Bailout** gives you another 100.
+
+Meeting friends? Follow the **High Rollers** arrows up either curved staircase, then take the middle stairs to the [VIP lounge](src/features/casino/README.md). Street gunfire can't reach you inside. The round finale can.
 
 ## Street pickups
 
@@ -63,7 +81,7 @@ npm run context -- hearts
 node --test "src/features/hearts/**/*.test.mjs"
 ```
 
-The first command lists owners. The second prints the guide, code paths and focused tests. Substitute another owner like `pedestrians` for chase behavior or `rounds` for the finale.
+The first command lists owners. The second prints the guide, code paths and focused tests. Substitute another owner like `pedestrians` for chase behavior, `rounds` for the finale, `casino` for the security check and seating, or `slots` for reel logic and cutscenes.
 
 **Try this task with your coding agent** if you want to experiment locally.
 
@@ -112,7 +130,11 @@ The check runs lint, both Knip passes, tests and a build. Use `npm run build` fo
 
 `npm run review` records the offline scene at desktop and mobile sizes in `tmp/review/`. Before the first commit it records the working tree only. After that it compares with local `main` by default. Use `npm run review -- <trusted-ref>` for another local baseline with the same lockfile. The movement review route lives in [review.mjs](scripts/review.mjs).
 
+Use `REVIEW_START=1 npm run review` for the [start screen](src/features/start-screen/README.md) and entry into Station Square.
+
 Use `REVIEW_STICKS=1 npm run review` for two-thumb movement and aim in portrait and landscape alongside held mouse and Space shots on desktop.
+
+Use `REVIEW_CASINO=1 npm run review` for the security check, casino floor and VIP lounge. Use `REVIEW_SLOTS=1 npm run review` for a full spin and cash-out. Only the temporary slot review forces triple sevens.
 
 Use `REVIEW_CITY=1 npm run review` for the [City Director](src/features/city-director/README.md) route. The offline camera watches a stall queue and follows a diner group towards the casino.
 

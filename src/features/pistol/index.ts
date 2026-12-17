@@ -169,6 +169,12 @@ export function startPistol(
     return poses
   }
   return {
+    holster() {
+      held.clear()
+      pending = undefined
+      disabled = true
+      local.length = 0
+    },
     fire: (offset) => fire(direction(offset)),
     holdMouse: (pressed) => hold('mouse', pressed),
     paint,

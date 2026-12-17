@@ -12,9 +12,9 @@ import {
   spillway,
   westEdge,
 } from '../../../core/city/rift-city.ts'
+import type { Pen } from '../../../core/ink.ts'
+import { tools } from '../../../core/ink.ts'
 import { arena, casino, diner, fire, mill, shops, station, yard } from './buildings.ts'
-import type { Pen } from './ink.ts'
-import { tools } from './ink.ts'
 import { bench, flowers, lamp, fountain as runner, stall, tower, tree } from './street.ts'
 import { arch, pipe, rail, rope, terrain } from './terrain.ts'
 

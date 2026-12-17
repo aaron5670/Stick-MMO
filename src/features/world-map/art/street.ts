@@ -1,5 +1,5 @@
-import type { Pen } from './ink.ts'
-import { brass, cream, ink, shadow } from './ink.ts'
+import type { Pen } from '../../../core/ink.ts'
+import { brass, cream, ink, shadow } from '../../../core/ink.ts'
 
 export function fountain({ oval, box, gradient, path, line, metal, local }: Pen) {
   oval(12, 9, 79, 35, shadow, '')

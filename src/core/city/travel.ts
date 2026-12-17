@@ -10,6 +10,7 @@ import {
   eastEdge,
   places,
   spawn,
+  streetSpeed,
   westCrossing,
   westEdge,
 } from './rift-city.ts'
@@ -30,7 +31,12 @@ export function approach(a: Point, b: Point, amount: number): Point {
 
 // Resolve each component independently so pushing into a wall slides along it
 // without the old automatic 45 degree turn. Sweep every crossed pixel.
-function steer(clear: (a: Point, b: Point) => boolean, feet: Point, axis: Point, amount: number): Point {
+export function steer(
+  clear: (a: Point, b: Point) => boolean,
+  feet: Point,
+  axis: Point,
+  amount: number
+): Point {
   const step = amount / Math.hypot(...axis)
   const x = feet[0] + step * axis[0]
   const y = feet[1] + step * axis[1]
@@ -176,7 +182,7 @@ export function createTravel(
       return
     }
     // Small substeps prevent low frame rates from skipping narrow kerbs.
-    for (let remaining = seconds * 132; remaining > 0; remaining -= 1) {
+    for (let remaining = seconds * streetSpeed; remaining > 0; remaining -= 1) {
       move(axis, Math.min(1, remaining))
     }
     if (boarding && station === boarding && !path.length) {

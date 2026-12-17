@@ -1,0 +1,57 @@
+<svg
+  height="464"
+  viewBox="0 0 320 464"
+  width="320"
+  xmlns="http://www.w3.org/2000/svg"
+  xmlns:xlink="http://www.w3.org/1999/xlink"
+>
+  <title>Play</title>
+  <defs>
+    <path
+      d="M81 22h28q23 0 23 19t-23 20H99v15H81zm18 14v12h8q7 0 7-6t-7-6zm37-16h17v56h-17zm48 16h16v40h-16v-4q-3 5-11 5-16 0-16-21.5T173 35q8 0 11 5zm-6 13q-5 0-5 7t5 7q6 0 6-7t-6-7zm24-13h18l5 22 5-22h17l-15 42q-3 11-17 11h-9V77h6q5 0 5-4Z"
+      fill-rule="evenodd"
+      id="letters"
+    />
+    <path
+      d="M6 22 22 8h275l17 14-7 73-16 16H24L9 96Z"
+      id="base"
+      stroke="#100a18"
+      stroke-linejoin="round"
+      stroke-width="7"
+    />
+    <g id="face">
+      <path
+        d="M5 21 21 4h279l15 16-8 60-16 15H23L9 80Z"
+        stroke="#100a18"
+        stroke-linejoin="round"
+        stroke-width="6"
+      />
+      <path d="m10 22 13-14h274l10 11-17-4H26l-15 14Z" fill="#fff" opacity=".8" />
+      <path d="M25 15h33L12 65l-2-29zm42 0h12L15 83l-3-7zm214 0h18l-67 74h-18Z" fill="#fff" opacity=".32" />
+      <path d="m12 65 15 19h258l20-19-2 13-14 13H25L13 78Z" fill="#ed4420" opacity=".65" />
+      <g fill="#301022">
+        <path d="m42 33 4 12 12 5-12 4-4 13-5-13-11-4 11-5zm234 0 5 12 11 5-11 4-5 13-4-13-12-4 12-5Z" />
+        <g transform="translate(15 1) scale(.95 .91) skewX(-9)">
+          <use fill="#fff7c0" xlink:href="#letters" y="3" />
+          <use fill="#150e21" xlink:href="#letters" />
+        </g>
+      </g>
+    </g>
+  </defs>
+  <g id="idle">
+    <use fill="#f54227" xlink:href="#base" />
+    <use fill="#ffcf14" xlink:href="#face" />
+  </g>
+  <g id="hover" transform="translate(0 116)">
+    <use fill="#ff397d" xlink:href="#base" />
+    <use fill="#ffef44" xlink:href="#face" />
+  </g>
+  <g id="down" transform="translate(0 232)">
+    <use fill="#be2444" xlink:href="#base" />
+    <use fill="#ffaf12" xlink:href="#face" y="10" />
+  </g>
+  <g id="disabled" transform="translate(0 348)">
+    <use fill="#664770" xlink:href="#base" />
+    <use fill="#bba9bf" xlink:href="#face" y="10" />
+  </g>
+</svg>

@@ -27,3 +27,5 @@ Pursuit feet interpolate on the same pair of snapshots as nearby players. Search
 Nearby witness feet interpolate on the same timeline. Action, emotion and facing change at the authoritative tick. An absent witness list clears the previous one. Crew witnesses use their ordinary route.
 
 An installed game launched without a connection displays Offline and runs the standalone simulation. The connection retries with the existing backoff and switches to the room on a successful join.
+
+Casino seat requests bypass steering coalescing. The room returns the local seat and occupied guest seats in indoor snapshots. See [Flush Funds](../slots/README.md).

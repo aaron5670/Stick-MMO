@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { play } from './start-screen.mjs'
 
 export async function emulateIOS(page) {
   await page.addInitScript(() => {
@@ -37,6 +38,7 @@ export async function checkButton(page) {
   await emulateIOS(page)
   await page.setViewportSize({ width: 320, height: 568 })
   await page.reload()
+  await play(page)
   await install.tap()
   await page.getByRole('dialog').getByText('Open as Web App').waitFor()
   await page.locator('dialog img').evaluate((icon) => icon.decode())
@@ -50,6 +52,7 @@ export async function checkButton(page) {
   await install.waitFor({ state: 'hidden' })
   await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
   await page.reload()
+  await play(page)
   await page.locator('canvas').waitFor()
   assert(await install.isHidden())
 }

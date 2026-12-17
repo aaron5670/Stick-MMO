@@ -169,6 +169,9 @@ export const people: Point[][] = [
   [ground(555, 468), ground(450, 468)],
 ]
 
+export const focusHeight = 19
+export const streetSpeed = 132
+
 // Limit the field of view on both axes, including ultrawide and rotated devices.
 export function streetScale(width: number, height: number) {
   return Math.max(1.95, width / 512, height / 366)

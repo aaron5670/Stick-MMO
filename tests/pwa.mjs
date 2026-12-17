@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { checkButton } from './install.mjs'
+import { play } from './start-screen.mjs'
 
 export async function checkInstall(browser, origin) {
   const context = await browser.newContext({
@@ -10,6 +11,7 @@ export async function checkInstall(browser, origin) {
   context.setDefaultTimeout(10_000)
   const page = await context.newPage()
   await page.goto(origin)
+  await play(page)
   await page.getByText('2 online', { exact: true }).waitFor()
   const session = await context.newCDPSession(page)
   await session.send('Page.enable')
@@ -65,6 +67,7 @@ export async function checkInstall(browser, origin) {
     const offline = await context.newPage()
     const response = await offline.goto(origin)
     assert(response.fromServiceWorker())
+    await play(offline)
     await offline.getByText('Offline', { exact: true }).waitFor()
     await offline.locator('#game canvas').waitFor()
     assert(await offline.getByRole('button', { name: 'Install App' }).isHidden())
@@ -72,6 +75,7 @@ export async function checkInstall(browser, origin) {
     assert.equal(await offline.locator(selector).getAttribute('content'), 'old-release')
     await context.setOffline(false)
     await offline.locator(`${selector}[content="${version}"]`).waitFor({ state: 'attached' })
+    await play(offline)
     await offline.getByText('2 online', { exact: true }).waitFor()
   } finally {
     await context.close()

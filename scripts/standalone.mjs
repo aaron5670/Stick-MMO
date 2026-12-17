@@ -61,8 +61,8 @@ const html = read('dist/index.html')
   )
   .replace(/<link rel="stylesheet" crossorigin href="\/(?<path>[^"]+)">/u, (_, path) => {
     const css = read(`dist/${path}`).replace(
-      /url\(\/(?<src>[^()]+\.(?<format>woff2?))\)/gu,
-      (_url, src, type) => `url(${data(`dist/${src}`, `font/${type}`)})`
+      /url\(\/(?<src>[^()]+\.(?<format>woff2?|webp))\)/gu,
+      (_url, src, type) => `url(${data(`dist/${src}`, type === 'webp' ? 'image/webp' : `font/${type}`)})`
     )
     return `<style>${css}</style>`
   })

@@ -91,6 +91,14 @@ export function connect(
   status('Connecting…')
   void start()
   return {
+    seat(index) {
+      pending = undefined
+      room?.send('move', { seat: index })
+    },
+    visit(inside) {
+      pending = undefined
+      room?.send('move', { casino: inside })
+    },
     fire(cursor, viewTick) {
       room?.send('pistol', { cursor, viewTick })
     },

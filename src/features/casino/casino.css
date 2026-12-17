@@ -1,0 +1,88 @@
+.casino {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  font: 700 clamp(12px, 2.1vmin, 18px) system-ui;
+  color: #ffda8b;
+  background: #070810;
+}
+.casino canvas {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.casino strong,
+.casino button,
+.casino span {
+  position: absolute;
+  padding: 9px 14px;
+  background: #0b0d17ed;
+  border-radius: 6px;
+}
+.casino strong {
+  top: 12px;
+  left: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.casino button {
+  top: 10px;
+  right: 12px;
+  min-height: 44px;
+  font: inherit;
+  color: #fff4cb;
+  cursor: pointer;
+  border: 1px solid #e6a650;
+}
+.casino span {
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: 50%;
+  font-size: clamp(11px, 3vw, 15px);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.casino.screening span {
+  bottom: 8%;
+  font-size: clamp(14px, 4.4vw, 25px);
+  color: white;
+}
+.casino.screening span::before {
+  display: block;
+  font: 900 0.65em system-ui;
+  color: #ffcd67;
+  text-align: center;
+  letter-spacing: 0.24em;
+  content: "SECURITY";
+}
+body:has(.casino:not([hidden], .screening)) aside {
+  z-index: 11;
+}
+.casino:not(.screening) strong {
+  display: none;
+}
+.casino:not(.screening) span {
+  pointer-events: none;
+  animation: casino-hint 0.5s 3s both;
+}
+@keyframes casino-hint {
+  to {
+    opacity: 0;
+  }
+}
+
+/* The floor canvas becomes the live background texture of the Phaser close-up.
+   Keep the same pointer surface over it so a spin never reaches the pistol. */
+.casino.seated {
+  background: transparent;
+}
+.casino.seated canvas {
+  opacity: 0;
+}
+.casino.seated button,
+.casino.seated span,
+body:has(.casino.seated) aside {
+  display: none;
+}
+body:has(.casino.seated) #game {
+  z-index: 9;
+}

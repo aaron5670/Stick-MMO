@@ -1,0 +1,14 @@
+<svg viewBox="0 0 120 180" xmlns="http://www.w3.org/2000/svg">
+  <title>Smoke</title>
+  <defs>
+    <linearGradient id="haze" x2="0" y2="1">
+      <stop stop-color="#ff94ca" stop-opacity="0" />
+      <stop offset=".6" stop-color="#ffa4b6" stop-opacity=".65" />
+      <stop offset="1" stop-color="#fff5c8" />
+    </linearGradient>
+  </defs>
+  <path
+    d="M60 180q-26-16-2-36t-10-29C3 105 13 79 42 71 90 58 47 39 5 38L93 1c34 37 20 62-24 77-37 12-29 17-2 28s21 33 2 43q-22 13-9 31Z"
+    fill="url(#haze)"
+  />
+</svg>

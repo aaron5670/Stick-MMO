@@ -1,0 +1,184 @@
+#start-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  container-type: size;
+  overflow: hidden;
+  background: #180e24;
+}
+
+#start-screen ~ aside {
+  display: none;
+}
+
+/* Scale the light and smoke origins with the artwork, independent of Play. */
+.plaza {
+  position: absolute;
+  top: 35%;
+  left: 50%;
+  width: max(100cqw, 177.7cqh);
+  aspect-ratio: 1672 / 941;
+  background: url("./art/plaza.webp") center / cover;
+  transform: translate(-50%, -35%);
+}
+
+#start-screen::after {
+  position: absolute;
+  top: 0;
+  left: -5.3cqh;
+  width: 32cqh;
+  aspect-ratio: 3 / 2;
+  pointer-events: none;
+  content: "";
+  background: url("./art/balcony.webp") center / contain no-repeat;
+}
+
+.plaza .spotlight,
+.plaza::before {
+  position: absolute;
+  width: 6%;
+  height: 36%;
+  background: url("./art/spotlight.svg") center / 100% 100%;
+  transform-origin: 50% 100%;
+  animation: sweep 6s ease-in-out infinite alternate;
+}
+
+.plaza .spotlight {
+  bottom: 79%;
+  left: 30.4%;
+}
+
+.plaza::before {
+  bottom: 79%;
+  left: 64.5%;
+  content: "";
+  animation-delay: -5s;
+}
+
+.plaza .smoke {
+  position: absolute;
+  bottom: 70%;
+  left: 73%;
+  width: 6%;
+  aspect-ratio: 2 / 3;
+  background: url("./art/smoke.svg") center / contain;
+  transform-origin: 50% 100%;
+  animation: vent 3s ease-in-out infinite;
+}
+
+@keyframes sweep {
+  from {
+    transform: rotate(-36deg);
+  }
+  to {
+    transform: rotate(36deg);
+  }
+}
+
+@keyframes vent {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  40% {
+    opacity: 0.98;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-18%, -25%) scale(1.35);
+  }
+}
+
+#start-screen button {
+  position: absolute;
+  bottom: max(8%, env(safe-area-inset-bottom));
+  left: 50%;
+  width: min(76%, clamp(160px, 43cqh, 420px));
+  aspect-ratio: 320 / 116;
+  padding: 0;
+  touch-action: manipulation;
+  cursor: pointer;
+  background: url("./art/play.svg") center top / 100% 400% no-repeat;
+  border: none;
+  border-radius: 12% / 30%;
+  filter: drop-shadow(0 6px 2px #0f041eb3) drop-shadow(0 0 16px #ff407a85);
+  transform: translateX(-50%);
+}
+
+#start-screen button:is(:hover, :focus-visible) {
+  background-position-y: 33.3333%;
+  filter: drop-shadow(0 6px 2px #0f041eb3) drop-shadow(0 0 20px #ffab368f);
+}
+
+#start-screen button:focus-visible {
+  outline: 4px solid white;
+  outline-offset: 4px;
+}
+
+#start-screen button:active {
+  background-position-y: 66.6667%;
+}
+
+#start-screen button:disabled {
+  cursor: wait;
+  background-position-y: 100%;
+  filter: grayscale(0.7);
+}
+
+@media (min-aspect-ratio: 2 / 1) {
+  .plaza {
+    width: max(100cqw, 250.1cqh);
+    aspect-ratio: 1983 / 793;
+    background-image: url("./art/plaza-wide.webp");
+  }
+  .plaza .spotlight {
+    left: 36.5%;
+  }
+  .plaza::before {
+    left: 58%;
+  }
+  .plaza .smoke {
+    left: 66.5%;
+    width: 4%;
+  }
+}
+
+@media (orientation: portrait) {
+  .plaza {
+    width: max(100cqw, 51.3cqh);
+    aspect-ratio: 898 / 1752;
+    background-image: url("./art/plaza-tall.webp");
+  }
+  #start-screen::after {
+    top: 1%;
+    left: -3cqh;
+    width: 20cqh;
+  }
+  .plaza .smoke {
+    bottom: 66%;
+    left: 68%;
+    width: 11%;
+  }
+  .plaza::before,
+  .plaza .spotlight {
+    bottom: 78%;
+    left: 21%;
+    width: 12%;
+    height: 32%;
+  }
+  .plaza::before {
+    left: 64.5%;
+  }
+  #start-screen button {
+    bottom: max(10%, env(safe-area-inset-bottom));
+    width: min(68%, 34cqh);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plaza .spotlight,
+  .plaza::before,
+  .plaza .smoke {
+    animation: none;
+  }
+}

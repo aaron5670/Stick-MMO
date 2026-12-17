@@ -18,7 +18,10 @@ import { earnPoint } from '../tests/crown.mjs'
 import { desktopFire } from '../tests/desktop-fire.mjs'
 import { requireTap } from '../tests/mobile-audio.mjs'
 import { fleeSquare } from '../tests/pursuit.mjs'
+import { play } from '../tests/start-screen.mjs'
 import { sticks } from '../tests/sticks.mjs'
+
+const reviewCasino = process.env.REVIEW_CASINO || process.env.REVIEW_SLOTS
 
 function resolveBase(ref = 'main') {
   const result = spawnSync('git', ['rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`], {
@@ -63,13 +66,25 @@ function extractBase(hash, dir) {
 }
 
 // Seed the standalone recording only. The first real kill still triggers the full sequence.
-function roundFixture(dir) {
+function reviewFixture(dir) {
   const root = `${dir}/round`
   mkdirSync(root)
   for (const name of ['src', 'server', 'index.html', 'scripts', 'package.json', 'tsconfig.json']) {
     cpSync(name, `${root}/${name}`, { recursive: true })
   }
   symlinkSync(resolve('node_modules'), `${root}/node_modules`, 'junction')
+  if (reviewCasino) {
+    // Observe actual movement in the temporary build without timing keypresses to a particular FPS.
+    const casino = resolve(root, 'src/features/casino/index.ts')
+    writeFileSync(
+      casino,
+      readFileSync(casino, 'utf8').replace(
+        'move(axis, dt)',
+        'move(axis, dt)\n panel.dataset.feet = JSON.stringify(feet)'
+      )
+    )
+    return root
+  }
   const file = `${root}/src/features/pedestrians/index.ts`
   const source = readFileSync(file, 'utf8')
   const line = 'const round = createRound()'
@@ -79,6 +94,14 @@ function roundFixture(dir) {
 }
 
 function build(cwd) {
+  if (reviewCasino) {
+    assert.notEqual(cwd, '.')
+    const source = resolve(cwd, 'src/core/city/rift-city.ts')
+    writeFileSync(
+      source,
+      readFileSync(source, 'utf8').replace('spawn = ground(600, 556)', 'spawn = ground(317, 966)')
+    )
+  }
   const file = resolve(cwd, 'dist/stick-mmo.html')
   rmSync(file, { force: true })
   execFileSync('npm', ['run', 'build'], { cwd, stdio: 'inherit' })
@@ -114,9 +137,146 @@ async function reviewCritical(page) {
   await page.waitForTimeout(1700)
 }
 
+async function checkCasinoView(page, entry) {
+  const view = await page.locator('.casino canvas').evaluate((canvas) => {
+    const { width, height } = canvas
+    const zoom = Math.max(1.95, width / 512, height / 366)
+    // Sample the blue fill across the head, excluding the dark outline.
+    const radius = Math.round(10 * zoom)
+    const row = canvas
+      .getContext('2d')
+      .getImageData(width / 2 - radius, height / 2 - radius, radius * 2, 1).data
+    let blue = 0
+    for (let i = 0; i < row.length; i += 4) {
+      if (row[i] === 6 && row[i + 1] === 141 && row[i + 2] === 255) {
+        blue += 1
+      }
+    }
+    return { blue, expected: 13.9 * zoom, feet: JSON.parse(canvas.parentElement.dataset.feet) }
+  })
+  if (entry) {
+    assert.deepEqual(view.feet, [830, 840])
+  }
+  assert.ok(Math.abs(view.blue - view.expected) < 3, JSON.stringify(view))
+}
+
+async function reviewSlots(page, walk) {
+  const mobile = page.viewportSize().width < 500
+  const shot = async (name, delay) => {
+    await page.waitForTimeout(delay)
+    await page.screenshot({ path: `tmp/screens/slots-${mobile ? 'mobile' : 'desktop'}-${name}.png` })
+  }
+  await page.evaluate(() => {
+    const draw = crypto.getRandomValues.bind(crypto)
+    crypto.getRandomValues = (values) =>
+      values instanceof Uint8Array && values.length === 3 ? values.fill(0) : draw(values)
+  })
+  await walk('d', 0, 1186)
+  await walk('w', 1, 760)
+  await shot('approach', 570)
+  if (mobile) {
+    await page.touchscreen.tap(195, 236)
+  } else {
+    await page.keyboard.press('e')
+  }
+  await page.locator('.casino.seated').waitFor({ timeout: 3000 })
+  await shot('idle', 960)
+  const press = (key, x) => (mobile ? page.touchscreen.tap(x, 715) : page.keyboard.press(key))
+  await press('b', 93)
+  await page.waitForTimeout(540)
+  await press('Space', 195)
+  await shot('spin', 740)
+  await shot('jackpot', 1770)
+  await shot('paid', 3400)
+  const wallet = await page.evaluate(() => JSON.parse(localStorage.getItem('rift.slots.v1')))
+  assert.equal(wallet.balance, 598)
+  await press('Escape', 297)
+  await shot('cash', 720)
+  await page.locator('.casino.seated').waitFor({ state: 'detached', timeout: 3500 })
+  await walk('s', 1, 837)
+  await walk('a', 0, 997)
+  await shot('exit', 510)
+  await checkCasinoView(page, false)
+}
+
+async function casinoWalk(page, key, axis, goal) {
+  await page.keyboard.down(key)
+  await page.waitForFunction(
+    ([index, target, sign]) => {
+      const feet = document.querySelector('.casino')?.dataset.feet
+      return feet && (JSON.parse(feet)[index] - target) * sign >= 0
+    },
+    [axis, goal, 'wa'.includes(key) ? -1 : 1],
+    { timeout: 5500 }
+  )
+  await page.keyboard.up(key)
+}
+
+async function tourCasino(page) {
+  const west = page.viewportSize().width > 500
+  const walk = (key, axis, goal) => casinoWalk(page, key, axis, goal)
+  if (process.env.REVIEW_SLOTS) {
+    return reviewSlots(page, walk)
+  }
+  await page.waitForTimeout(2750)
+  await checkCasinoView(page, true)
+  // Approach from below the stools and cross the gap above the caution sign.
+  await walk('d', 0, 1180)
+  await walk('w', 1, 773)
+  await walk('a', 0, 833)
+  const out = west ? 'a' : 'd'
+  const back = west ? 'd' : 'a'
+  await walk(out, 0, west ? 650 : 1000)
+  // Walk behind the raised artwork before taking the stairs.
+  await walk('w', 1, 530)
+  await walk(out, 0, west ? 320 : 1150)
+  await page.waitForTimeout(500)
+  await walk('w', 1, 380)
+  await walk(out, 0, west ? 190 : 1480)
+  await walk('w', 1, 82)
+  await checkCasinoView(page, false)
+  await walk(back, 0, west ? 822 : 850)
+  await walk('w', 1, -143)
+  await walk(out, 0, west ? 698 : 980)
+  await checkCasinoView(page, false)
+  await page.waitForTimeout(700)
+  await walk(back, 0, west ? 822 : 850)
+  await walk('s', 1, 67)
+  await walk(out, 0, west ? 190 : 1480)
+  await walk('s', 1, 368)
+  await checkCasinoView(page, false)
+}
+
 async function route(page) {
   await page.locator('#game canvas').waitFor()
   await page.getByText('Offline', { exact: true }).waitFor()
+  if (reviewCasino) {
+    await page.waitForTimeout(800)
+    if (page.url().includes('/base/dist/')) {
+      return
+    }
+    await page.getByRole('button', { name: 'Enter casino' }).click()
+    if (process.env.REVIEW_SLOTS) {
+      await page.getByRole('button', { name: 'Skip' }).click()
+    }
+    await page.getByRole('button', { name: 'Exit casino' }).waitFor()
+    await tourCasino(page)
+    if (process.env.REVIEW_SLOTS) {
+      return
+    }
+    const exit = page.getByRole('button', { name: 'Exit casino' })
+    await exit.click()
+    await page.waitForTimeout(600)
+    await page.getByRole('button', { name: 'Enter casino' }).click()
+    await page.getByRole('button', { name: 'Skip' }).click()
+    await exit.waitFor()
+    await page.keyboard.press('Space')
+    await page.waitForTimeout(300)
+    await checkCasinoView(page, true)
+    assert.ok(await exit.isVisible(), 'Space after Skip must keep the player inside')
+    await exit.click()
+    return
+  }
   if (process.env.REVIEW_CRITICAL) {
     return reviewCritical(page)
   }
@@ -301,6 +461,7 @@ async function cityRoute(page) {
   }
   await page.waitForTimeout(5400)
   await page.reload()
+  await enterGame(page)
   await page.getByText('Offline', { exact: true }).waitFor()
   // Watch the first encounter and the partners leaving for Market Row.
   await page.waitForTimeout(42_000)
@@ -323,6 +484,7 @@ async function cityRoute(page) {
   // The visiting crew member passes between the two industrial hangouts.
   await page.waitForTimeout(26_000)
   await page.reload()
+  await enterGame(page)
   await page.getByText('Offline', { exact: true }).waitFor()
   await page.waitForTimeout(550)
   async function marketWalk(key, ms) {
@@ -335,6 +497,7 @@ async function cityRoute(page) {
   await marketWalk('w', 850)
   await page.waitForTimeout(8900)
   await page.reload()
+  await enterGame(page)
   await page.getByText('Offline', { exact: true }).waitFor()
   await page.waitForTimeout(1150)
   const { width, height } = page.viewportSize()
@@ -346,6 +509,7 @@ async function cityRoute(page) {
   await point(33, -60)
   await page.waitForTimeout(4300)
   await page.reload()
+  await enterGame(page)
   await page.getByText('Offline', { exact: true }).waitFor()
   await page.waitForTimeout(1150)
   // Provoke the Crosswalk Crew and lead them around obstacles.
@@ -399,6 +563,36 @@ async function reviewUnlock(page) {
   await page.waitForTimeout(500)
 }
 
+async function enterGame(page) {
+  // Historical builds open directly in Station Square.
+  const button = page.getByRole('button', { name: 'Play', exact: true })
+  if (await button.count()) {
+    await play(page)
+  }
+}
+
+async function reviewStart(page, isMobile) {
+  const button = page.getByRole('button', { name: 'Play', exact: true })
+  await page.waitForTimeout(8700)
+  if (await button.count()) {
+    if (isMobile) {
+      await button.tap()
+    } else {
+      await button.hover()
+      await page.waitForTimeout(550)
+      await page.mouse.down()
+      await page.waitForTimeout(350)
+      await page.mouse.up()
+    }
+  }
+  await page.getByText('Offline', { exact: true }).waitFor()
+  await page.waitForTimeout(1300)
+  await page.keyboard.down('d')
+  await page.waitForTimeout(600)
+  await page.keyboard.up('d')
+  await page.waitForTimeout(800)
+}
+
 async function record(browser, url, dir, viewport, isMobile) {
   const page = await browser.newPage({
     viewport,
@@ -424,7 +618,12 @@ async function record(browser, url, dir, viewport, isMobile) {
     await requireTap(page)
   }
   await page.goto(url)
-  if (process.env.REVIEW_DAMAGE) {
+  if (!process.env.REVIEW_START) {
+    await enterGame(page)
+  }
+  if (process.env.REVIEW_START) {
+    await reviewStart(page, isMobile)
+  } else if (process.env.REVIEW_DAMAGE) {
     // Watch the rivals move apart between volleys at the south crossing.
     await page.getByText('Offline', { exact: true }).waitFor()
     await page.waitForTimeout(11_500)
@@ -452,12 +651,12 @@ const scratch = mkdtempSync('tmp/review-')
 try {
   console.log(commit ? `Before: ${commit} · After: working tree` : 'Initial working tree recording')
   const before = commit && build(extractBase(commit, scratch))
-  const after = build(process.env.REVIEW_ROUND ? roundFixture(scratch) : '.')
+  const after = build(process.env.REVIEW_ROUND || reviewCasino ? reviewFixture(scratch) : '.')
   const { chromium } = await import('playwright')
   const browser = await chromium.launch()
   async function pair(url, label) {
-    // Avoid competing encoders during the longer city route.
-    if (process.env.REVIEW_CITY) {
+    // Avoid competing encoders during the city tour and timed reel captures.
+    if (process.env.REVIEW_CITY || process.env.REVIEW_SLOTS) {
       const desktop = await record(browser, url, scratch, { width: 1280, height: 720 }, false)
       const mobile = await record(browser, url, scratch, { width: 390, height: 844 }, true)
       return { [`desktop-${label}`]: desktop, [`mobile-${label}`]: mobile }

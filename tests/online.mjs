@@ -19,6 +19,7 @@ import { checkMobileAudio } from './mobile-audio.mjs'
 import { interceptMovement, recordMovement } from './movement.mjs'
 import { fleeSquare } from './pursuit.mjs'
 import { watchRivals } from './rivals.mjs'
+import { play } from './start-screen.mjs'
 import { releaseLeft, sticks } from './sticks.mjs'
 
 const [, , mode, recording, label, archive] = process.argv
@@ -104,7 +105,9 @@ async function visit(browser, phone = false) {
     await interceptMovement(page)
   }
   await page.goto(origin)
-
+  if (!recording || (await page.locator('#start-screen').count())) {
+    await play(page)
+  }
   await page.locator('#game canvas').waitFor()
   return page
 }
@@ -310,6 +313,9 @@ async function together(a, b) {
   a.off('websocket', reopened)
   b.off('websocket', reopened)
   await b.reload()
+  await online(a, 1)
+  assert(await b.getByRole('button', { name: 'Play', exact: true }).isVisible())
+  await play(b)
   await Promise.all([online(a, 2), online(b, 2)])
   await walker(a, [525, 340, 100, 65])
   await checkWalk(a, b)
@@ -463,6 +469,7 @@ try {
     await shot(a, 'online-defender')
     await rideAfterReconnect(a)
     await a.reload()
+    await play(a)
     await online(a, 1)
     await desktopFire(a)
     console.log(

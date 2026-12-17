@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { expectPistol } from './aim.mjs'
 import { clearShots } from './audio.mjs'
+import { play } from './start-screen.mjs'
 
 function localShots(page) {
   return page.evaluate(() => window.shots.filter(({ gain }) => gain === 1).map(({ at }) => at))
@@ -96,6 +97,7 @@ export async function shotgunStick(page, file) {
       values instanceof Uint32Array && values.length === 1 ? values.fill(43) : draw(values)
   })
   await page.reload()
+  await play(page)
   await page.getByText('Offline', { exact: true }).waitFor()
   await page.waitForTimeout(500)
   const session = await page.context().newCDPSession(page)

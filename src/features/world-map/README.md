@@ -58,3 +58,5 @@ The room still controls the route to a cabin, boarding, defeat and respawn. Thes
 Run the browser and online suites in Chromium for simultaneous touches. Inspect the sticks screenshots in both orientations. Use `REVIEW_STICKS=1 npm run review` to compare with the baseline.
 
 Touch screens show only connection status and hide the place label. The cable car button still appears at terminals. The smaller stick artwork keeps the original touch area.
+
+The [casino](../casino/README.md) opens from the location button near the Old Town marquee. The city suspends street input during the visit.

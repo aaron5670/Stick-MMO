@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import { requestPlayback } from './app/audio.ts'
 import { GameScene } from './app/game-scene.ts'
 import { offerInstall } from './features/install/index.ts'
+import { StartScene } from './features/start-screen/index.ts'
 import './app/base.css'
 
 if (
@@ -19,7 +20,7 @@ void new Phaser.Game({
   parent: 'game',
   backgroundColor: '#12151b',
   banner: false,
-  scene: [GameScene],
+  scene: [StartScene, GameScene],
   scale: { mode: Phaser.Scale.RESIZE, expandParent: false },
   callbacks: {
     postBoot(game) {

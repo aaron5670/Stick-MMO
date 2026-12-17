@@ -18,7 +18,7 @@ export const respawnTicks = 3000 / tickMs
 export function defeated(tick: number, respawnTick?: number) {
   return respawnTick !== undefined && tick >= respawnTick - respawnTicks + 4
 }
-type Movement = { axis: Point } | { path: Point[]; ride: boolean }
+type Movement = { axis: Point; indoor?: boolean } | { path: Point[]; ride: boolean }
 export type Command = Movement & { seq: number }
 export type Neighbour = [
   id: number,
@@ -41,11 +41,13 @@ export interface Snapshot {
   ack: number
   akAt?: number
   akPickup?: Point
+  casino?: Point
   changed: Neighbour[]
   distantLeader?: readonly [id: number, direction: Bearing]
   down?: number[]
   feet: Point
   finale?: Finale
+  guests?: [number, Point, number?][]
   healing?: { at: number; amount: number }
   hearts?: Point[]
   hp?: number
@@ -61,6 +63,7 @@ export interface Snapshot {
   rpgAt?: number
   rpgPickup?: Point
   scores?: Scores
+  seat?: number
   shotgunAt?: number
   shotgunPickup?: Point
   shots?: [number, Shot][]
@@ -116,12 +119,15 @@ export interface CityLink {
   latest: () => StreetView | undefined
   look: (angle: number | undefined) => void
   sample: () => StreetView | undefined
+  seat: (index: number | null) => void
   send: (movement: Movement) => number
+  visit: (inside: boolean) => void
 }
 
 export interface Pistol {
   fire: (offset: Point) => boolean
   holdMouse: (pressed: boolean) => void
+  holster: () => void
   paint: PaintPistol
   track: (offset?: Point) => void
 }

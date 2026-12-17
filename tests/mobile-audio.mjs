@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { monitorShots } from './audio.mjs'
 import { emulateIOS } from './install.mjs'
+import { play } from './start-screen.mjs'
 import { sticks } from './sticks.mjs'
 
 // Simulate a fresh iOS document where dragging a stick never grants playback.
@@ -50,6 +51,7 @@ export async function checkMobileAudio(browser, origin) {
   await monitorShots(page)
   try {
     await page.goto(origin)
+    await play(page)
     await page.locator('.move').waitFor()
     assert.equal(await page.evaluate(() => window.initialType), 'playback')
     const unlock = page.getByRole('button', { name: 'Tap for sound' })

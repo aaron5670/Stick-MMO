@@ -9,6 +9,7 @@ import { desktopFire } from './desktop-fire.mjs'
 import { watchGreeting } from './greetings.mjs'
 import { reachTerminal } from './keyboard.mjs'
 import { watchRivals } from './rivals.mjs'
+import { checkStartScreen, play } from './start-screen.mjs'
 import { shotgunStick, sticks } from './sticks.mjs'
 
 const remoteView = /zoom|entire city/iu
@@ -151,6 +152,7 @@ async function checkHealth(page) {
 // must have followed the player south from Station Square.
 async function pursuit(page, name, isMobile) {
   await page.reload()
+  await play(page)
   await page.getByText('Offline', { exact: true }).waitFor()
   await page.waitForTimeout(1150)
   const { width, height } = page.viewportSize()
@@ -196,6 +198,7 @@ async function verify(name, viewport, isMobile) {
   })
   page.on('websocket', (socket) => errors.push(socket.url()))
   await page.goto(url)
+  await checkStartScreen(page, folder, name, isMobile)
   await page.getByText('Offline', { exact: true }).waitFor({ timeout: 10_000 })
   const canvas = page.locator('#game canvas')
   assert.deepEqual(await canvas.boundingBox(), { x: 0, y: 0, ...viewport })
@@ -269,6 +272,7 @@ async function verify(name, viewport, isMobile) {
   }
   await page.setViewportSize(viewport)
   await page.reload()
+  await play(page)
   await page.getByText('Offline', { exact: true }).waitFor()
   await earnPoint(page)
   await checkCrown(page, viewport.width / 2, viewport.height / 2 - 115)
@@ -277,6 +281,7 @@ async function verify(name, viewport, isMobile) {
   if (!(isMobile && process.env.WEBKIT)) {
     await monitorShots(page)
     await page.reload()
+    await play(page)
     await page.getByText('Offline', { exact: true }).waitFor()
   }
   if (!isMobile) {
@@ -304,6 +309,9 @@ async function checkInstalledViewport() {
   })
   await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
   await page.goto(url)
+  await page.locator('#start-screen button:enabled').waitFor()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
   await page.getByText('Offline', { exact: true }).waitFor()
   const canvas = page.locator('#game canvas')
   async function checkVisible(width, height, name) {
