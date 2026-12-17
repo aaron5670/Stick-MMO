@@ -1,22 +1,86 @@
-# Stick MMO
+# ![Stick MMO](docs/readme/stick-mmo.png)
 
-Explore **Rift City** in Phaser 4. Walk with WASD or the arrow keys. On touchscreens, drag the blue stick to walk and the orange stick to aim and fire. The first shot fires immediately, then every 0.8 seconds. Release or centre the stick to stop. Escape cancels a pending ride. Choose **Ride cable car** at a terminal to cross the rift.
+**A multiplayer browser shooter for up to 64 players per room.** Stand still in Rift City for ten seconds and a street fight might break out without you. Join in, grab a rocket launcher and race to 20 kills before someone else sets off the citywide finale.
 
-Move the mouse to aim independently of walking. Click either mouse button or press **Space** to [shoot](src/features/pistol/README.md) toward the cursor. Hold to fire immediately and every 0.8 seconds until you release. Without a mouse over the city, **Space** fires in the direction you face. Nearby players see your aim and shots.
+[Play locally](#play-locally) · [Controls](#controls) · [Pickups](#street-pickups) · [Build with AI agents](#build-with-ai-agents) · [World map](docs/world-map.md)
 
-The camera follows the blue player at street scale. Open the same server in a second tab or on a phone to play together. Nearby players have mint rings. Figures without rings are pedestrians. The counter shows everyone in your room, up to 64 players. Each new session starts in Station Square.
+## Play locally
 
-Your [health bar](src/features/player-health/README.md) starts at 100 HP. Each confirmed hit from a player or defender costs 10 HP. At zero you return to Station Square after three seconds with full health.
+You'll need **Node.js 24**, npm and Git. One command starts both the Phaser 4 game and the Colyseus multiplayer server.
 
-Give Station Square a few seconds. Two friends with matching caps stop by the fountain, wave and trade a smile. Watch the walker with headphones for a musical reply. Across the city, walkers choose different stops around their neighbourhoods, pause along the way and move on.
+```sh
+git clone https://github.com/aaron5670/Stick-MMO.git
+cd Stick-MMO
+npm install
+npm run dev
+```
 
-[Walking pedestrians](src/features/pedestrians/README.md) react when hit, even offline. In Station Square, the mint walker with headphones runs away. The red walker with a blue shoulder bag on the south crossing fights back. Defenders chase you through the streets. A white question mark means they lost sight of you and are checking the last place they saw you. Keep moving away or stay hidden until they give up. Stationary figures stay peaceful.
+Open the **Local** URL printed by Vite. You're the blue stick figure by the fountain. **Open the same URL in a second tab** and watch the online count go up. Look for a mint ring around the other player.
 
-Watch for matching marks on headwear. In Station Square, look for the twin yellow slashes of the **Crosswalk Crew** on Flip's cap and Bean's beanie. The **Foundry Crew** wears cyan diamonds. Hit a member and nearby members of that gang fight back, one after another. They only target the attacker. Crews pursue farther and longer than solo defenders. Try putting the fountain between you and the crew or escaping across Red Bridge.
+![Live gameplay in Station Square. The blue player fires across the fountain as the Crosswalk Crew walks past.](docs/readme/station-square.gif)
 
-Leave the controls alone for about nine seconds in a fresh session. At the south crossing in Station Square, a yellow walker in a bandana and a cyan walker in a cap will spot each other and trade hits. A second patrol can clash near the Foundry. You can watch safely, even as the only player online. Hitting a participant interrupts the duel and calls nearby teammates.
+**Want a second player on a phone?** Stop the server, run `npm run dev:lan` and open the **Network** URL on the same trusted Wi-Fi. Vite proxies multiplayer traffic through `/colyseus`. The backend stays on loopback.
 
-Explore [Rift City in the world map guide](docs/world-map.md) and see the [game art and UI plan](docs/game-ui-plan.md) for the casino mockups and analysis of all ten reference images.
+## Controls
+
+| Action              | Desktop                                     | Touch                 |
+| ------------------- | ------------------------------------------- | --------------------- |
+| Move                | WASD or arrow keys                          | Drag the blue stick   |
+| Aim and fire        | Point and hold either mouse button or Space | Drag the orange stick |
+| Fire once           | Click or press Space                        | Tap the street        |
+| Check the standings | Click the trophy                            | Tap the trophy        |
+
+You can aim while running. The [pistol](src/features/pistol/README.md) fires immediately and repeats every 0.8 seconds while held. Release to stop. With the cursor outside the city, Space fires in the direction you face.
+
+## Your first round
+
+1. **Watch the south crossing.** In a fresh session, look for a yellow bandana and a cyan cap about nine seconds in. The two rivals can start a fight even if you're the only player online.
+2. **Pick your fight.** Figures without rings are [pedestrians](src/features/pedestrians/README.md). The walker with headphones flees when hit. The red walker with the blue bag fires back. Hit someone wearing twin yellow slashes and the Crosswalk Crew can join the chase.
+3. **Lose the tail.** Put the fountain between you and a defender. A white question mark means they're searching your last known position. Slip across Red Bridge or choose **Ride cable car** at a terminal. Escape cancels a pending ride.
+4. **Beat the room to 20 kills.** Finishing blows on walkers and players count. You respawn after three seconds with 100 HP, a pistol and your round kills intact. The [leaderboard crown](src/features/leaderboard/README.md) tracks points separately. When someone reaches 20, everyone gets ten seconds of warning before [impact](src/features/rounds/README.md).
+
+## Street pickups
+
+Walk over a weapon to swap it for the one you're holding. The pickup moves to another part of the city.
+
+|                   Pickup                    | What it does                                                                                                                                          |
+| :-----------------------------------------: | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+|     ![Shotgun](docs/readme/shotgun.gif)     | [Shotgun](src/features/shotgun/README.md) fires a five-way spread. Get close for the hardest hit.                                                     |
+| ![Kalashnikov](docs/readme/kalashnikov.gif) | [Kalashnikov](src/features/kalashnikov/README.md) fires five shots a second while held.                                                               |
+|         ![RPG](docs/readme/rpg.gif)         | [RPG](src/features/rpg/README.md) catches nearby targets in the blast. The shooter is safe.                                                           |
+|    ![Rift Orb](docs/readme/rift-orb.gif)    | [Rift Orb](src/features/rift-orb/README.md) sends out a violet pulse every 0.4 seconds while held.                                                    |
+|       ![Heart](docs/readme/heart.gif)       | [Heart](src/features/hearts/README.md) restores up to 30 [HP](src/features/player-health/README.md). At full health you leave it for the next player. |
+
+Pickup animations from the game's [PixelFX sheets](src/features/pistol/LICENSE).
+
+## Build with AI agents
+
+Start with [AGENTS.md](AGENTS.md) and the [feature placement guide](src/features/README.md). Each feature has a public entry point and a guide. Try tracing the floating heart above from street pickup to shared healing rules.
+
+```sh
+npm run context
+npm run context -- hearts
+node --test "src/features/hearts/**/*.test.mjs"
+```
+
+The first command lists owners. The second prints the guide, code paths and focused tests. Substitute another owner like `pedestrians` for chase behavior or `rounds` for the finale.
+
+**Try this task with your coding agent** if you want to experiment locally.
+
+> Build new feature — Add a small heart icon next to the existing healing number. Start with `npm run context -- hearts`. Show the icon only while the number is visible. Keep it still with reduced motion. Leave healing amounts and spawn rules unchanged. Follow AGENTS.md and show the result on desktop and mobile.
+
+For your own request, choose **Build new feature**, **Edit feature** or **Delete feature**. Name the behavior, what should stay unchanged and how to tell it works. Include the checks you ran and what you saw in your pull request.
+
+## Development
+
+Use `npm ci` for a clean install from the lockfile. Restart `npm run dev` after server edits.
+
+| Where to start                                                | What lives there                                    |
+| ------------------------------------------------------------- | --------------------------------------------------- |
+| [GameScene](src/app/game-scene.ts)                            | Phaser scene, input and rendering                   |
+| [GameRoom](server/room.ts) · [Server guide](server/README.md) | Colyseus sessions and authoritative simulation      |
+| [Shared core](src/core) · [Architecture](ARCHITECTURE.md)     | Rules and contracts shared by the client and server |
+| [Game art and UI plan](docs/game-ui-plan.md)                  | Casino mockups and visual references                |
 
 ## Install on mobile
 
@@ -24,21 +88,9 @@ Open the hosted game over HTTPS and let it load once online. Tap **Install App**
 
 Launch from the new icon. The game requests fullscreen in either orientation. Some systems keep the status bar visible. Offline launches use the last cached city. Reconnecting joins a fresh multiplayer session. Installation applies to the production server, including local testing on localhost. The downloadable HTML still runs independently.
 
-## Development
-
-Use Node.js 24 and npm. Run `npm ci` once on a fresh checkout, then `npm run dev`. Use the Local URL printed by Vite. Restart the command after editing the server.
-
-For a phone on trusted Wi-Fi, run `npm run dev:lan` and open the Network URL. Vite proxies matchmaking and WebSocket traffic under `/colyseus`. The backend stays on loopback. Keep the default command for local-only work.
-
-Start in [GameScene](src/app/game-scene.ts) and [GameRoom](server/room.ts). See [architecture](ARCHITECTURE.md) and [feature placement](src/features/README.md). Use **Build new feature**, **Edit feature** or **Delete feature** for game changes. Run `npm run context` for the owner list.
-
-## Deploy with Coolify
-
-Choose the Dockerfile build pack, base directory `/` and `/Dockerfile`. Set the HTTPS domain and expose internal port `8080` without a host port mapping. Keep one replica. The same Node process serves the game, matchmaking and WebSockets. Redeploying resets in-memory rooms.
-
-Keep Docker build caching enabled. The image builds the client and server directly, skipping ZIP creation. Run the checks below before pushing. After deployment verify `/__healthcheck` and open two tabs to confirm the online count increases.
-
 ## Build and verification
+
+Follow the [verification guide](AGENTS.md#verify-the-change). Review the diff after `fix` and inspect the full `check` output. Repeat both after corrections. Run browser tests for runtime, layout, art or packaging changes, online tests for networking or packaging, and [recordings](#before-and-after-recordings) for visual or gameplay changes.
 
 ```sh
 npm run fix
