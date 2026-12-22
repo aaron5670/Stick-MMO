@@ -75,6 +75,14 @@ function reviewFixture(dir) {
   symlinkSync(resolve('node_modules'), `${root}/node_modules`, 'junction')
   if (reviewCasino) {
     // Observe actual movement in the temporary build without timing keypresses to a particular FPS.
+    const street = resolve(root, 'src/features/world-map/index.ts')
+    writeFileSync(
+      street,
+      readFileSync(street, 'utf8').replace(
+        'updateLocation()',
+        '$&\n    ui.hud.dataset.y = String(travel.feet[1])'
+      )
+    )
     const casino = resolve(root, 'src/features/casino/index.ts')
     writeFileSync(
       casino,
@@ -247,10 +255,51 @@ async function tourCasino(page) {
   await checkCasinoView(page, false)
 }
 
+async function enterCasino(page) {
+  const mobile = page.viewportSize().width < 500
+  const session = mobile && (await page.context().newCDPSession(page))
+  if (session) {
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 90, y: 686 }] })
+    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 90, y: 630 }] })
+  } else {
+    await page.keyboard.down('w')
+  }
+  await page.getByRole('button', { name: 'Skip' }).waitFor({ timeout: 3000 })
+  if (session) {
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await session.detach()
+  } else {
+    await page.keyboard.up('w')
+  }
+}
+
+async function reviewDoors(page) {
+  const device = page.viewportSize().width < 500 ? 'mobile' : 'desktop'
+  const shot = (state) => page.screenshot({ path: `tmp/screens/casino-door-${device}-${state}.png` })
+  assert.equal(await page.getByRole('button', { name: 'Enter casino' }).count(), 0)
+  await page.keyboard.down('s')
+  await page.waitForFunction(() => Number(document.querySelector('.city').dataset.y) >= 1015)
+  await page.keyboard.up('s')
+  await page.waitForTimeout(600)
+  await shot('closed')
+  await page.keyboard.down('w')
+  await page.waitForFunction(() => Number(document.querySelector('.city').dataset.y) <= 976)
+  await page.keyboard.up('w')
+  await page.waitForTimeout(650)
+  assert.equal(await page.locator('.casino').count(), 0, 'Standing at the doors must keep the street active')
+  await shot('open')
+  await enterCasino(page)
+}
+
 async function reviewCasinoStick(page) {
   const before = page.url().includes('/base/dist/')
   const street = await page.locator('.city .move').boundingBox()
-  await page.getByRole('button', { name: 'Enter casino' }).click()
+  const enter = page.getByRole('button', { name: 'Enter casino' })
+  if (await enter.isVisible()) {
+    await enter.click()
+  } else {
+    await enterCasino(page)
+  }
   const stick = page.locator('.casino .stick.move')
   await page.getByRole('button', { name: 'Skip' }).click()
   await page.getByRole('button', { name: 'Exit casino' }).waitFor()
@@ -299,7 +348,7 @@ async function route(page) {
     if (page.url().includes('/base/dist/')) {
       return
     }
-    await page.getByRole('button', { name: 'Enter casino' }).click()
+    await reviewDoors(page)
     if (process.env.REVIEW_SLOTS) {
       await page.getByRole('button', { name: 'Skip' }).click()
     }
@@ -311,7 +360,8 @@ async function route(page) {
     const exit = page.getByRole('button', { name: 'Exit casino' })
     await exit.click()
     await page.waitForTimeout(600)
-    await page.getByRole('button', { name: 'Enter casino' }).click()
+    assert.equal(await page.locator('.casino').count(), 0, 'Exit must leave the player outside')
+    await enterCasino(page)
     await page.getByRole('button', { name: 'Skip' }).click()
     await exit.waitFor()
     await page.keyboard.press('Space')
@@ -699,8 +749,8 @@ try {
   const { chromium } = await import('playwright')
   const browser = await chromium.launch()
   async function pair(url, label) {
-    // Avoid competing encoders during the city tour and timed reel captures.
-    if (process.env.REVIEW_CITY || process.env.REVIEW_SLOTS) {
+    // Avoid competing encoders during the city and casino walks.
+    if (process.env.REVIEW_CITY || reviewCasino) {
       const desktop = await record(browser, url, scratch, { width: 1280, height: 720 }, false)
       const mobile = await record(browser, url, scratch, { width: 390, height: 844 }, true)
       return { [`desktop-${label}`]: desktop, [`mobile-${label}`]: mobile }

@@ -59,4 +59,4 @@ Run the browser and online suites in Chromium for simultaneous touches. Inspect 
 
 Touch screens show only connection status and hide the place label. The cable car button still appears at terminals. The smaller stick artwork keeps the original touch area.
 
-The [casino](../casino/README.md) opens from the location button near the Old Town marquee. The city suspends street input during the visit.
+The [casino](../casino/README.md) doors open as a player approaches the Old Town marquee. Walk up through the opening with the keyboard or movement stick to enter. The city suspends street input during the visit.

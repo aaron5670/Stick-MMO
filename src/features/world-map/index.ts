@@ -1,5 +1,4 @@
 import type Phaser from 'phaser'
-import { atCasino } from '../../core/city/casino.ts'
 import { distance } from '../../core/city/navigation.ts'
 import type { Point } from '../../core/city/rift-city.ts'
 import { closestPlace, createTravel } from '../../core/city/travel.ts'
@@ -61,7 +60,10 @@ function keyboard(signal: AbortSignal, cancel: () => void) {
 }
 
 interface CityFeatures {
-  casino: { enter: () => void; update: (dt: number, input: Point) => boolean }
+  casino: {
+    approachDoor: (dt: number, position: Point, input: Point, view: StreetFrame) => void
+    update: (dt: number, input: Point, walkIn: (progress: number) => void) => boolean
+  }
   cues?: ReadonlyMap<number, Cue>
   footsteps?: Footsteps
   link?: CityLink
@@ -98,7 +100,7 @@ export function startCity(
   const render = scenery(scene, signal)
   const travel = createTravel()
   const prediction = movementPrediction(travel.nav)
-  const paint = paintCity(scene, travel, pistol.paint, footsteps)
+  const { paint, walkIn } = paintCity(scene, travel, pistol.paint, footsteps)
   const ui = controls()
   const { follow, touch } = lockCamera(scene, signal, board, pistol, ui.hud)
   let online = false
@@ -128,14 +130,7 @@ export function startCity(
       pending = link.send({ axis: lastAxis })
     }
   })
-  ui.ride.onclick = () => {
-    if (atCasino(travel.feet)) {
-      travel.stop()
-      casino.enter()
-    } else {
-      callCar()
-    }
-  }
+  ui.ride.onclick = callCar
   function localFeet(view: StreetView, latest: StreetView, now: number) {
     // Keep boarding, the cabin and the respawn transition on the street clock.
     // Only ordinary steering can move ahead of confirmed positions.
@@ -190,7 +185,7 @@ export function startCity(
 
   function update(time: number, delta: number) {
     const dt = Math.min(delta, 80) / 1000
-    if (casino.update(dt, axis())) {
+    if (casino.update(dt, axis(), walkIn)) {
       touch.update(true, {})
       lastAxis = [0, 0]
       prediction.reset()
@@ -213,9 +208,10 @@ export function startCity(
     const focus = travel.riding ? travel.cabin : travel.feet
     follow(focus)
     paint(dt, render(focus), view, cues)
-    updateLocation(view)
+    casino.approachDoor(dt, travel.feet, input, view)
+    updateLocation()
   }
-  function updateLocation(view: StreetFrame) {
+  function updateLocation() {
     let { name } = closestPlace(travel.feet)
     if (travel.riding) {
       name = 'Cable Car'
@@ -226,12 +222,7 @@ export function startCity(
     if (ui.location.textContent !== name) {
       ui.location.textContent = name
     }
-    const door = atCasino(travel.feet) && !view.finale
-    const action = door ? 'Enter casino' : 'Ride cable car'
-    if (ui.ride.textContent !== action) {
-      ui.ride.textContent = action
-    }
-    const hidden = knockedOut || !(door || travel.terminal) || travel.waiting || travel.riding
+    const hidden = knockedOut || !travel.terminal || travel.waiting || travel.riding
     if (ui.ride.hidden !== hidden) {
       ui.ride.hidden = hidden
     }

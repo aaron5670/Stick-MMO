@@ -1,7 +1,22 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createCity } from '../server/city.ts'
+import { atCasino, nearCasino } from '../src/core/city/casino.ts'
 import { createTravel } from '../src/core/city/travel.ts'
+
+test('the carpet opens the doors but only the gap between the panels admits a walker', () => {
+  const { nav } = createTravel()
+  assert.ok(nearCasino(317, 966))
+  assert.ok(!nearCasino(317, 995))
+  for (const x of [294, 317, 340]) {
+    assert.ok(nav.open([x, 954]))
+    assert.ok(!nav.open([x, 953]))
+    assert.ok(atCasino([x, 954]))
+    assert.ok(!atCasino([x, 966]))
+  }
+  assert.ok(!atCasino([293, 954]))
+  assert.ok(!atCasino([341, 954]))
+})
 
 test('the room requires the door, cancels fire and isolates indoor movement', () => {
   const city = createCity(11)
@@ -14,17 +29,24 @@ test('the room requires the door, cancels fire and isolates indoor movement', ()
   for (let i = 0; i < 150; i += 1) {
     city.advance()
   }
+  city.input('guest', { casino: true })
+  assert.equal(state().casino, undefined)
+  city.input('guest', { seq: 2, axis: [0, -1] })
+  city.advance()
+  city.advance()
+  assert.ok(atCasino(state().feet))
+  const outside = state().feet
   city.fire('guest', [100, 0])
   city.input('guest', { casino: true })
   city.advance()
   assert.deepEqual(state().casino, [830, 840])
   city.fire('guest', [100, 0])
-  city.input('guest', { seq: 2, axis: [0, -1], indoor: true })
+  city.input('guest', { seq: 3, axis: [0, -1], indoor: true })
   city.advance()
   const sample = state()
   assert.ok(sample.casino[1] < 840)
   assert.equal(sample.shots?.length ?? 0, 0)
-  assert.deepEqual(sample.feet, [317, 966])
+  assert.deepEqual(sample.feet, outside)
   city.input('guest', { casino: false })
   city.fire('guest', [100, 0])
   city.advance()
@@ -45,7 +67,7 @@ test('a seat needs proximity, locks movement and is available again after releas
   }
   for (const id of ['one', 'two']) {
     city.join(id)
-    const path = createTravel().nav.route(city.snapshot(id).feet, [317, 966])
+    const path = createTravel().nav.route(city.snapshot(id).feet, [317, 954])
     city.input(id, { seq: 1, path, ride: false })
     advance(150)
     city.input(id, { casino: true })

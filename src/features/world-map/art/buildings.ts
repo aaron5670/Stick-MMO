@@ -120,11 +120,20 @@ export function casino(p: Pen) {
       line(`M${x + 22} -60v21`, brass, 1)
       oval(x + 22, -37, 4, 5, cream, brass, 1.4)
     }
-    for (const x of [-34, 2]) {
-      box(x, -56, 32, 55, gradient(-56, 0, '#614346', '#2a1c29'), brass, 1.2)
-      line(`M${x + 4} -33l21 -20M${x + 4} -25l26 -24`, '#ffffff27', 3)
+    // The glass slides over this recessed lobby, behind the brass jambs.
+    box(-34, -56, 68, 56, gradient(-56, 0, '#211324', '#653027', '#f69535'), brass, 1.2)
+    path('M-34 0L-13 -21H13L34 0Z', gradient(-21, 0, '#69112d', '#c3112d'), brass, 1)
+    for (const side of [-1, 1]) {
+      local(0, 0, () => {
+        p.c.scale(side, 1)
+        path('M34 -56L15 -47V-21L34 0Z', gradient(-56, 0, '#07332f', '#176252', '#082b2a'), brass, 1)
+        line('M24 -51V-12', brass, 1)
+        box(21, -41, 6, 14, cream, brass, 1, 3)
+        for (const x of [6, 12, 18, 24]) {
+          oval(x, -49 - (x - 6) / 4, 1.2, 1.2, cream, brass, 0.6)
+        }
+      })
     }
-    line('M-6 -19v-12M6 -19v-12', brass, 2.5)
     for (const x of [-142, -41, 41, 142]) {
       box(x - 5, -105, 10, 105, '#074737', brass, 1.2)
       box(x - 7, -11, 14, 11, '#193b32')

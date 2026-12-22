@@ -10,8 +10,15 @@ const centre = 835
 export const casinoSpeed = 245
 // Project both maps at the same walking speed in screen pixels.
 export const casinoUnits = casinoSpeed / streetSpeed
+export const casinoDoor: Point = [317, 950]
+
+export function nearCasino(x: number, y: number) {
+  return Math.abs(x - casinoDoor[0]) <= 36 && y >= casinoDoor[1] && y <= casinoDoor[1] + 44
+}
+
+// Leave room for both feet between the open panels. The wall stops the toes at y = 954.
 export function atCasino([x, y]: Point) {
-  return Math.hypot(x - 317, y - 957) <= 40
+  return Math.abs(x - casinoDoor[0]) <= 23 && y >= casinoDoor[1] && y <= casinoDoor[1] + 5
 }
 
 export const balconyLift = 360

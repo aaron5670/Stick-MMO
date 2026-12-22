@@ -1,13 +1,14 @@
 import type Phaser from 'phaser'
-import { casinoSpeed, casinoUnits, lobby, vipLift, walkCasino } from '../../core/city/casino.ts'
+import { atCasino, casinoSpeed, casinoUnits, lobby, vipLift, walkCasino } from '../../core/city/casino.ts'
 import type { Point } from '../../core/city/rift-city.ts'
 import { focusHeight, streetScale } from '../../core/city/rift-city.ts'
 import { approach } from '../../core/city/travel.ts'
 import { tools } from '../../core/ink.ts'
-import type { CityLink, Pistol } from '../../core/protocol.ts'
+import type { CityLink, Pistol, StreetFrame } from '../../core/protocol.ts'
 import { stick } from '../../core/stick.ts'
 import { champagne } from './champagne.ts'
 import { crowd } from './crowd.ts'
+import { casinoDoors } from './doors.ts'
 import { jackpot } from './jackpot.ts'
 import { buildFloor } from './layout.ts'
 import palace from './palace.png?url'
@@ -102,6 +103,9 @@ export function startCasino(
   const background = new Image()
   let floor: HTMLCanvasElement | undefined
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const doors = casinoDoors(scene, signal)
+  let requested = false
+  let crossing = 0
   let solo = false
   let time = 0
   let feet = lobby
@@ -118,8 +122,19 @@ export function startCasino(
     silence?.()
   }
   signal.addEventListener('abort', close, { once: true })
-  function enter() {
-    if (link?.latest()) {
+  function approachDoor(dt: number, position: Point, input: Point, view: StreetFrame) {
+    const open = doors(dt, position, view, reduced.matches)
+    if (input[1] > -0.5 || !atCasino(position) || view.hp === 0 || view.finale) {
+      requested = false
+      return
+    }
+    const latest = link?.latest()
+    if (requested || !open || (latest && !atCasino(latest.feet))) {
+      return
+    }
+    // Send once per approach, even if the player holds up through the visit.
+    requested = true
+    if (latest && link) {
       link.visit(true)
     } else {
       solo = true
@@ -195,13 +210,14 @@ export function startCasino(
     }
     stride += (Math.hypot(feet[0] - from[0], feet[1] - from[1]) * 0.2) / casinoUnits
   }
-  function update(dt: number, input: Point) {
+  function update(dt: number, input: Point, walkIn: (progress: number) => void) {
     const view = link?.latest()
     if (view) {
       solo = false
     }
     if (!(solo || view?.casino) || view?.finale) {
-      if (!panel.hidden) {
+      if (crossing || !panel.hidden) {
+        crossing = 0
         if (view?.casino) {
           link?.visit(false)
         }
@@ -210,6 +226,11 @@ export function startCasino(
       return false
     }
     if (panel.hidden) {
+      if (!reduced.matches && crossing < 1) {
+        crossing = Math.min(1, crossing + dt / 0.2)
+        walkIn(crossing)
+        return true
+      }
       begin()
     }
     link?.sample()
@@ -247,5 +268,5 @@ export function startCasino(
       draw(w, h, Math.hypot(...axis) > 0, bank.update(feet, dt))
     }
   }
-  return { enter, update }
+  return { approachDoor, update }
 }

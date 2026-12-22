@@ -317,7 +317,16 @@ export function paintCity(scene: Phaser.Scene, travel: Travel, pistol: PaintPist
   }
   let last = travel.feet
   let idle = 0
-  return (dt: number, obscured: boolean, view: StreetFrame, cues?: ReadonlyMap<number, Cue>) => {
+  let lastPose: Pose | undefined
+  // Finish the stride beyond the street collision edge only after admission.
+  function walkIn(progress: number) {
+    const step = 18 * progress
+    hero.setY(travel.feet[1] - step).setAlpha(1 - progress ** 3)
+    hero.scaleX = Math.sign(hero.scaleX) * (1 - 0.24 * progress)
+    hero.scaleY = Math.abs(hero.scaleX)
+    figure(hero, 0x06_8d_ff, (travel.stride + step) * 0.2, true, lastPose, 'player')
+  }
+  function paint(dt: number, obscured: boolean, view: StreetFrame, cues?: ReadonlyMap<number, Cue>) {
     idle += dt
     const ms = view.tick * tickMs
     const { positions, social } = sampleStreet(ms, view)
@@ -346,13 +355,16 @@ export function paintCity(scene: Phaser.Scene, travel: Travel, pistol: PaintPist
       defeated(view.tick, view.respawnTick)
     )
     hero
+      .setAlpha(1)
+      .setScale(Math.sign(hero.scaleX), 1)
       .setVisible(visible)
       .setPosition(...feet)
       .setDepth(depth(feet) + 1)
     if (feet[0] !== last[0]) {
       hero.scaleX = feet[0] > last[0] ? 1 : -1
     }
-    figure(hero, 0x06_8d_ff, moving ? stride * 0.2 : idle * 2, moving, poses.get(0), 'hero')
+    lastPose = poses.get(0)
+    figure(hero, 0x06_8d_ff, moving ? stride * 0.2 : idle * 2, moving, lastPose, 'hero')
     echo.setVisible(obscured && visible)
     if (echo.visible) {
       echo.setPosition(...feet).setAlpha(0.76)
@@ -365,4 +377,5 @@ export function paintCity(scene: Phaser.Scene, travel: Travel, pistol: PaintPist
     pointer.setVisible(riding).setPosition(cabin.x, cabin.y - 16)
     routeLine(trail, feet, path)
   }
+  return { paint, walkIn }
 }

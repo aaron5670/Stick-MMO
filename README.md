@@ -41,7 +41,7 @@ You can aim while running. The [pistol](src/features/pistol/README.md) fires imm
 
 ## Rift City Casino
 
-Look for the red curtains under the **CASINO** sign in Old Town and choose **Enter casino**. The guard sweeps you with a cyan scanner. It turns red. He has a few words about that pistol.
+Look for the red curtains under the **CASINO** sign in Old Town and step onto the red carpet. The glass doors slide apart. Keep walking up through the opening to enter. The guard sweeps you with a cyan scanner. It turns red. He has a few words about that pistol.
 
 ![The guard scans the blue player, who heads past the champagne fountain to Flush Funds and hits triple sevens.](docs/readme/flush-funds.gif)
 
