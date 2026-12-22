@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createTable, total } from '../../core/city/blackjack.ts'
+import { createBlackjack, total } from '../../core/city/blackjack.ts'
 
 function game(cards, players = [1]) {
-  const table = createTable(() => cards.toReversed())
+  const feet = [560, 855]
+  const table = createBlackjack(() => cards.toReversed())
   let now = 0
-  const view = (id = 1) => table.view(id, now)
+  const view = (id = 1) => table.view(id, feet, now)
   function send(play, id = 1, from = view(id)) {
-    table.command(id, { play, round: from.round, step: from.step }, now)
+    table.command(id, feet, { play, round: from.round, step: from.step }, now)
   }
   function wait(ms) {
     now += ms
@@ -194,4 +195,47 @@ test('only a net house loss strips the dealer, even after a winner leaves', () =
   assert.equal(view().houseLost, true)
   wait(4100)
   assert.equal(view().houseLost, false)
+})
+
+test('balcony bankrolls survive switching games, only refill below minimum and clear on disconnect', () => {
+  const games = createBlackjack(() => [8, 7, 9, 5])
+  let time = 0
+  function playAt(tier, feet, credit) {
+    const view = () => games.view(1, feet, time)
+    function send(play) {
+      const { round, step } = view()
+      games.command(1, feet, { tier, play, round, step }, time)
+    }
+    function wait(ms) {
+      time += ms
+      games.advance(time)
+    }
+    send('join')
+    send('refill')
+    assert.equal(view().balance, credit)
+    for (const remaining of [credit / 2, 0]) {
+      send(credit / 2)
+      wait(1500)
+      send('stand')
+      wait(900)
+      assert.equal(view().balance, remaining)
+      wait(4100)
+      send('leave')
+      send('join')
+      assert.equal(view().balance, remaining)
+    }
+    send('refill')
+    send('refill')
+    assert.equal(view().balance, credit)
+    send(credit / 2)
+    send('leave')
+  }
+  playAt(1, [1120, 75], 1000)
+  playAt(2, [1283, 75], 10_000)
+  assert.equal(games.view(1, [560, 855], time).balance, 100)
+  assert.equal(games.view(1, [1120, 75], time).balance, 500)
+  assert.equal(games.view(1, [1283, 75], time).balance, 5000)
+  games.disconnect(1, time)
+  assert.equal(games.view(1, [1120, 75], time).balance, 1000)
+  assert.equal(games.view(1, [1283, 75], time).balance, 10_000)
 })

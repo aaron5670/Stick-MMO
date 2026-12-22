@@ -50,7 +50,7 @@ export interface Snapshot {
   down?: number[]
   feet: Point
   finale?: Finale
-  guests?: [number, Point, number?][]
+  guests?: [number, Point, number?, Point?][]
   healing?: { at: number; amount: number }
   hearts?: Point[]
   hp?: number

@@ -1,5 +1,5 @@
 import type { Play, Seat, TableView } from '../../core/city/blackjack.ts'
-import { canSplit, natural, stakes, total } from '../../core/city/blackjack.ts'
+import { canSplit, natural, tables, total } from '../../core/city/blackjack.ts'
 import { profit } from './felt.ts'
 import { token } from './stage.ts'
 
@@ -19,7 +19,7 @@ function status(v: TableView, me: Seat) {
     if (hand) {
       return 'Bet locked · Waiting for bets'
     }
-    return v.balance < 2 ? 'Flat broke?' : 'Choose your bet'
+    return v.balance < tables[v.tier].stakes[0] ? 'Flat broke?' : 'Choose your bet'
   }
   if (!hand) {
     return 'You’re in next round'
@@ -71,6 +71,8 @@ function button(label: string, action: () => void) {
 }
 
 export function controls(dialog: HTMLDialogElement, send: (play: Play) => void) {
+  let tier = -1
+  let { stakes } = tables[0]
   let selected = 10
   let confirmUntil = 0
   let risk = false
@@ -98,11 +100,10 @@ export function controls(dialog: HTMLDialogElement, send: (play: Play) => void) 
   hint.className = 'bj-hint'
   const buttons = document.createElement('div')
   buttons.className = 'bj-actions'
-  const chips = stakes.map((n) => {
+  const chips = stakes.map((n, i) => {
     const chip = button(String(n), () => {
-      selected = n
+      selected = stakes[i]
     })
-    chip.setAttribute('aria-label', `Bet ${n}`)
     chip.className = 'bj-chip'
     return chip
   })
@@ -119,7 +120,22 @@ export function controls(dialog: HTMLDialogElement, send: (play: Play) => void) 
   rail.append(cash, message, clock, buttons, hint)
   dialog.append(exit, rail)
   let last = ''
+  function changeTable(index: number) {
+    tier = index
+    ;({ stakes } = tables[tier])
+    ;[, selected] = stakes
+    dialog.dataset.tier = String(tier)
+    refill.textContent = `Bailout +${tables[tier].credit}`
+    for (const [i, chip] of chips.entries()) {
+      chip.textContent = String(stakes[i])
+      chip.setAttribute('aria-label', `Bet ${stakes[i]}`)
+    }
+    last = ''
+  }
   function update(v: TableView, me: Seat, t: number) {
+    if (tier !== v.tier) {
+      changeTable(v.tier)
+    }
     risk = !!me.hands.length && v.phase !== 'bets' && v.phase !== 'result'
     const warning = risk && performance.now() < confirmUntil
     if (ctx) {

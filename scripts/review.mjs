@@ -84,8 +84,8 @@ function reviewFixture(dir) {
       writeFileSync(
         table,
         readFileSync(table, 'utf8').replace(
-          'const solo = createTable()',
-          'let deals = 0; const solo = createTable(() => deals++ ? [10, 8, 7, 9, 5] : [9, 6, 5, 22, 4])'
+          'const solo = createBlackjack()',
+          'let deals = 0; const solo = createBlackjack(() => deals++ ? [10, 8, 7, 9, 5] : [9, 6, 5, 22, 4])'
         )
       )
     }
@@ -96,14 +96,6 @@ function reviewFixture(dir) {
       readFileSync(street, 'utf8').replace(
         'updateLocation()',
         '$&\n    ui.hud.dataset.y = String(travel.feet[1])'
-      )
-    )
-    const casino = resolve(root, 'src/features/casino/index.ts')
-    writeFileSync(
-      casino,
-      readFileSync(casino, 'utf8').replace(
-        'move(axis, dt)',
-        'move(axis, dt)\n panel.dataset.feet = JSON.stringify(feet)'
       )
     )
     return root
@@ -119,6 +111,16 @@ function reviewFixture(dir) {
 function build(cwd) {
   if (reviewCasino) {
     assert.notEqual(cwd, '.')
+    if (cwd.endsWith('/round') || process.env.REVIEW_BLACKJACK === 'balcony') {
+      const casino = resolve(cwd, 'src/features/casino/index.ts')
+      writeFileSync(
+        casino,
+        readFileSync(casino, 'utf8').replace(
+          'move(axis, dt)',
+          'move(axis, dt)\n panel.dataset.feet = JSON.stringify(feet)'
+        )
+      )
+    }
     const source = resolve(cwd, 'src/core/city/rift-city.ts')
     writeFileSync(
       source,
@@ -408,6 +410,53 @@ async function reviewRoulette(page) {
   await page.locator('.wheel-prompt').waitFor()
 }
 
+async function reviewBalcony(page, shot, mobile) {
+  const walk = (key, axis, goal) => casinoWalk(page, key, axis, goal)
+  await walk('d', 0, 1000)
+  await walk('w', 1, 380)
+  await walk('d', 0, 1476)
+  await walk('w', 1, 76)
+  const before = page.url().includes('/base/dist/')
+  const press = async (name) => {
+    const button = page.getByRole('button', { name, exact: true })
+    if (mobile) {
+      await button.tap()
+    } else {
+      await button.click()
+    }
+  }
+  async function visit(name, x, bet, action, balance) {
+    await walk('a', 0, x)
+    const slug = name.toLowerCase().replaceAll(' ', '-')
+    if (before) {
+      await page.waitForTimeout(900)
+      return
+    }
+    const prompt = page.locator('.bj-prompt')
+    await prompt.filter({ hasText: name }).waitFor({ timeout: 3000 })
+    await shot(`${slug}-floor`, 580)
+    if (mobile) {
+      await prompt.tap()
+    } else {
+      await page.keyboard.press('e')
+    }
+    await page.getByRole('dialog', { name: `${name} Blackjack`, exact: true }).waitFor({ timeout: 3000 })
+    await shot(`${slug}-bets`, 650)
+    await press(`Bet ${bet}`)
+    await press(`Deal · ${bet}`)
+    await page.getByRole('button', { name: action, exact: true }).waitFor({ timeout: 3000 })
+    await shot(`${slug}-play`, 550)
+    await press(action)
+    await page.locator('.blackjack[data-phase="result"]').waitFor({ timeout: 3000 })
+    assert.equal(await page.locator('.blackjack strong').textContent(), String(balance))
+    await shot(`${slug}-result`, 1150)
+    await press('Leave table')
+    await prompt.waitFor({ timeout: 3000 })
+  }
+  await visit('Extreme High Roller', 1285, 5000, 'Double', 20_000)
+  await visit('High Roller', 1125, 500, 'Hit', 500)
+}
+
 async function reviewBlackjack(page) {
   const mobile = page.viewportSize().width < 500
   const shot = async (name, delay) => {
@@ -417,6 +466,9 @@ async function reviewBlackjack(page) {
   await enterCasino(page)
   await page.getByRole('button', { name: 'Skip' }).click()
   await page.getByRole('button', { name: 'Exit casino' }).waitFor()
+  if (process.env.REVIEW_BLACKJACK === 'balcony') {
+    return reviewBalcony(page, shot, mobile)
+  }
   await page.keyboard.down('a')
   await page.waitForTimeout(1020)
   await page.keyboard.up('a')

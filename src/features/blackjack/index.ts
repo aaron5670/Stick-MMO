@@ -1,6 +1,6 @@
 import type Phaser from 'phaser'
 import type { Play, Seat } from '../../core/city/blackjack.ts'
-import { chairs, createTable, nearBlackjack } from '../../core/city/blackjack.ts'
+import { createBlackjack, nearbyTable, tables } from '../../core/city/blackjack.ts'
 import type { Point } from '../../core/city/rift-city.ts'
 import type { Pen } from '../../core/ink.ts'
 import type { CityLink } from '../../core/protocol.ts'
@@ -35,7 +35,7 @@ function audio(scene: Phaser.Scene) {
 }
 
 export function startBlackjack(scene: Phaser.Scene, signal: AbortSignal, link?: CityLink) {
-  const solo = createTable()
+  const solo = createBlackjack()
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const prompt = document.createElement('button')
   prompt.type = 'button'
@@ -43,14 +43,14 @@ export function startBlackjack(scene: Phaser.Scene, signal: AbortSignal, link?: 
   prompt.hidden = true
   const dialog = document.createElement('dialog')
   dialog.className = 'blackjack'
-  dialog.setAttribute('aria-label', 'Strip Blackjack')
   const canvas = document.createElement('canvas')
   canvas.tabIndex = -1
   dialog.append(canvas)
   const show = felt(canvas)
   const note = audio(scene)
   let time = 0
-  let view = solo.view(0, 0)
+  let feet: Point = [0, 0]
+  let view = solo.view(0, feet, 0)
   let since = 0
   let previous = ''
   let beat = -1
@@ -59,11 +59,11 @@ export function startBlackjack(scene: Phaser.Scene, signal: AbortSignal, link?: 
     if (!scene.sys.isActive()) {
       return
     }
-    const decision = { play, round: view.round, step: view.step }
+    const decision = { play, tier: view.tier, round: view.round, step: view.step }
     if (link?.latest()) {
       link.blackjack(decision)
     } else {
-      solo.command(0, decision, time * 1000)
+      solo.command(0, feet, decision, time * 1000)
     }
   }
   const bar = controls(dialog, send)
@@ -104,6 +104,7 @@ export function startBlackjack(scene: Phaser.Scene, signal: AbortSignal, link?: 
 
   function present(me: Seat) {
     if (!dialog.open) {
+      dialog.setAttribute('aria-label', `${tables[view.tier].name} Blackjack`)
       document.body.append(dialog)
       dialog.showModal()
       canvas.focus({ preventScroll: true })
@@ -139,15 +140,18 @@ export function startBlackjack(scene: Phaser.Scene, signal: AbortSignal, link?: 
     return elapsed
   }
 
-  function update(feet: Point, dt: number) {
+  function update(position: Point, dt: number) {
+    feet = position
     time += dt
     const live = link?.latest()
     if (!live) {
       solo.advance(time * 1000)
     }
-    view = live?.blackjack ?? solo.view(0, time * 1000)
+    const snapshot = live?.blackjack
+    const outdated = !!live && snapshot?.tier === undefined
+    view = snapshot && !outdated ? snapshot : solo.view(0, feet, time * 1000)
     const me = view.seats.find((seat) => seat.id === (live?.id ?? 0))
-    prompt.hidden = !!me || !nearBlackjack(feet)
+    prompt.hidden = !!me || nearbyTable(feet) !== view.tier
     if (me) {
       present(me)
       return true
@@ -156,7 +160,7 @@ export function startBlackjack(scene: Phaser.Scene, signal: AbortSignal, link?: 
       hide()
     }
     if (!prompt.hidden) {
-      offer(!!(live && !live.blackjack))
+      offer(outdated)
     }
     return false
   }
@@ -164,17 +168,21 @@ export function startBlackjack(scene: Phaser.Scene, signal: AbortSignal, link?: 
     if (!prompt.isConnected) {
       document.body.append(prompt)
     }
-    prompt.disabled = view.seats.length >= chairs.length || outdated
+    prompt.disabled = view.seats.length >= tables[view.tier].seats.length || outdated
     const prefix = matchMedia('(pointer:coarse)').matches ? '' : '[E] '
-    const closedLabel = outdated ? 'Table closed' : 'Blackjack · Full'
-    prompt.textContent = prompt.disabled ? closedLabel : `${prefix}Blackjack · ${view.seats.length}/3`
+    const title = view.tier ? tables[view.tier].name : 'Blackjack'
+    const count = prompt.disabled ? 'Full' : `${view.seats.length}/3`
+    prompt.textContent = outdated ? 'Table closed' : `${prefix}${title} · ${count}`
   }
   function paint(p: Pen) {
     floor(p, reduced.matches ? 0 : time)
     if (!prompt.hidden) {
-      const anchor = p.c.getTransform().transformPoint({ x: 480, y: 636 })
-      prompt.style.left = `${Math.max(95, Math.min(p.c.canvas.width - 95, anchor.x))}px`
-      prompt.style.top = `${Math.max(83, anchor.y)}px`
+      const [x, y] = tables[view.tier].prompt
+      const anchor = p.c.getTransform().transformPoint({ x, y })
+      const edge = prompt.offsetWidth / 2 + 6
+      prompt.style.left = `${Math.max(edge, Math.min(p.c.canvas.width - edge, anchor.x))}px`
+      const top = view.tier && anchor.y < 60 ? p.c.canvas.height - 80 : Math.max(83, anchor.y)
+      prompt.style.top = `${top}px`
     }
   }
   return { close, update, paint }

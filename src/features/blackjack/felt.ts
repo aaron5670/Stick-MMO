@@ -104,6 +104,12 @@ function joke(view: TableView, seat: Seat) {
   const i = (view.round - 1) % 3
   switch (view.phase) {
     case 'bets':
+      if (view.tier === 1) {
+        return 'Champagne’s free. Pants cost extra.'
+      }
+      if (view.tier === 2) {
+        return 'Your yacht or your thong. Pick one.'
+      }
       return ['Lose a hand. Strip, asshole.', 'Last guy paid in ass cheeks.', 'No pants. No refunds.'][i]
     case 'deal':
       return 'I shuffle. You undress.'
@@ -180,6 +186,7 @@ export function felt(canvas: HTMLCanvasElement) {
   const p = pen(canvas)
   const background = document.createElement('canvas')
   const art = pen(background)
+  let tier = -1
   let round = 0
   let width = 0
   let height = 0
@@ -194,7 +201,7 @@ export function felt(canvas: HTMLCanvasElement) {
     return t - (changed.get(key) ?? t)
   }
   return (v: TableView, me: Seat, t: number, elapsed: number, reduce: boolean) => {
-    if (round !== v.round) {
+    if (tier !== v.tier || round !== v.round) {
       ;({ round } = v)
       ages.clear()
       changed.clear()
@@ -203,7 +210,8 @@ export function felt(canvas: HTMLCanvasElement) {
     const h = canvas.clientHeight
     const tall = h > w * 1.08
     const pixel = Math.min(2, window.devicePixelRatio)
-    if (w !== width || h !== height) {
+    if (tier !== v.tier || w !== width || h !== height) {
+      ;({ tier } = v)
       width = w
       height = h
       for (const layer of [p, art]) {
@@ -213,7 +221,7 @@ export function felt(canvas: HTMLCanvasElement) {
         layer.c.lineJoin = 'round'
         layer.c.lineCap = 'round'
       }
-      stage(art, w, h, tall)
+      stage(art, w, h, tall, tier)
     }
     p.c.clearRect(0, 0, w, h)
     p.c.drawImage(background, 0, 0, w, h)
@@ -249,7 +257,7 @@ interface Frame {
 }
 function showHouse({ p, w, h, v, me, t, elapsed, reduce, tall, size, count, deal, age }: Frame) {
   const reach = deal && !reduce ? Math.sin((Math.min(elapsed, 0.32 * count) * Math.PI) / 0.16) ** 2 : 0
-  dealer(p, w / 2, h * 0.27, Math.min(h / 292, w / 291), reduce ? 0 : t, reach, v.houseStripped)
+  dealer(p, w / 2, h * 0.27, Math.min(h / 292, w / 291), reduce ? 0 : t, reach, v.houseStripped, v.tier)
   if (v.houseLost && !reduce && elapsed < 1.6) {
     p.local(w / 2, h * 0.27, () => {
       const k = Math.min(h / 340, w / 420)

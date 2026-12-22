@@ -69,12 +69,6 @@ function balcony(p: Pen, t: number) {
   guest(p, 549, 362, amber, 1.2, t, 0, 0.65)
   const sway = Math.sin(t * 0.54)
   guest(p, 586 + 48 * sway, 390, pink, 1.08, t, Math.sin(t * 10) * 3 * Math.cos(t * 0.54))
-  for (const x of [1120, 1282]) {
-    seated(p, x, 337, mint, t)
-    seated(p, x - 62, 355, amber, t)
-    seated(p, x + 62, 355, pink, t)
-    seated(p, x - 16, 383, violet, t)
-  }
 }
 
 function surprise(p: Pen, x: number, y: number, amount: number) {

@@ -47,7 +47,7 @@ Look for the red curtains under the **CASINO** sign in Old Town and step onto th
 
 _Recorded in-game with a jackpot staged for the demo. Two credits in, 500 out._
 
-**Play [Strip Blackjack](src/features/blackjack/README.md).** Turn left at reception. Walk up to the flaming skull, press **E** or tap **Blackjack**, pick a chip and tap **Deal**. Play solo or share the same dealer with two friends. Each player gets 100 free table credits per session.
+**Play [Strip Blackjack](src/features/blackjack/README.md).** Turn left at reception. Walk up to the flaming skull, press **E** or tap **Blackjack**, pick a chip and tap **Deal**. Play solo or share the same dealer with two friends. Start with 100 play credits here. Upstairs, the green High Roller table starts you with 1,000 and the red Extreme High Roller table with 10,000. Each dealer runs independent rounds.
 
 **Take a seat.** Turn right at reception. Walk up to any of the five red stools and press **E** or tap **Play slots**. Each seat fits one player. That pink machine spitting out IOUs? That's the printer.
 
@@ -136,7 +136,7 @@ Use `REVIEW_START=1 npm run review` for the [start screen](src/features/start-sc
 
 Use `REVIEW_STICKS=1 npm run review` for two-thumb movement and aim in portrait and landscape alongside held mouse and Space shots on desktop.
 
-Use `REVIEW_BLACKJACK=1 npm run review` for a double down, payout, bust and return to the floor. Use `REVIEW_CASINO=1 npm run review` for the security check, casino floor and VIP lounge. Use `REVIEW_SLOTS=1 npm run review` for a full spin and cash-out. Only the temporary recordings use fixed blackjack deals and a triple-seven spin.
+Use `REVIEW_BLACKJACK=balcony npm run review` for both high-roller tables or `REVIEW_BLACKJACK=1 npm run review` for a double down, payout, bust and return to the floor. Use `REVIEW_CASINO=1 npm run review` for the security check, casino floor and VIP lounge. Use `REVIEW_SLOTS=1 npm run review` for a full spin and cash-out. Only the temporary recordings use fixed blackjack deals and a triple-seven spin.
 
 Use `REVIEW_CITY=1 npm run review` for the [City Director](src/features/city-director/README.md) route. The offline camera watches a stall queue and follows a diner group towards the casino.
 

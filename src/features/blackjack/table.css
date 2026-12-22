@@ -170,3 +170,20 @@
     padding-top: 5px;
   }
 }
+
+.blackjack[data-tier="1"] footer {
+  background: linear-gradient(#125749, #092123 42%, #081417);
+}
+.blackjack[data-tier="2"] footer {
+  background: linear-gradient(#801331, #310c22 42%, #19081a);
+}
+.blackjack[data-tier="2"] .bj-chip {
+  font-size: clamp(11px, 2vmin, 18px);
+  border-width: 4px;
+}
+@media (max-width: 380px) {
+  .blackjack[data-tier="2"] .bj-primary {
+    padding: 0 4px;
+    font-size: 11px;
+  }
+}

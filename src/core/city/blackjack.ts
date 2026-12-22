@@ -1,13 +1,61 @@
 import type { Point } from './rift-city.ts'
 
-export const chairs: Point[] = [
-  [390, 866],
-  [474, 848],
-  [560, 834],
+interface Table {
+  credit: number
+  name: string
+  prompt: Point
+  seats: Point[]
+  stakes: number[]
+}
+
+export const tables: Table[] = [
+  {
+    name: 'Strip',
+    seats: [
+      [390, 866],
+      [474, 848],
+      [560, 834],
+    ],
+    prompt: [480, 636],
+    stakes: [2, 10, 20, 50],
+    credit: 100,
+  },
+  {
+    name: 'High Roller',
+    seats: [
+      [1058, 28],
+      [1124, 38],
+      [1172, 28],
+    ],
+    prompt: [1120, -143],
+    stakes: [20, 100, 200, 500],
+    credit: 1000,
+  },
+  {
+    name: 'Extreme High Roller',
+    seats: [
+      [1220, 25],
+      [1270, 35],
+      [1344, 25],
+    ],
+    prompt: [1283, -143],
+    stakes: [200, 1000, 2000, 5000],
+    credit: 10_000,
+  },
 ]
-export const stakes = [2, 10, 20, 50]
-export function nearBlackjack([x, y]: Point) {
-  return chairs.some(([cx, cy]) => y >= cy - 72 && Math.hypot(x - cx, y - cy) <= 94)
+
+// The two balcony tables share an aisle. Use the closest centre in the overlap.
+export function nearbyTable([x, y]: Point) {
+  if (tables[0].seats.some(([cx, cy]) => y >= cy - 72 && Math.hypot(x - cx, y - cy) <= 94)) {
+    return 0
+  }
+  if (y < 10 || y > 90) {
+    return
+  }
+  const tier = x < (tables[1].prompt[0] + tables[2].prompt[0]) / 2 ? 1 : 2
+  if (Math.abs(x - tables[tier].prompt[0]) <= 104) {
+    return tier
+  }
 }
 
 export interface Hand {
@@ -32,6 +80,7 @@ export interface TableView {
   seats: Seat[]
   seconds: number
   step: number
+  tier: number
   turn: number
 }
 export type Play = 'join' | 'leave' | 'stand' | 'hit' | 'double' | 'split' | 'refill' | number
@@ -39,6 +88,7 @@ export interface Decision {
   play: Play
   round: number
   step: number
+  tier: number
 }
 
 // Each card is suit * 13 + rank, starting with ace. Only the public view uses -1.
@@ -85,7 +135,8 @@ export function canSplit(seat: Seat, hand: Hand) {
 }
 
 // One instance per room or standalone scene. Only this clock advances play and transfers chips.
-export function createTable(shuffle = shuffled) {
+function createTable(shuffle: () => number[], tier: number) {
+  const { stakes, credit, seats: chairs } = tables[tier]
   const wallets = new Map<number, number>()
   const seats: Seat[] = []
   const idle = new Map<number, number>()
@@ -98,7 +149,7 @@ export function createTable(shuffle = shuffled) {
   let round = 1
   let step = 0
   let turn = -1
-  const balance = (id: number) => wallets.get(id) ?? 100
+  const balance = (id: number) => wallets.get(id) ?? credit
   const seated = (id: number) => seats.find((s) => s.id === id)
   const draw = () => deck.pop() as number
 
@@ -238,7 +289,7 @@ export function createTable(shuffle = shuffled) {
       return
     }
     if (play === 'refill' && cash < stakes[0]) {
-      wallets.set(id, cash + 100)
+      wallets.set(id, cash + credit)
     } else if (typeof play === 'number' && stakes.includes(play) && cash >= play) {
       wallets.set(id, cash - play)
       hands.push({ bet: play, cards: [], done: false })
@@ -300,6 +351,7 @@ export function createTable(shuffle = shuffled) {
   function view(id: number, now: number): TableView {
     const hidden = phase === 'deal' || phase === 'play'
     return {
+      tier,
       balance: balance(id),
       houseStripped,
       houseLost,
@@ -317,4 +369,52 @@ export function createTable(shuffle = shuffled) {
     wallets.delete(id)
   }
   return { advance, command, disconnect, leave, seated, view }
+}
+
+// A session may sit at only one table. Validate both the physical location and
+// the decision's destination, since different dealers can share a round number.
+export function createBlackjack(shuffle = shuffled) {
+  const games = tables.map((_, tier) => createTable(shuffle, tier))
+  const current = (id: number) => games.findIndex((game) => game.seated(id))
+  function command(id: number, feet: Point, value: unknown, now: number) {
+    if (!value || typeof value !== 'object') {
+      return
+    }
+    const tier = nearbyTable(feet)
+    const target = 'tier' in value ? value.tier : 0
+    if (tier === undefined || target !== tier) {
+      return
+    }
+    const active = current(id)
+    if (active < 0 || active === tier) {
+      games[tier].command(id, value, now)
+    }
+  }
+  function chair(id: number) {
+    const tier = current(id)
+    const seat = games[tier]?.seated(id)
+    return seat && tables[tier].seats[seat.chair]
+  }
+  return {
+    command,
+    chair,
+    seated: (id: number) => current(id) >= 0,
+    view(id: number, feet: Point, now: number) {
+      const active = current(id)
+      return games[active >= 0 ? active : (nearbyTable(feet) ?? 0)].view(id, now)
+    },
+    advance(now: number) {
+      for (const game of games) {
+        game.advance(now)
+      }
+    },
+    leave(id: number, now: number) {
+      games[current(id)]?.leave(id, now)
+    },
+    disconnect(id: number, now: number) {
+      for (const game of games) {
+        game.disconnect(id, now)
+      }
+    },
+  }
 }

@@ -1,5 +1,5 @@
 import { bearing } from '../src/core/city/bearing.ts'
-import { createTable, nearBlackjack } from '../src/core/city/blackjack.ts'
+import { createBlackjack } from '../src/core/city/blackjack.ts'
 import { atCasino, lobby, nearbySeat, walkCasino } from '../src/core/city/casino.ts'
 import { cityMask, footprint, overlap } from '../src/core/city/collision.ts'
 import { encounters } from '../src/core/city/encounters.ts'
@@ -186,7 +186,7 @@ function* arrivals([cx, cy]: Point): Generator<Point> {
 }
 
 export function createCity(seed?: number, round = createRound()) {
-  const table = createTable()
+  const table = createBlackjack()
   const wheel = createWheel()
   const players = new Map<string, Walker>()
   const byId = new Map<number, Walker>()
@@ -385,8 +385,8 @@ export function createCity(seed?: number, round = createRound()) {
   }
 
   function blackjackInput(player: Walker, feet: Point, action: unknown) {
-    if (player.seat === undefined && !round.finale && nearBlackjack(feet)) {
-      table.command(player.id, action, tick * tickMs)
+    if (player.seat === undefined && !round.finale) {
+      table.command(player.id, feet, action, tick * tickMs)
       if (table.seated(player.id)) {
         player.axis = idle
         player.pending = undefined
@@ -723,16 +723,20 @@ export function createCity(seed?: number, round = createRound()) {
       if (other === viewer || !other.casino) {
         continue
       }
-      const guest: [number, Point, number?] = [other.id, other.casino]
+      const guest: (typeof guests)[number] = [other.id, other.casino]
       if (other.seat !== undefined) {
         guest.push(other.seat)
+      }
+      const chair = table.chair(other.id)
+      if (chair) {
+        guest[3] = chair
       }
       guests.push(guest)
     }
     return {
       casino: viewer.casino,
       roulette: wheel.view(viewer.id, tick * tickMs),
-      blackjack: table.view(viewer.id, tick * tickMs),
+      blackjack: table.view(viewer.id, viewer.casino, tick * tickMs),
       guests,
       ...(viewer.seat === undefined ? {} : { seat: viewer.seat }),
     }

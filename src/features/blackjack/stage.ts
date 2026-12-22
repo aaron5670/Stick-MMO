@@ -1,3 +1,4 @@
+import { tables } from '../../core/city/blackjack.ts'
 import type { Pen } from '../../core/ink.ts'
 import { finger } from './cast.ts'
 import coin from './coin-spin.png?url'
@@ -39,7 +40,32 @@ export const confetti = sheet(paper, 200, 140, 9, 103)
 export const token = sheet(coin, 56, 56, 7, 48)
 const head = sheet(skull, 96, 132, 10, 72)
 
-export function dealer(p: Pen, x: number, y: number, size: number, t: number, reach: number, level = 0) {
+function regalia(p: Pen, tier: number) {
+  if (tier === 1) {
+    p.path('M-14 -39H14L11 -31H4L0 -36L-4 -31H-11Z', '#022525', gold, 1.3)
+    p.line('M-10 -34l3 -3M6 -34l3 -3', '#64ffd9', 1.8)
+  } else if (tier === 2) {
+    p.path(
+      'M-12 -45L-16 -60L-7 -53L0 -65L7 -53L16 -60L12 -45Z',
+      p.gradient(-62, -45, cream, gold, '#e57612'),
+      ink,
+      1.8
+    )
+    p.line('M-11 -48H11', cream, 1.5)
+    p.path('M0 -56L4 -51L0 -46L-4 -51Z', '#ff004f', ink, 1.2)
+  }
+}
+
+export function dealer(
+  p: Pen,
+  x: number,
+  y: number,
+  size: number,
+  t: number,
+  reach: number,
+  level = 0,
+  tier = 0
+) {
   const { c, local, line, path, box, gradient } = p
   local(x, y, () => {
     c.scale(size, size)
@@ -68,10 +94,37 @@ export function dealer(p: Pen, x: number, y: number, size: number, t: number, re
       p.text('CENSORED', 0, -1, 7, cream, 'system-ui')
     }
     head(c, 0, -44, 1, t)
+    regalia(p, tier)
   })
 }
 
+const feltColors = [
+  ['#782267', '#421447', '#170929'],
+  ['#088e77', '#044946', '#021723'],
+  ['#bf1841', '#710e32', '#23061e'],
+]
+
+function balcony(p: Pen, tier: number, t: number) {
+  const {
+    name,
+    prompt: [x],
+    stakes,
+  } = tables[tier]
+  const [light, dark] = feltColors[tier]
+  const y = -94
+  dealer(p, x, -23, 0.77, t + tier, 0, 0, tier)
+  p.box(x - 74, y - 16, 148, 32, p.gradient(y - 16, y + 16, light, dark), ink, 4, 8)
+  p.box(x - 74, y - 16, 148, 32, '', gold, 1.6, 8)
+  p.text(name.toUpperCase(), x, y - 2, tier === 1 ? 13 : 10.4, cream, 'system-ui')
+  p.text(`♦  ${stakes[0]} – ${stakes.at(-1)}  ♦`, x, y + 10, 10, gold, 'system-ui')
+  for (const side of [-1, 1]) {
+    p.oval(x + side * 66, y + 6, 2.4, 2.4, Math.sin(t * 4 + side) > 0 ? cream : gold, ink, 0.5)
+  }
+}
+
 export function floor(p: Pen, t: number) {
+  balcony(p, 1, t)
+  balcony(p, 2, t)
   const { oval, gradient, line } = p
   dealer(p, 428, 730, 0.86, t, 0)
   line('M474 834V863', ink, 9)
@@ -83,7 +136,7 @@ export function floor(p: Pen, t: number) {
   oval(474, 833, 21, 10, gradient(823, 843, '#dc1b32', '#870219'), '#ffb32a', 1.5)
 }
 
-function marquee(p: Pen, x: number, y: number, scale: number) {
+function marquee(p: Pen, x: number, y: number, scale: number, tier: number) {
   const { c, box, gradient, oval, text } = p
   p.local(x, y, () => {
     c.rotate(-0.055)
@@ -96,7 +149,9 @@ function marquee(p: Pen, x: number, y: number, scale: number) {
         oval(i * 21, row, 3.8, 3.8, cream, '#b06910', 1)
       }
     }
-    text('★  STRIP  ★', 0, -14, 29, '#ffdb68', 'system-ui')
+    const name = tables[tier].name.toUpperCase()
+    const title = tier === 2 ? name : `★  ${name}  ★`
+    text(title, 0, -14, [29, 23, 19][tier], '#ffdb68', 'system-ui')
     c.font = '900 43px system-ui'
     c.textAlign = 'center'
     c.lineWidth = 7
@@ -124,15 +179,16 @@ function chips(p: Pen, x: number, y: number, size: number) {
 }
 
 // The backdrop, carved rail, inset felt and signage only change on resize.
-export function stage(p: Pen, w: number, h: number, tall: boolean) {
+export function stage(p: Pen, w: number, h: number, tall: boolean, tier: number) {
   const { c, line, oval, box, gradient, text } = p
   const rim = h * 0.27
   const s = Math.min(w / 1040, h / 560)
   box(0, 0, w, h, gradient(0, rim, '#46002614', '#fc00922e', '#25042b99'), '')
   const felt = c.createRadialGradient(w / 2, h * 0.54, 0, w / 2, h * 0.58, Math.max(w * 0.6, h * 0.68))
-  felt.addColorStop(0, '#782267')
-  felt.addColorStop(0.64, '#421447')
-  felt.addColorStop(1, '#170929')
+  const [light, mid, dark] = feltColors[tier]
+  felt.addColorStop(0, light)
+  felt.addColorStop(0.64, mid)
+  felt.addColorStop(1, dark)
   const rail = `M-20 ${rim + h * 0.08} Q${w / 2} ${rim - h * 0.08} ${w + 20} ${rim + h * 0.08} V${h + 20} H-20Z`
   p.path(rail, felt, ink, 30 * s)
   line(rail, gold, 24 * s)
@@ -151,7 +207,7 @@ export function stage(p: Pen, w: number, h: number, tall: boolean) {
     }
   }
   const scale = tall ? Math.min(w / 860, h / 590) : s
-  marquee(p, w * 0.21, rim * 0.55, scale)
+  marquee(p, w * 0.21, rim * 0.55, scale, tier)
   for (const side of [-1, 1]) {
     const x = w / 2 + side * w * 0.32
     chips(p, x, rim + h * (h < 320 ? 0.116 : 0.145), scale * 1.14)
