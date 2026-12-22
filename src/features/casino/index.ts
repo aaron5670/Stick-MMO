@@ -3,6 +3,7 @@ import { atCasino, casinoSpeed, casinoUnits, lobby, vipLift, walkCasino } from '
 import type { Point } from '../../core/city/rift-city.ts'
 import { focusHeight, streetScale } from '../../core/city/rift-city.ts'
 import { approach } from '../../core/city/travel.ts'
+import type { Pen } from '../../core/ink.ts'
 import { tools } from '../../core/ink.ts'
 import type { CityLink, Pistol, StreetFrame } from '../../core/protocol.ts'
 import { stick } from '../../core/stick.ts'
@@ -96,6 +97,11 @@ export function startCasino(
   signal: AbortSignal,
   pistol: Pistol,
   start: SlotFactory,
+  table: {
+    update: (feet: Point, dt: number) => boolean
+    paint: (pen: Pen) => void
+    close: () => void
+  },
   link?: CityLink
 ) {
   const { panel, canvas, caption, action, pen, steering, reset } = stage(signal, (x, y) => bank.tap(x, y))
@@ -115,6 +121,7 @@ export function startCasino(
   let silence: (() => void) | undefined
   function close() {
     reset()
+    table.close()
     bank.close()
     solo = false
     panel.hidden = true
@@ -190,6 +197,7 @@ export function startCasino(
       champagne(c, elapsed)
       jackpot(c, elapsed)
     }
+    table.paint(pen)
     bank.paint(pen, feet, moving ? Math.sin(stride) : 0)
     c.restore()
   }
@@ -263,6 +271,10 @@ export function startCasino(
       caption.textContent = message
     }
     if (!screening) {
+      if (!bank.locked() && table.update(feet, dt)) {
+        reset()
+        return
+      }
       const axis = steering(input, bank.locked())
       move(axis, dt)
       draw(w, h, Math.hypot(...axis) > 0, bank.update(feet, dt))

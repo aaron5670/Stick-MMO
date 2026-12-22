@@ -29,3 +29,5 @@ Nearby witness feet interpolate on the same timeline. Action, emotion and facing
 An installed game launched without a connection displays Offline and runs the standalone simulation. The connection retries with the existing backoff and switches to the room on a successful join.
 
 Casino seat requests bypass steering coalescing. The room returns the local seat and occupied guest seats in indoor snapshots. See [Flush Funds](../slots/README.md).
+
+[Blackjack](../blackjack/README.md) decisions bypass movement coalescing. Send the displayed round and decision step. Render the latest indoor state so an interpolated view never reopens a finished turn.

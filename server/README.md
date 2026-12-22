@@ -33,3 +33,5 @@ Touch movement shares the keyboard axis command. Accept a unit direction, keyboa
 [Casino](../src/features/casino/README.md) visits use a separate door request on the movement channel. The room checks that the player has reached the threshold between the open panels. Only tagged indoor axes move guests. The room excludes them from street targets and rejects weapon fire until exit.
 
 [Slot seats](../src/features/slots/README.md) use the movement channel. Validate the nearest stool against indoor feet, ignore duplicate claims and prevent steering until release. A null seat releases it. Leaving the casino or disconnecting also frees the stool. Credits are local play money.
+
+Each room has one [blackjack table](../src/features/blackjack/README.md). The room checks proximity, assigns chairs, handles decisions and advances the dealer at 20 Hz. Indoor snapshots show the public hands and only the viewer's balance. The hidden card stays on the server until reveal. Leaving the room clears the wallet.

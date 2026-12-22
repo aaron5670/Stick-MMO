@@ -1,4 +1,5 @@
 import type Phaser from 'phaser'
+import { chairs } from '../../core/city/blackjack.ts'
 import { nearbySeat, slotSeats } from '../../core/city/casino.ts'
 import type { Point } from '../../core/city/rift-city.ts'
 import type { Pen } from '../../core/ink.ts'
@@ -136,7 +137,13 @@ export function seats(
       glow(p, x, y - 14, 32, '#ffe460')
       p.oval(x, y - 14, 21, 10, '', '#fff598', 2)
     }
-    for (const [, point, seat] of link?.latest()?.guests ?? []) {
+    const state = link?.latest()
+    for (const [id, point, seat] of state?.guests ?? []) {
+      const player = state?.blackjack?.seats.find((s) => s.id === id)
+      if (player) {
+        sit(p, point, chairs[player.chair], 1, false)
+        continue
+      }
       if (seat === undefined || seat === null) {
         p.c.save()
         if (active !== undefined) {

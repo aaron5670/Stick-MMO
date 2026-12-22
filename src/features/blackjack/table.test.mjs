@@ -1,0 +1,197 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createTable, total } from '../../core/city/blackjack.ts'
+
+function game(cards, players = [1]) {
+  const table = createTable(() => cards.toReversed())
+  let now = 0
+  const view = (id = 1) => table.view(id, now)
+  function send(play, id = 1, from = view(id)) {
+    table.command(id, { play, round: from.round, step: from.step }, now)
+  }
+  function wait(ms) {
+    now += ms
+    table.advance(now)
+  }
+  for (const id of players) {
+    send('join', id)
+  }
+  return { view, send, wait, disconnect: (id) => table.disconnect(id, now) }
+}
+
+test('multiple aces soften independently and faces count ten', () => {
+  assert.equal(total([0, 13, 26, 7]), 21)
+  assert.equal(total([0, 13, 26, 7, 10]), 21)
+  assert.equal(total([11, 12]), 20)
+})
+
+for (const [name, cards, net] of [
+  ['blackjack pays 3:2', [0, 9, 12, 6], 15],
+  ['two naturals push', [0, 13, 9, 12], 0],
+  ['dealer peeks before player decisions', [9, 0, 8, 11], -10],
+  ['soft 17 stands', [12, 0, 6, 5], 0],
+]) {
+  test(name, () => {
+    const { view, send, wait } = game(cards)
+    send(10)
+    assert.equal(view().phase, 'deal')
+    assert.deepEqual(view().dealer, [cards[1], -1])
+    wait(1500)
+    if (view().phase === 'play') {
+      send('stand')
+    }
+    assert.equal(view().phase, 'dealer')
+    wait(900)
+    assert.equal(view().balance, 100 + net)
+    wait(5000)
+    assert.equal(view().phase, 'bets')
+    assert.equal(view().balance, 100 + net)
+  })
+}
+
+test('same deal, distinct bets, active seat only, late join waits and stale input cannot draw twice', () => {
+  const { view, send, wait } = game([2, 9, 5, 4, 8, 7, 1, 11], [1, 2])
+  send(-10)
+  send(3)
+  send(10)
+  send(50)
+  assert.equal(view().balance, 90)
+  assert.equal(view().phase, 'bets')
+  send(20, 2)
+  send('join', 3)
+  send('join', 4)
+  send(50, 3)
+  assert.deepEqual(
+    view().seats.map((s) => s.chair),
+    [0, 1, 2]
+  )
+  assert.deepEqual(view(2).seats, view().seats)
+  assert.deepEqual(view().seats[2].hands, [])
+  assert.equal(view(3).balance, 100)
+  wait(1800)
+  const before = view()
+  assert.equal(before.turn, 2)
+  send('stand')
+  assert.deepEqual(view(), before)
+  send('hit', 2)
+  send('hit', 2, before)
+  send('double', 2)
+  assert.deepEqual(view().seats[0].hands[0].cards, [2, 4, 1])
+  assert.equal(view(2).balance, 80)
+  wait(20_000)
+  assert.equal(view().turn, 1)
+  assert.deepEqual(view().dealer, [5, -1])
+  send('stand')
+  assert.deepEqual(view().dealer, [5, 7])
+  wait(900)
+  wait(900)
+  assert.equal(view().balance, 110)
+  assert.equal(view(2).balance, 120)
+  wait(4100)
+  send(20, 2, before)
+  assert.equal(view(2).balance, 120)
+})
+
+test('split hands act in sequence, double draws one, bust loses even if dealer busts', () => {
+  const { view, send, wait } = game([7, 9, 20, 5, 2, 8, 10, 12, 11])
+  send(20)
+  wait(1300)
+  send('split')
+  assert.equal(view().balance, 60)
+  send('double')
+  assert.equal(view().turn, 1)
+  send('hit')
+  wait(900)
+  wait(900)
+  assert.deepEqual(
+    view().seats[0].hands.map((h) => h.net),
+    [40, -20]
+  )
+  assert.equal(view().balance, 120)
+})
+
+test('split aces draw once and 21 after a split pays even money', () => {
+  const { view, send, wait } = game([0, 9, 13, 7, 10, 1])
+  send(10)
+  wait(1300)
+  send('split')
+  assert.equal(view().phase, 'dealer')
+  wait(900)
+  assert.deepEqual(
+    view().seats[0].hands.map((h) => h.net),
+    [10, -10]
+  )
+})
+
+test('pending bets refund on exit, disconnect passes the turn and empty seats expire', () => {
+  const { view, send, wait, disconnect } = game([5, 3, 7, 2, 8, 9], [1, 2, 3])
+  send(50)
+  send('leave')
+  send('join')
+  assert.equal(view().balance, 100)
+  send(10)
+  send(10, 2)
+  wait(12_000)
+  wait(1800)
+  assert.equal(view().turn, 2)
+  disconnect(2)
+  assert.equal(view().turn, 1)
+  send('leave')
+  assert.equal(view().balance, 90)
+  assert.equal(view().phase, 'bets')
+  wait(90_000)
+  assert.deepEqual(view().seats, [])
+})
+
+test('insufficient funds block doubling and a free refill is only available below minimum', () => {
+  const { view, send, wait } = game([5, 9, 7, 8])
+  send('refill')
+  for (const bet of [50, 20, 20, 10]) {
+    send(bet)
+    wait(1400)
+    if (bet === 10) {
+      send('double')
+      assert.equal(view().turn, 1)
+    }
+    send('stand')
+    wait(1000)
+    wait(4000)
+  }
+  assert.equal(view().balance, 0)
+  send('refill')
+  send('refill')
+  assert.equal(view().balance, 100)
+})
+
+test('three losing rounds reach the censor bar, then the wardrobe resets', () => {
+  const { view, send, wait } = game([5, 9, 7, 8])
+  for (const layer of [1, 2, 3]) {
+    send(10)
+    wait(1300)
+    send('stand')
+    wait(900)
+    assert.equal(view().seats[0].stripped, layer)
+    assert.equal(view().houseStripped, 0)
+    wait(4100)
+  }
+  assert.equal(view().seats[0].stripped, 0)
+})
+
+test('only a net house loss strips the dealer, even after a winner leaves', () => {
+  const { view, send, wait } = game([9, 2, 8, 22, 6, 20], [1, 2])
+  send(10)
+  send(20, 2)
+  wait(1800)
+  send('stand', 2)
+  send('stand')
+  wait(900)
+  assert.deepEqual(
+    view().seats.map((s) => s.stripped),
+    [0, 1]
+  )
+  assert.equal(view().houseStripped, 1)
+  send('leave', 2)
+  assert.equal(view().houseLost, true)
+  wait(4100)
+  assert.equal(view().houseLost, false)
+})

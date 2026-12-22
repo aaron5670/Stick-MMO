@@ -21,7 +21,7 @@ import { fleeSquare } from '../tests/pursuit.mjs'
 import { play } from '../tests/start-screen.mjs'
 import { sticks } from '../tests/sticks.mjs'
 
-const reviewCasino = process.env.REVIEW_CASINO || process.env.REVIEW_SLOTS
+const reviewCasino = process.env.REVIEW_BLACKJACK || process.env.REVIEW_CASINO || process.env.REVIEW_SLOTS
 
 function resolveBase(ref = 'main') {
   const result = spawnSync('git', ['rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`], {
@@ -74,6 +74,17 @@ function reviewFixture(dir) {
   }
   symlinkSync(resolve('node_modules'), `${root}/node_modules`, 'junction')
   if (reviewCasino) {
+    if (process.env.REVIEW_BLACKJACK) {
+      // Player gets 5+6, doubles into 21 against 17, then busts on 14. Temporary recording only.
+      const table = resolve(root, 'src/features/blackjack/index.ts')
+      writeFileSync(
+        table,
+        readFileSync(table, 'utf8').replace(
+          'const solo = createTable()',
+          'let deals = 0; const solo = createTable(() => deals++ ? [10, 8, 7, 9, 5] : [9, 6, 5, 22, 4])'
+        )
+      )
+    }
     // Observe actual movement in the temporary build without timing keypresses to a particular FPS.
     const street = resolve(root, 'src/features/world-map/index.ts')
     writeFileSync(
@@ -337,11 +348,62 @@ async function reviewCasinoStick(page) {
   await page.screenshot({ path: 'tmp/screens/casino-stick-landscape.png' })
 }
 
+async function reviewBlackjack(page) {
+  const mobile = page.viewportSize().width < 500
+  const shot = async (name, delay) => {
+    await page.waitForTimeout(delay)
+    await page.screenshot({ path: `tmp/screens/blackjack-${mobile ? 'mobile' : 'desktop'}-${name}.png` })
+  }
+  await enterCasino(page)
+  await page.getByRole('button', { name: 'Skip' }).click()
+  await page.getByRole('button', { name: 'Exit casino' }).waitFor()
+  await page.keyboard.down('a')
+  await page.waitForTimeout(1020)
+  await page.keyboard.up('a')
+  if (page.url().includes('/base/dist/')) {
+    await page.waitForTimeout(1200)
+    return
+  }
+  const prompt = page.locator('.bj-prompt')
+  await prompt.waitFor({ timeout: 3000 })
+  await shot('approach', 420)
+  if (mobile) {
+    await prompt.tap()
+  } else {
+    await page.keyboard.press('e')
+  }
+  const button = (name) => page.getByRole('button', { name, exact: true })
+  const press = (name) => (mobile ? button(name).tap() : button(name).click())
+  await button('Leave table').waitFor({ timeout: 3000 })
+  await shot('bets', 650)
+  await press('Bet 20')
+  await press('Deal · 20')
+  await shot('deal', 480)
+  await button('Double').waitFor({ timeout: 3000 })
+  await shot('play', 500)
+  await press('Double')
+  await page.locator('.blackjack[data-phase="result"]').waitFor({ timeout: 3000 })
+  await shot('result', 950)
+  assert.equal(await page.locator('.blackjack strong').textContent(), '140')
+  await press('Deal · 20')
+  await press('Hit')
+  await page.locator('.blackjack[data-phase="result"]').waitFor({ timeout: 3000 })
+  await shot('strip', 450)
+  await shot('bust', 1350)
+  assert.equal(await page.locator('.blackjack strong').textContent(), '120')
+  await press('Leave table')
+  await prompt.waitFor({ timeout: 3000 })
+  await shot('exit', 440)
+}
+
 async function route(page) {
   await page.locator('#game canvas').waitFor()
   await page.getByText('Offline', { exact: true }).waitFor()
   if (reviewCasino) {
     await page.waitForTimeout(800)
+    if (process.env.REVIEW_BLACKJACK) {
+      return reviewBlackjack(page)
+    }
     if (process.env.REVIEW_STICKS) {
       return reviewCasinoStick(page)
     }

@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { startBlackjack } from '../features/blackjack/index.ts'
 import { startCasino } from '../features/casino/index.ts'
 import { cityDirector } from '../features/city-director/index.ts'
 import { loadFootsteps, startFootsteps } from '../features/footsteps/index.ts'
@@ -66,7 +67,14 @@ export class GameScene extends Phaser.Scene {
     const showRound = startRounds(this, lifetime.signal)
     const health = startHealth(lifetime.signal)
     startCity(this, lifetime.signal, {
-      casino: startCasino(this, lifetime.signal, pistol, startSlots, link),
+      casino: startCasino(
+        this,
+        lifetime.signal,
+        pistol,
+        startSlots,
+        startBlackjack(this, lifetime.signal, link),
+        link
+      ),
       pistol,
       link,
       solo,

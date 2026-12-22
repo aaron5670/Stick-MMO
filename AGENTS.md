@@ -39,6 +39,7 @@ Read the [placement guide](src/features/README.md) and any affected feature READ
 - [Multiplayer](src/features/multiplayer/README.md) owns the browser connection and presence status.
 - [World map](src/features/world-map/README.md) owns Rift City, navigation, map controls and local animation.
 - [Casino](src/features/casino/README.md) owns the entrance cinematic and walkable gaming floor.
+- [Blackjack](src/features/blackjack/README.md) owns the shared table, NPC dealer, hands and play credits.
 - [Slots](src/features/slots/README.md) owns Flush Funds, reel maths, credit storage and cabinet films.
 - [Shotgun](src/features/shotgun/README.md) owns the spread pickup, PixelFX sheets and custom sounds.
 - [Kalashnikov](src/features/kalashnikov/README.md) owns the rapid-fire pickup, PixelFX sheets and custom sounds.

@@ -1,3 +1,7 @@
+:root {
+  --rift-plaza: url("./art/plaza.webp");
+}
+
 #start-screen {
   position: fixed;
   inset: 0;
@@ -18,7 +22,7 @@
   left: 50%;
   width: max(100cqw, 177.7cqh);
   aspect-ratio: 1672 / 941;
-  background: url("./art/plaza.webp") center / cover;
+  background: var(--rift-plaza) center / cover;
   transform: translate(-50%, -35%);
 }
 

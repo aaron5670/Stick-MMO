@@ -41,6 +41,7 @@ export const slotSeats: Point[] = [
 // Floor anchors differ from the seat positions used by the sitting animation.
 export const stoolBases: Point[] = [
   [390, 881],
+  [474, 863],
   [560, 849],
   [1130, 690],
   [1190, 723],

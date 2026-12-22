@@ -90,9 +90,6 @@ function surprise(p: Pen, x: number, y: number, amount: number) {
 export function crowd(p: Pen, t: number) {
   p.local(0, -balconyLift, () => balcony(p, t))
   seated(p, 837, 574, mint, t)
-  seated(p, 428, 730, mint, t)
-  seated(p, 382, 822, pink, t)
-  seated(p, 557, 788, amber, t)
   const curse = Math.sin(Math.max(0, Math.min(Math.PI, ((t % 8) - 5.06) * 3.2)))
   guest(p, 598, 804 - curse * 10, violet, 1.38, t, 0, curse)
   surprise(p, 598, 736 - curse * 10, curse)

@@ -2,7 +2,7 @@
 
 [StartScene](index.ts) opens on each page load. Click or tap **Play**, or focus the button with Tab and press Enter or Space. The button locks while GameScene loads. Only GameScene starts the simulation and connects to the room. The opening screen is removed once the city is ready.
 
-The [markup](../../../index.html) keeps the native button separate from the [artwork](art). [CSS](start.css) selects the standard, portrait or panoramic plaza, positions the balcony cutout and animates the spotlights and smoke. Reduced motion keeps the scene still. The [Play sprite](art/play.svg) has four 320 × 116 frames from top to bottom in idle, hover, down and disabled order. Keep the WebP plates and cutout embedded by [standalone packaging](../../../scripts/standalone.mjs).
+The [markup](../../../index.html) keeps the native button separate from the [artwork](art). [CSS](start.css) selects the standard, portrait or panoramic plaza, positions the balcony cutout and animates the spotlights and smoke. The standard plaza also backs [Strip Blackjack](../blackjack/README.md) through the shared `--rift-plaza` CSS variable. Reduced motion keeps the scene still. The [Play sprite](art/play.svg) has four 320 × 116 frames from top to bottom in idle, hover, down and disabled order. Keep the WebP plates and cutout embedded by [standalone packaging](../../../scripts/standalone.mjs).
 
 Run `npm run test:browser` for the [viewport and input checks](../../../tests/start-screen.mjs) and `npm run test:online` for room membership before and after Play. Compare both recordings with `REVIEW_START=1 npm run review`.
 
