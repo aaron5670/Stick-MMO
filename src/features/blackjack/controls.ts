@@ -1,15 +1,16 @@
 import type { Play, Seat, TableView } from '../../core/city/blackjack.ts'
-import { canSplit, natural, tables, total } from '../../core/city/blackjack.ts'
+import { betSeconds, canSplit, natural, tables, total, turnSeconds } from '../../core/city/blackjack.ts'
 import { profit } from './felt.ts'
 import { token } from './stage.ts'
+import { nextPlayer } from './turns.ts'
 
-function result(me: Seat, bust: boolean) {
+function result(me: Seat) {
   const net = profit(me)
   if (net === 0) {
     return me.hands.length === 1 ? 'Push · Bet returned' : 'Break even'
   }
   const win = me.hands.length === 1 && natural(me.hands[0].cards) ? 'Blackjack' : 'You win'
-  const loss = bust ? 'Bust' : 'House wins'
+  const loss = me.hands.every((h) => total(h.cards) > 21) ? 'Bust' : 'House wins'
   return net > 0 ? `${win} +${net}` : `${loss} ${net}`
 }
 
@@ -17,49 +18,56 @@ function status(v: TableView, me: Seat) {
   const [hand] = me.hands
   if (v.phase === 'bets') {
     if (hand) {
-      return 'Bet locked · Waiting for bets'
+      return `Bet locked · ${hand.bet}`
     }
     return v.balance < tables[v.tier].stakes[0] ? 'Flat broke?' : 'Choose your bet'
-  }
-  if (!hand) {
-    return 'You’re in next round'
   }
   if (v.phase === 'deal') {
     return 'Dealing…'
   }
-  const bust = me.hands.every((h) => total(h.cards) > 21)
   if (v.phase === 'result') {
-    return result(me, bust)
+    return hand ? result(me) : 'Round over'
   }
   if (v.phase === 'dealer') {
     return 'Dealer plays'
   }
-  if (v.turn === me.id) {
-    const index = me.hands.findIndex((h) => !h.done)
-    return `${me.hands.length === 1 ? 'Your turn' : `Hand ${index + 1}`}  ·  ${total(me.hands[index].cards)}`
+  if (v.turn !== me.id) {
+    return `P${v.turn}’s turn`
   }
-  const who = v.seats.find((s) => s.id === v.turn)
-  return `${bust ? 'Bust · ' : ''}Seat ${(who?.chair ?? 0) + 1} plays`
+  const index = me.hands.findIndex((h) => !h.done)
+  return `Your turn · ${total(me.hands[index].cards)}`
 }
 
 function summary(v: TableView, me: Seat) {
   if (v.phase === 'bets') {
-    return 'Cards fly when everyone bets or the timer runs out'
+    const pending = v.seats.filter((s) => !s.hands.length).map((s) => `P${s.id}`)
+    return `Waiting for ${pending.join(' & ')} to bet`
   }
   if (!me.hands.length) {
-    return 'Watch this hand · Bets reopen after payouts'
+    return 'Watching this hand · You can bet next round'
   }
   if (v.phase === 'deal') {
     return 'Beat the dealer without going over 21'
   }
   if (v.phase === 'result') {
-    return `Dealer ${total(v.dealer)}  ·  You ${me.hands.map((h) => total(h.cards)).join(' / ')}  ·  Next hand soon`
+    const timedOut = me.hands.some((h) => h.autoStand)
+    const totals = me.hands.map((h) => total(h.cards)).join(' / ')
+    return `${timedOut ? 'Auto-stand · ' : ''}Dealer ${total(v.dealer)}  ·  You ${totals}`
   }
   if (v.phase === 'dealer') {
     return 'Dealer draws to 17'
   }
-  const other = v.seats.find((s) => s.id === v.turn)
-  return `P${v.turn} is playing  ·  Bet ${other?.hands.reduce((sum, h) => sum + h.bet, 0)}`
+  const next = nextPlayer(v)
+  if (next === me.id) {
+    return 'You’re next · Get ready!'
+  }
+  const who = next === v.turn ? `P${next}’s second hand` : `P${next}`
+  const order = next === undefined ? 'Dealer next' : `Next up · ${who}`
+  if (me.hands.some((h) => h.autoStand) && me.hands.every((h) => h.done)) {
+    return `Time up · You stood · ${order}`
+  }
+  const waiting = me.hands.some((h) => !h.done) ? 'Waiting your turn' : 'Your hand is done'
+  return `${waiting} · ${order}`
 }
 
 function button(label: string, action: () => void) {
@@ -94,10 +102,17 @@ export function controls(dialog: HTMLDialogElement, send: (play: Play) => void) 
   const balance = document.createElement('b')
   cash.append(coin, balance)
   const message = document.createElement('div')
+  message.className = 'bj-status'
   message.setAttribute('role', 'status')
   const clock = document.createElement('small')
+  const countdown = document.createElement('b')
+  const caption = document.createElement('span')
+  clock.append(caption, countdown)
+  const meter = document.createElement('div')
+  meter.className = 'bj-meter'
   const hint = document.createElement('div')
   hint.className = 'bj-hint'
+  hint.setAttribute('role', 'status')
   const buttons = document.createElement('div')
   buttons.className = 'bj-actions'
   const chips = stakes.map((n, i) => {
@@ -117,7 +132,7 @@ export function controls(dialog: HTMLDialogElement, send: (play: Play) => void) 
   deal.className = 'bj-primary'
   const actions = [hit, stand, double, split]
   buttons.append(...chips, deal, refill, ...actions)
-  rail.append(cash, message, clock, buttons, hint)
+  rail.append(meter, cash, message, clock, buttons, hint)
   dialog.append(exit, rail)
   let last = ''
   function changeTable(index: number) {
@@ -149,8 +164,8 @@ export function controls(dialog: HTMLDialogElement, send: (play: Play) => void) 
       v.turn,
       v.seconds,
       v.balance,
-      v.seats.length,
-      me.chair,
+      v.seats.map((s) => [s.id, s.hands.length]),
+      me.id,
       selected,
       warning,
     ].join('/')
@@ -165,10 +180,24 @@ export function controls(dialog: HTMLDialogElement, send: (play: Play) => void) 
     if (message.textContent !== label) {
       message.textContent = label
     }
-    clock.textContent = v.seconds ? `${v.seconds}s` : `${v.seats.length} / 3 seated`
+    showClock(v)
+    dialog.classList.toggle('bj-turn', v.turn === me.id)
     showActions(v, me)
     dialog.dataset.phase = v.phase
     dialog.dataset.seat = String(me.chair + 1)
+  }
+  function showClock(v: TableView) {
+    const playing = v.phase === 'play'
+    const betting = v.phase === 'bets' && v.seconds > 0
+    const timed = playing || betting
+    const duration = playing ? turnSeconds : betSeconds
+    meter.hidden = !timed
+    meter.classList.toggle('bj-draining', timed && v.seconds < duration)
+    meter.style.transform = `scaleX(${Math.min(1, v.seconds / duration)})`
+    rail.classList.toggle('bj-urgent', timed && v.seconds <= 5)
+    const action = playing ? 'Auto-stand' : 'Deal in'
+    caption.textContent = timed ? action : 'Seated'
+    countdown.textContent = timed ? `${v.seconds}s` : `${v.seats.length} / 3`
   }
   function showActions(v: TableView, me: Seat) {
     const bets = v.phase === 'bets' && !me.hands.length
@@ -195,7 +224,12 @@ export function controls(dialog: HTMLDialogElement, send: (play: Play) => void) 
     split.disabled = double.disabled
     buttons.hidden = !(turn || bets)
     hint.hidden = !buttons.hidden
-    hint.textContent = summary(v, me)
+    if (!hint.hidden) {
+      const detail = summary(v, me)
+      if (hint.textContent !== detail) {
+        hint.textContent = detail
+      }
+    }
   }
   return { update, exit }
 }

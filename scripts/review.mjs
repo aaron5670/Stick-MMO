@@ -21,6 +21,8 @@ import { fleeSquare } from '../tests/pursuit.mjs'
 import { play } from '../tests/start-screen.mjs'
 import { sticks } from '../tests/sticks.mjs'
 
+const fourSeconds = /(?:^|\D)4s$/iu
+const multiplayerBlackjack = process.env.REVIEW_BLACKJACK === 'multiplayer'
 const reviewCasino =
   process.env.REVIEW_ROULETTE ||
   process.env.REVIEW_BLACKJACK ||
@@ -78,7 +80,7 @@ function reviewFixture(dir) {
   }
   symlinkSync(resolve('node_modules'), `${root}/node_modules`, 'junction')
   if (reviewCasino) {
-    if (process.env.REVIEW_BLACKJACK) {
+    if (process.env.REVIEW_BLACKJACK && !multiplayerBlackjack) {
       // Player gets 5+6, doubles into 21 against 17, then busts on 14. Temporary recording only.
       const table = resolve(root, 'src/features/blackjack/index.ts')
       writeFileSync(
@@ -120,6 +122,20 @@ function build(cwd) {
           'move(axis, dt)\n panel.dataset.feet = JSON.stringify(feet)'
         )
       )
+    }
+    if (multiplayerBlackjack) {
+      // Both temporary builds seat a slow bettor who lets the clock expire on 17.
+      const table = resolve(cwd, 'src/features/blackjack/index.ts')
+      const script = readFileSync(table, 'utf8')
+        .replace('const solo = createBlackjack()', 'const solo = createBlackjack(() => [10,19,5,6,22,4,9])')
+        .replace(
+          'solo.command(0, feet, decision, time * 1000)',
+          `$&
+          const peer = (action: Play) => solo.command(1, feet, {...decision, play: action}, time * 1000)
+          if (play === 'join') peer('join')
+          if (typeof play === 'number') scene.time.delayedCall(2800, () => peer(10))`
+        )
+      writeFileSync(table, script)
     }
     const source = resolve(cwd, 'src/core/city/rift-city.ts')
     writeFileSync(
@@ -472,7 +488,7 @@ async function reviewBlackjack(page) {
   await page.keyboard.down('a')
   await page.waitForTimeout(1020)
   await page.keyboard.up('a')
-  if (page.url().includes('/base/dist/')) {
+  if (!multiplayerBlackjack && page.url().includes('/base/dist/')) {
     await page.waitForTimeout(1200)
     return
   }
@@ -490,13 +506,25 @@ async function reviewBlackjack(page) {
   await shot('bets', 650)
   await press('Bet 20')
   await press('Deal · 20')
-  await shot('deal', 480)
-  await button('Double').waitFor({ timeout: 3000 })
+  if (multiplayerBlackjack) {
+    await shot('waiting', 750)
+    await page.locator('.blackjack[data-phase="play"]').waitFor({ timeout: 9000 })
+    await shot('other', 650)
+    await page.locator('.blackjack small').filter({ hasText: fourSeconds }).waitFor({ timeout: 25_000 })
+    await shot('warning', 150)
+  } else {
+    await shot('deal', 480)
+  }
+  await button('Double').waitFor({ timeout: 8000 })
   await shot('play', 500)
   await press('Double')
   await page.locator('.blackjack[data-phase="result"]').waitFor({ timeout: 3000 })
   await shot('result', 950)
   assert.equal(await page.locator('.blackjack strong').textContent(), '140')
+  if (multiplayerBlackjack) {
+    await press('Leave table')
+    return
+  }
   await press('Deal · 20')
   await press('Hit')
   await page.locator('.blackjack[data-phase="result"]').waitFor({ timeout: 3000 })

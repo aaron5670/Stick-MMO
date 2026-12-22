@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createBlackjack, total } from '../../core/city/blackjack.ts'
+import { nextPlayer, seatState } from './turns.ts'
 
 function game(cards, players = [1]) {
   const feet = [560, 855]
@@ -79,7 +80,7 @@ test('same deal, distinct bets, active seat only, late join waits and stale inpu
   send('double', 2)
   assert.deepEqual(view().seats[0].hands[0].cards, [2, 4, 1])
   assert.equal(view(2).balance, 80)
-  wait(20_000)
+  wait(15_000)
   assert.equal(view().turn, 1)
   assert.deepEqual(view().dealer, [5, -1])
   send('stand')
@@ -238,4 +239,78 @@ test('balcony bankrolls survive switching games, only refill below minimum and c
   games.disconnect(1, time)
   assert.equal(games.view(1, [1120, 75], time).balance, 1000)
   assert.equal(games.view(1, [1283, 75], time).balance, 10_000)
+})
+
+test('each decision has 15 seconds, then the table stands and passes to the next player or dealer', () => {
+  const { view, send, wait } = game([2, 9, 5, 4, 8, 7, 1], [1, 2])
+  send(10)
+  send(20, 2)
+  wait(1600)
+  assert.equal(view().turn, 2)
+  assert.equal(view().seconds, 15)
+  wait(14_999)
+  assert.equal(view(2).seconds, 1)
+  send('hit', 2)
+  const hit = view()
+  assert.equal(hit.seconds, 15)
+  wait(14_999)
+  send('hit', 1)
+  send('split', 2)
+  assert.equal(view().turn, 2)
+  assert.equal(view().seconds, 1)
+  wait(1)
+  assert.equal(view().turn, 1)
+  assert.equal(view().seconds, 15)
+  assert.equal(view().seats[0].hands[0].autoStand, true)
+  assert.deepEqual(view(2).seats, view().seats)
+  send('hit', 2, hit)
+  assert.deepEqual(view().seats[0].hands[0].cards, [2, 4, 1])
+  wait(15_000)
+  assert.equal(view().phase, 'dealer')
+  assert.equal(view().seats[1].hands[0].autoStand, true)
+  assert.deepEqual(view().dealer, [5, 7])
+})
+
+test('timing out one split hand leaves the other playable with a fresh clock', () => {
+  const { view, send, wait } = game([7, 9, 20, 5, 2, 8])
+  send(10)
+  wait(1300)
+  send('split')
+  const before = view()
+  wait(15_000)
+  send('hit', 1, before)
+  assert.equal(view().turn, 1)
+  assert.equal(view().seconds, 15)
+  const [first, second] = view().seats[0].hands
+  assert.ok(first.done && first.autoStand)
+  assert.equal(second.done, false)
+  send('stand')
+  assert.equal(view().phase, 'dealer')
+  assert.equal(view().seats[0].hands[1].autoStand, undefined)
+})
+
+test('dealing starts as soon as the last uncommitted player leaves', () => {
+  const { view, send, disconnect } = game([7, 9, 20, 5], [1, 2])
+  send(10)
+  assert.equal(view().seconds, 12)
+  disconnect(2)
+  assert.equal(view().phase, 'deal')
+})
+
+test('the queue skips blackjack and watchers and labels the next player on every screen', () => {
+  const { view, send, wait } = game([2, 0, 3, 5, 4, 9, 8, 7], [1, 2, 3])
+  send(10)
+  send(20, 2)
+  send(50, 3)
+  wait(1900)
+  const labels = (v) => v.seats.map((s) => seatState(v, s))
+  assert.equal(view().turn, 2)
+  assert.equal(nextPlayer(view(2)), 3)
+  assert.deepEqual(labels(view()), ['PLAYING', 'BLACKJACK', 'UP NEXT'])
+  send('leave')
+  send('join', 4)
+  assert.deepEqual(labels(view(4)), ['PLAYING', 'WATCHING', 'UP NEXT'])
+  wait(15_000)
+  assert.deepEqual(labels(view(3)), ['AUTO-STAND', 'WATCHING', 'PLAYING'])
+  assert.equal(nextPlayer(view(3)), undefined)
 })

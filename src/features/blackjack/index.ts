@@ -118,17 +118,22 @@ export function startBlackjack(scene: Phaser.Scene, signal: AbortSignal, link?: 
     show(view, me, time, elapsed, reduced.matches)
     bar.update(view, me, reduced.matches ? 0 : time)
   }
+  function cue(me: Seat) {
+    if (view.phase === 'result') {
+      note(380, profit(me) > 0 ? 1440 : 78, 0.48)
+    } else if (view.turn === me.id) {
+      note(480, 1080, 0.22)
+    } else if (view.phase === 'play' || view.phase === 'dealer') {
+      note(700, 180)
+    }
+  }
   function playSound(me: Seat) {
     const state = [view.phase, view.step, view.dealer.length].join('/')
     if (previous !== state) {
       since = time
       previous = state
       beat = -1
-      if (view.phase === 'result') {
-        note(380, profit(me) > 0 ? 1440 : 78, 0.48)
-      } else if (view.phase === 'play' || view.phase === 'dealer') {
-        note(700, 180)
-      }
+      cue(me)
     }
     const elapsed = time - since
     if (view.phase === 'deal' && beat !== Math.floor(elapsed / 0.16)) {

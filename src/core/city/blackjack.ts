@@ -58,7 +58,11 @@ export function nearbyTable([x, y]: Point) {
   }
 }
 
+export const turnSeconds = 15
+export const betSeconds = 12
+
 export interface Hand {
+  autoStand?: boolean
   bet: number
   cards: number[]
   done: boolean
@@ -179,7 +183,7 @@ function createTable(shuffle: () => number[], tier: number) {
     if (nextSeat && !natural(dealer)) {
       phase = 'play'
       turn = nextSeat.id
-      deadline = now + 20_000
+      deadline = now + turnSeconds * 1000
     } else {
       phase = 'dealer'
       turn = -1
@@ -244,6 +248,8 @@ function createTable(shuffle: () => number[], tier: number) {
     }
     if (!seats.some((s) => s.hands.length)) {
       reset(now)
+    } else if (phase === 'bets' && seats.every((s) => s.hands.length)) {
+      deal(now)
     } else if (turn === id) {
       next(now)
     }
@@ -267,6 +273,7 @@ function createTable(shuffle: () => number[], tier: number) {
       case 'play': {
         const hand = seated(turn)?.hands.find((h) => !h.done)
         if (hand) {
+          hand.autoStand = true
           hand.done = true
         }
         next(now)
@@ -293,7 +300,7 @@ function createTable(shuffle: () => number[], tier: number) {
     } else if (typeof play === 'number' && stakes.includes(play) && cash >= play) {
       wallets.set(id, cash - play)
       hands.push({ bet: play, cards: [], done: false })
-      deadline ||= now + 12_000
+      deadline ||= now + betSeconds * 1000
       if (seats.every((s) => s.hands.length)) {
         deal(now)
       }

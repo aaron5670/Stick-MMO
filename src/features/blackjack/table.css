@@ -55,9 +55,11 @@
   font-size: clamp(11px, 1.8vmin, 16px);
 }
 .blackjack footer {
+  --clock: #7ff6db;
+  position: relative;
   display: grid;
   grid-template-rows: auto clamp(49px, 8.5vmin, 84px);
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
   align-items: center;
   padding: 6px max(10px, 4vw) max(16px, env(safe-area-inset-bottom));
   font: 900 clamp(15px, 3.2vmin, 28px) / 1.1 system-ui;
@@ -78,13 +80,43 @@
   image-rendering: pixelated;
 }
 .blackjack small {
-  font-size: 0.74em;
-  color: #7ff6db;
-  text-align: right;
+  display: grid;
+  justify-self: end;
+  min-width: 6.8em;
+  padding: 3px 4px;
+  font-size: clamp(10px, 1.75vmin, 16px);
+  font-variant-numeric: tabular-nums;
+  color: var(--clock);
+  background: #100818a8;
+  border: 1px solid currentColor;
+  border-radius: 9px;
+}
+.blackjack small b {
+  font-size: 1.8em;
+}
+.blackjack .bj-urgent {
+  --clock: #ff916b;
+}
+.blackjack.bj-turn .bj-status {
+  color: #c6ff54;
+}
+.bj-meter {
+  position: absolute;
+  top: -6px;
+  width: 100%;
+  height: 6px;
+  background: var(--clock);
+  box-shadow: 0 0 10px var(--clock);
+  transform-origin: left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bj-draining {
+    transition: transform 0.3s linear;
+  }
 }
 .blackjack .bj-hint {
   grid-column: 1 / -1;
-  font-size: clamp(11px, 2.2vmin, 19px);
+  font-size: clamp(13px, 2.65vmin, 23px);
   color: #ffcf77;
 }
 .blackjack .bj-actions:not([hidden]) {
@@ -151,14 +183,17 @@
 @media (max-width: 620px), (max-height: 470px) {
   .blackjack footer {
     padding: 3px 6px max(10px, env(safe-area-inset-bottom));
-    font-size: clamp(12px, 3.45vw, 16px);
+    font-size: clamp(12px, 3.9vw, 17px);
+  }
+  .blackjack small {
+    min-width: 6em;
   }
   .blackjack button:not(.bj-chip) {
     padding: 0 7px;
     font-size: 13px;
   }
   .blackjack .bj-exit {
-    top: 3px;
+    top: max(3px, env(safe-area-inset-top));
     min-height: 33px;
     font-size: 10px;
   }

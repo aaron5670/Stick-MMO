@@ -4,6 +4,7 @@ import type { Pen } from '../../core/ink.ts'
 import { tools } from '../../core/ink.ts'
 import { performer, toss } from './cast.ts'
 import { confetti, dealer, gas, stage } from './stage.ts'
+import { seatState } from './turns.ts'
 
 const ink = '#160f20'
 const cream = '#fff5cb'
@@ -100,27 +101,37 @@ function score(hand: Hand, split: boolean) {
   return String(n)
 }
 
+function betLine(view: TableView, seat: Seat, i: number) {
+  if (view.seconds) {
+    return seat.hands.length ? 'I deal at zero. No bet, no cards.' : 'Bet before zero or sit this one out.'
+  }
+  if (view.tier === 1) {
+    return 'Champagne’s free. Pants cost extra.'
+  }
+  if (view.tier === 2) {
+    return 'Your yacht or your thong. Pick one.'
+  }
+  return ['Lose a hand. Strip, asshole.', 'Last guy paid in ass cheeks.', 'No pants. No refunds.'][i]
+}
+
 function joke(view: TableView, seat: Seat) {
   const i = (view.round - 1) % 3
   switch (view.phase) {
     case 'bets':
-      if (view.tier === 1) {
-        return 'Champagne’s free. Pants cost extra.'
-      }
-      if (view.tier === 2) {
-        return 'Your yacht or your thong. Pick one.'
-      }
-      return ['Lose a hand. Strip, asshole.', 'Last guy paid in ass cheeks.', 'No pants. No refunds.'][i]
+      return betLine(view, seat, i)
     case 'deal':
       return 'I shuffle. You undress.'
     case 'play':
+      if (view.seconds <= 5) {
+        return view.turn === seat.id ? 'Move your ass! You stand at zero.' : `P${view.turn} stands at zero.`
+      }
       return view.turn === seat.id
         ? [
             'Hit me harder, you cheap bastard.',
             'Nice tits. Shame about the cards.',
             'Double down or pants down?',
           ][i]
-        : 'Shh. Someone’s doing meth.'
+        : `P${view.turn}, hit or stand, wiseass?`
     case 'dealer':
       return 'Time to whip it out.'
     case 'result': {
@@ -302,8 +313,8 @@ function position({ w, h, me, tall, size }: Frame, chair: number) {
   const spot = tall ? (chair - me.chair + 4) % 3 : chair
   const center = spot === 1
   const x = w * (0.5 + (spot - 1) * (tall ? 0.242 : 0.316))
-  const front = tall ? 0.84 : Math.min(0.75, 0.91 - 46 / h)
-  const side = tall ? 0.614 : 0.69
+  const front = tall ? Math.min(0.84, 0.92 - 50 / h) : Math.min(0.75, 0.91 - 46 / h)
+  const side = tall ? front - 0.226 : 0.69
   const y = h * (center ? front : side)
   const portion = center ? 0.92 : 0.455
   const span = w * (tall ? portion : 0.29)
@@ -312,7 +323,7 @@ function position({ w, h, me, tall, size }: Frame, chair: number) {
   return { x, y, span, cardSize }
 }
 function showSeat(frame: Frame, chair: number) {
-  const { p, v, me, h, reduce, t } = frame
+  const { p, v, me, h } = frame
   const { x, y, span, cardSize } = position(frame, chair)
   const seat = v.seats.find((s) => s.chair === chair)
   const mine = me.chair === chair
@@ -321,23 +332,30 @@ function showSeat(frame: Frame, chair: number) {
   const labelSize = Math.max(11, Math.min(18, h * 0.029, span * 0.077))
   const tint = seat ? color : '#a7cfc0'
   const hands = seat?.hands ?? []
+  if (active) {
+    const pulse = frame.reduce ? 0 : Math.sin(frame.t * 5) * 2
+    const radius = cardSize * 0.62 + 4
+    p.oval(x, y, span * 0.49, radius + pulse, '#baff5126', '#c6ff54', 2.5)
+  }
+  p.c.save()
+  if (!seat) {
+    p.c.globalAlpha = 0.35
+  }
   cast(frame, chair, seat)
+  p.c.restore()
   if (hands[0]?.cards.length) {
     showHands(frame, hands, chair, active, color)
   }
-  const wager = hands.reduce((sum, hand) => sum + hand.bet, 0)
-  const other = seat ? `P${seat.id}` : 'OPEN'
-  const subject = mine ? 'YOU' : other
-  const name = `${subject}  ·  ${wager ? `BET ${wager}` : `SEAT ${chair + 1}`}`
+  const number = seat?.id ? `P${seat.id}` : ''
+  const subject = mine ? `YOU ${number}`.trim() : number
+  const name = seat ? `${active ? '▶ ' : ''}${subject} · ${seatState(v, seat)}` : 'OPEN SEAT'
+  p.c.font = `900 ${labelSize}px system-ui`
+  const size = Math.min(labelSize, (labelSize * span) / (p.c.measureText(name).width + labelSize * 2))
   const baseline = Math.min(
     h - labelSize - 10,
     y + cardSize * 0.54 + labelSize + Math.max(14, cardSize * 0.21)
   )
-  badge(p, x, baseline, name, labelSize, active ? '#ceff6b' : tint, active ? '#224118' : ink)
-  if (active) {
-    const top = y - cardSize * 0.57 - 6 + (reduce ? 0 : Math.sin(t * 5) * 3)
-    p.path(`M${x - 8} ${top - 9}h16l-8 10Z`, '#c6ff54', ink, 2)
-  }
+  badge(p, x, baseline, name, size, active ? ink : tint, active ? '#c6ff54' : ink)
 }
 
 function showHands(frame: Frame, hands: Hand[], chair: number, active: boolean, color: string) {
@@ -352,12 +370,18 @@ function showHands(frame: Frame, hands: Hand[], chair: number, active: boolean, 
     const current = active && hands.find((item) => !item.done) === hand
     const { net } = hand
     const label = net === undefined ? score(hand, split) : (net > 0 ? '+' : '') + net
+    const center = x + ((i - (hands.length - 1) / 2) * span) / 2
+    const size = cardSize * (split ? 0.74 : 1)
+    if (current) {
+      const top = y - size * 0.52 - 5 + (reduce ? 0 : Math.sin(t * 5) * 2)
+      p.path(`M${center - 10} ${top - 10}h20l-10 12Z`, '#c6ff54', ink, 2)
+    }
     fan(p, {
       cards: hand.cards,
-      x: x + ((i - (hands.length - 1) / 2) * span) / 2,
+      x: center,
       y,
       width: span / hands.length - 6,
-      size: cardSize * (split ? 0.74 : 1),
+      size,
       age: reduce ? 10 : a,
       deal,
       order: playing.findIndex((s) => s.chair === chair),
@@ -381,6 +405,12 @@ function cast(frame: Frame, chair: number, seat?: Seat) {
   const clock = reduce ? 0 : t
   const moment = reduce ? 5 : elapsed
   performer(p, { x, y, size, chair, level: seat?.stripped, t: clock, lost, elapsed: moment })
+  if (seat && playing && (v.phase === 'play' || v.phase === 'dealer')) {
+    const wager = seat.hands.reduce((sum, hand) => sum + hand.bet, 0)
+    const amount = String(wager)
+    const fontSize = Math.min(15, (pos.span / (amount.length + 2.8)) * 0.4)
+    badge(p, x, y + size * 37, `♦ ${amount}`, fontSize, ink, gold)
+  }
   if (lost && moment < 1.6) {
     gas(p.c, x, y - size * 15, size * 1.6, moment)
   }
