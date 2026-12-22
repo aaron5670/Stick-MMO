@@ -21,7 +21,11 @@ import { fleeSquare } from '../tests/pursuit.mjs'
 import { play } from '../tests/start-screen.mjs'
 import { sticks } from '../tests/sticks.mjs'
 
-const reviewCasino = process.env.REVIEW_BLACKJACK || process.env.REVIEW_CASINO || process.env.REVIEW_SLOTS
+const reviewCasino =
+  process.env.REVIEW_ROULETTE ||
+  process.env.REVIEW_BLACKJACK ||
+  process.env.REVIEW_CASINO ||
+  process.env.REVIEW_SLOTS
 
 function resolveBase(ref = 'main') {
   const result = spawnSync('git', ['rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`], {
@@ -348,6 +352,62 @@ async function reviewCasinoStick(page) {
   await page.screenshot({ path: 'tmp/screens/casino-stick-landscape.png' })
 }
 
+async function reviewRoulette(page) {
+  const mobile = page.viewportSize().width < 500
+  const shot = async (name) => {
+    await page.waitForTimeout(500)
+    await page.screenshot({ path: `tmp/screens/roulette-${mobile ? 'mobile' : 'desktop'}-${name}.png` })
+  }
+  await enterCasino(page)
+  await page.getByRole('button', { name: 'Skip' }).click()
+  await page.getByRole('button', { name: 'Exit casino' }).waitFor()
+  await page.keyboard.down('a')
+  const before = page.url().includes('/base/dist/')
+  if (before) {
+    await page.waitForTimeout(950)
+  } else {
+    await page.waitForFunction(
+      () => JSON.parse(document.querySelector('.casino').dataset.feet)[0] <= 603,
+      null,
+      { timeout: 3500 }
+    )
+  }
+  await page.keyboard.up('a')
+  await page.keyboard.down('w')
+  if (before) {
+    await page.waitForTimeout(520)
+  } else {
+    await page.locator('.wheel-prompt').waitFor({ timeout: 3500 })
+  }
+  await page.keyboard.up('w')
+  if (before) {
+    await page.waitForTimeout(800)
+    return
+  }
+  await page.locator('.wheel-prompt').waitFor({ timeout: 3500 })
+  await shot('floor')
+  if (mobile) {
+    await page.locator('.wheel-prompt').tap()
+  } else {
+    await page.keyboard.press('e')
+  }
+  const press = (name) => {
+    const b = page.locator('.roulette').getByRole('button', { name, exact: true })
+    return b.click()
+  }
+  await press('Red')
+  await press('17')
+  await press('Undo')
+  await press('1st 12')
+  await shot('bets')
+  await press('Lock · 10')
+  await shot('spin')
+  await page.locator('.rw-grid .winner').first().waitFor({ timeout: 9000 })
+  await shot('result')
+  await press('Leave table')
+  await page.locator('.wheel-prompt').waitFor()
+}
+
 async function reviewBlackjack(page) {
   const mobile = page.viewportSize().width < 500
   const shot = async (name, delay) => {
@@ -396,42 +456,47 @@ async function reviewBlackjack(page) {
   await shot('exit', 440)
 }
 
+async function reviewFloor(page) {
+  await page.waitForTimeout(800)
+  if (process.env.REVIEW_ROULETTE) {
+    return reviewRoulette(page)
+  }
+  if (process.env.REVIEW_BLACKJACK) {
+    return reviewBlackjack(page)
+  }
+  if (process.env.REVIEW_STICKS) {
+    return reviewCasinoStick(page)
+  }
+  if (page.url().includes('/base/dist/')) {
+    return
+  }
+  await reviewDoors(page)
+  if (process.env.REVIEW_SLOTS) {
+    await page.getByRole('button', { name: 'Skip' }).click()
+  }
+  await page.getByRole('button', { name: 'Exit casino' }).waitFor()
+  await tourCasino(page)
+  if (process.env.REVIEW_SLOTS) {
+    return
+  }
+  const exit = page.getByRole('button', { name: 'Exit casino' })
+  await exit.click()
+  await page.waitForTimeout(600)
+  assert.equal(await page.locator('.casino').count(), 0, 'Exit must leave the player outside')
+  await enterCasino(page)
+  await page.getByRole('button', { name: 'Skip' }).click()
+  await exit.waitFor()
+  await page.keyboard.press('Space')
+  await page.waitForTimeout(300)
+  await checkCasinoView(page, true)
+  assert.ok(await exit.isVisible(), 'Space after Skip must keep the player inside')
+  await exit.click()
+}
 async function route(page) {
   await page.locator('#game canvas').waitFor()
   await page.getByText('Offline', { exact: true }).waitFor()
   if (reviewCasino) {
-    await page.waitForTimeout(800)
-    if (process.env.REVIEW_BLACKJACK) {
-      return reviewBlackjack(page)
-    }
-    if (process.env.REVIEW_STICKS) {
-      return reviewCasinoStick(page)
-    }
-    if (page.url().includes('/base/dist/')) {
-      return
-    }
-    await reviewDoors(page)
-    if (process.env.REVIEW_SLOTS) {
-      await page.getByRole('button', { name: 'Skip' }).click()
-    }
-    await page.getByRole('button', { name: 'Exit casino' }).waitFor()
-    await tourCasino(page)
-    if (process.env.REVIEW_SLOTS) {
-      return
-    }
-    const exit = page.getByRole('button', { name: 'Exit casino' })
-    await exit.click()
-    await page.waitForTimeout(600)
-    assert.equal(await page.locator('.casino').count(), 0, 'Exit must leave the player outside')
-    await enterCasino(page)
-    await page.getByRole('button', { name: 'Skip' }).click()
-    await exit.waitFor()
-    await page.keyboard.press('Space')
-    await page.waitForTimeout(300)
-    await checkCasinoView(page, true)
-    assert.ok(await exit.isVisible(), 'Space after Skip must keep the player inside')
-    await exit.click()
-    return
+    return reviewFloor(page)
   }
   if (process.env.REVIEW_CRITICAL) {
     return reviewCritical(page)

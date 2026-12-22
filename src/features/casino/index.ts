@@ -93,17 +93,18 @@ function stage(signal: AbortSignal, tap: (x: number, y: number) => boolean) {
 }
 
 interface CasinoTable {
-    update: (feet: Point, dt: number) => boolean
-    paint: (pen: Pen) => void
-    close: () => void
-  }
+  close: () => void
+  paint: (pen: Pen) => void
+  update: (feet: Point, dt: number) => boolean
+}
 
 export function startCasino(
   scene: Phaser.Scene,
   signal: AbortSignal,
   pistol: Pistol,
   start: SlotFactory,
-table:CasinoTable, wheel:CasinoTable,
+  table: CasinoTable,
+  wheel: CasinoTable,
   link?: CityLink
 ) {
   const { panel, canvas, caption, action, pen, steering, reset } = stage(signal, (x, y) => bank.tap(x, y))
@@ -124,7 +125,7 @@ table:CasinoTable, wheel:CasinoTable,
   function close() {
     reset()
     table.close()
-wheel.close()
+    wheel.close()
     bank.close()
     solo = false
     panel.hidden = true
@@ -201,7 +202,7 @@ wheel.close()
       jackpot(c, elapsed)
     }
     table.paint(pen)
-wheel.paint(pen)
+    wheel.paint(pen)
     bank.paint(pen, feet, moving ? Math.sin(stride) : 0)
     c.restore()
   }
@@ -250,6 +251,9 @@ wheel.paint(pen)
     render(dt, input)
     return true
   }
+  function atTable(dt: number) {
+    return table.update(feet, dt) || wheel.update(feet, dt)
+  }
   function render(dt: number, input: Point) {
     const w = canvas.clientWidth
     const h = canvas.clientHeight
@@ -275,7 +279,7 @@ wheel.paint(pen)
       caption.textContent = message
     }
     if (!screening) {
-      if (!bank.locked() && (table.update(feet, dt)||wheel.update(feet,dt))) {
+      if (!bank.locked() && atTable(dt)) {
         reset()
         return
       }

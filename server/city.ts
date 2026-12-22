@@ -1,4 +1,3 @@
-import {createWheel,nearWheel} from '../src/core/city/roulette.ts'
 import { bearing } from '../src/core/city/bearing.ts'
 import { createTable, nearBlackjack } from '../src/core/city/blackjack.ts'
 import { atCasino, lobby, nearbySeat, walkCasino } from '../src/core/city/casino.ts'
@@ -15,6 +14,7 @@ import { takeHit } from '../src/core/city/player-health.ts'
 import type { Point } from '../src/core/city/rift-city.ts'
 import { bounds, spawn } from '../src/core/city/rift-city.ts'
 import { createRiftOrb } from '../src/core/city/rift-orb.ts'
+import { createWheel, nearWheel } from '../src/core/city/roulette.ts'
 import { createRound, randomArrival } from '../src/core/city/round.ts'
 import { contacts, createRpg, playerShot, rocketReach } from '../src/core/city/rpg.ts'
 import { createShotgun } from '../src/core/city/shotgun.ts'
@@ -187,7 +187,7 @@ function* arrivals([cx, cy]: Point): Generator<Point> {
 
 export function createCity(seed?: number, round = createRound()) {
   const table = createTable()
- const wheel=createWheel()
+  const wheel = createWheel()
   const players = new Map<string, Walker>()
   const byId = new Map<number, Walker>()
   const cells = Array.from({ length: columns * Math.ceil(bounds.height / cell) }, () => new Set<Walker>())
@@ -249,7 +249,7 @@ export function createCity(seed?: number, round = createRound()) {
 
   function eliminate(player: Walker, restart: number) {
     table.leave(player.id, tick * tickMs)
-wheel.leave(player.id, tick * tickMs)
+    wheel.leave(player.id, tick * tickMs)
     player.seat = undefined
     player.casino = undefined
     player.hp = 0
@@ -302,7 +302,7 @@ wheel.leave(player.id, tick * tickMs)
     if (player) {
       cells[bucket(player.position)].delete(player)
       table.disconnect(player.id, tick * tickMs)
-wheel.disconnect(player.id, tick * tickMs)
+      wheel.disconnect(player.id, tick * tickMs)
       byId.delete(player.id)
       scores.leave(player.id)
       round.leave(player.id)
@@ -327,7 +327,7 @@ wheel.disconnect(player.id, tick * tickMs)
       player.axis = idle
     } else if (inside === false && player.casino) {
       table.leave(player.id, tick * tickMs)
-wheel.leave(player.id, tick * tickMs)
+      wheel.leave(player.id, tick * tickMs)
       player.seat = undefined
       player.casino = undefined
       player.axis = idle
@@ -373,23 +373,39 @@ wheel.leave(player.id, tick * tickMs)
     streetInput(player, value)
   }
 
-  function indoorInput(player: Walker, feet: Point, value: unknown) {
-    if(value && typeof value==='object' && 'roulette' in value){
-      if(player.seat===undefined&&!round.finale&&!table.seated(player.id)&&nearWheel(feet)){
-        wheel.command(player.id,value.roulette,tick*tickMs)
-        if(wheel.seated(player.id)){player.axis=idle;player.pending=undefined}
-      }
+  function wheelInput(player: Walker, feet: Point, action: unknown) {
+    if (player.seat !== undefined || round.finale || table.seated(player.id) || !nearWheel(feet)) {
       return
     }
-    if(wheel.seated(player.id))return
-    if (value && typeof value === 'object' && 'blackjack' in value) {
-      if (player.seat === undefined && !round.finale && nearBlackjack(feet)) {
-        table.command(player.id, value.blackjack, tick * tickMs)
-        if (table.seated(player.id)) {
-          player.axis = idle
-          player.pending = undefined
-        }
+    wheel.command(player.id, action, tick * tickMs)
+    if (wheel.seated(player.id)) {
+      player.axis = idle
+      player.pending = undefined
+    }
+  }
+
+  function blackjackInput(player: Walker, feet: Point, action: unknown) {
+    if (player.seat === undefined && !round.finale && nearBlackjack(feet)) {
+      table.command(player.id, action, tick * tickMs)
+      if (table.seated(player.id)) {
+        player.axis = idle
+        player.pending = undefined
       }
+    }
+  }
+  function indoorInput(player: Walker, feet: Point, value: unknown) {
+    if (value && typeof value === 'object' && 'roulette' in value) {
+      wheelInput(player, feet, value.roulette)
+      return
+    }
+    if (wheel.seated(player.id)) {
+      return
+    }
+    handleCasinoInput(player, feet, value)
+  }
+  function handleCasinoInput(player: Walker, feet: Point, value: unknown) {
+    if (value && typeof value === 'object' && 'blackjack' in value) {
+      blackjackInput(player, feet, value.blackjack)
       return
     }
     if (table.seated(player.id)) {
@@ -588,7 +604,7 @@ wheel.leave(player.id, tick * tickMs)
   function advance() {
     tick += 1
     table.advance(tick * tickMs)
-wheel.advance(tick * tickMs)
+    wheel.advance(tick * tickMs)
     const { finale } = round
     if (finale && tick === finale.impact) {
       for (const player of players.values()) {
@@ -715,8 +731,8 @@ wheel.advance(tick * tickMs)
     }
     return {
       casino: viewer.casino,
-      roulette:wheel.view(viewer.id,tick*tickMs),
- blackjack: table.view(viewer.id, tick * tickMs),
+      roulette: wheel.view(viewer.id, tick * tickMs),
+      blackjack: table.view(viewer.id, tick * tickMs),
       guests,
       ...(viewer.seat === undefined ? {} : { seat: viewer.seat }),
     }

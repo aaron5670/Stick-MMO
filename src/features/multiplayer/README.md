@@ -31,3 +31,5 @@ An installed game launched without a connection displays Offline and runs the st
 Casino seat requests bypass steering coalescing. The room returns the local seat and occupied guest seats in indoor snapshots. See [Flush Funds](../slots/README.md).
 
 [Blackjack](../blackjack/README.md) decisions bypass movement coalescing. Send the displayed round and decision step. Render the latest indoor state so an interpolated view never reopens a finished turn.
+
+[Roulette](../roulette/README.md) sends a complete ticket on lock. The shared round, result and remaining time drive each client’s animation.

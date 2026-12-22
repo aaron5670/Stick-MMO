@@ -35,3 +35,5 @@ Touch movement shares the keyboard axis command. Accept a unit direction, keyboa
 [Slot seats](../src/features/slots/README.md) use the movement channel. Validate the nearest stool against indoor feet, ignore duplicate claims and prevent steering until release. A null seat releases it. Leaving the casino or disconnecting also frees the stool. Credits are local play money.
 
 Each room has one [blackjack table](../src/features/blackjack/README.md). The room checks proximity, assigns chairs, handles decisions and advances the dealer at 20 Hz. Indoor snapshots show the public hands and only the viewer's balance. The hidden card stays on the server until reveal. Leaving the room clears the wallet.
+
+[European roulette](../src/features/roulette/README.md) uses room-owned tickets, one draw per spin and a separate per-session balance. The wheel accepts decisions only at the rail.

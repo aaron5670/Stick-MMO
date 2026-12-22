@@ -11,3 +11,5 @@ The standalone street pauses during a visit. Online, the server validates entry 
 Run the root checks and use `REVIEW_CASINO=1 npm run review` for the doorway, security check, slot aisle, both side stairs, VIP lounge, exit and re-entry. Add `REVIEW_STICKS=1` to focus on mobile walking and release. Only temporary review copies start at the marquee.
 
 The local background is a clean plate of the approved concept with characters and controls removed. The crowd, cashier, guards and players are separate animated figures. Reduced motion holds ambient playback still. The champagne sheet uses a two-second PixelFX loop of rising bubbles, flowing gold and a separate glint. The slot lights use PixelFX `pickups/collect-burst` at 30 fps followed by falling IOUs. The devil's eyes and roulette rim answer on the second half of the eight-second loop. Both use the bundled [PixelFX license](../pistol/LICENSE).
+
+Walk up the right edge of the giant wheel to play [Balls Out Roulette](../roulette/README.md).

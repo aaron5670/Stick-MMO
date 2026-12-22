@@ -1,8 +1,8 @@
-import {rail} from '../../core/city/roulette.ts'
 import type Phaser from 'phaser'
 import { chairs } from '../../core/city/blackjack.ts'
 import { nearbySeat, slotSeats } from '../../core/city/casino.ts'
 import type { Point } from '../../core/city/rift-city.ts'
+import { rail } from '../../core/city/roulette.ts'
 import type { Pen } from '../../core/ink.ts'
 import type { CityLink } from '../../core/protocol.ts'
 import { guestPlayer, sit } from './player.ts'
@@ -138,10 +138,17 @@ export function seats(
       glow(p, x, y - 14, 32, '#ffe460')
       p.oval(x, y - 14, 21, 10, '', '#fff598', 2)
     }
+    paintGuests(p)
+    paintLocal(p, feet, stride)
+  }
+  function paintGuests(p: Pen) {
     const state = link?.latest()
     for (const [id, point, seat] of state?.guests ?? []) {
-      const bettor=state?.roulette?.guests.find(g=>g.id===id)
-      if(bettor){guestPlayer(p,rail[bettor.chair],false,0);continue}
+      const bettor = state?.roulette?.guests.find((g) => g.id === id)
+      if (bettor) {
+        guestPlayer(p, rail[bettor.chair], false, 0)
+        continue
+      }
       const player = state?.blackjack?.seats.find((s) => s.id === id)
       if (player) {
         sit(p, point, chairs[player.chair], 1, false)
@@ -161,6 +168,8 @@ export function seats(
         sit(p, point, slotSeats[seat], 1, false)
       }
     }
+  }
+  function paintLocal(p: Pen, feet: Point, stride: number) {
     if (active === undefined) {
       guestPlayer(p, feet, true, stride)
     } else {

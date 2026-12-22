@@ -1,4 +1,3 @@
-import {startRoulette} from '../features/roulette/index.ts'
 import Phaser from 'phaser'
 import { startBlackjack } from '../features/blackjack/index.ts'
 import { startCasino } from '../features/casino/index.ts'
@@ -12,6 +11,7 @@ import { startPedestrians } from '../features/pedestrians/index.ts'
 import { loadPistol, startPistol } from '../features/pistol/index.ts'
 import { startHealth } from '../features/player-health/index.ts'
 import { loadRiftOrb, startRiftOrb } from '../features/rift-orb/index.ts'
+import { startRoulette } from '../features/roulette/index.ts'
 import { loadRounds, startRounds } from '../features/rounds/index.ts'
 import { loadRpg, startRpg } from '../features/rpg/index.ts'
 import { loadShotgun, startShotgun } from '../features/shotgun/index.ts'
@@ -74,7 +74,7 @@ export class GameScene extends Phaser.Scene {
         pistol,
         startSlots,
         startBlackjack(this, lifetime.signal, link),
-startRoulette(this,lifetime.signal,link),
+        startRoulette(this, lifetime.signal, link),
         link
       ),
       pistol,
