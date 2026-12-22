@@ -49,6 +49,8 @@ _Recorded in-game with a jackpot staged for the demo. Two credits in, 500 out._
 
 **Play [Strip Blackjack](src/features/blackjack/README.md).** Turn left at reception. Walk up to the flaming skull, press **E** or tap **Blackjack**, pick a chip and tap **Deal**. Play solo or share the same dealer with two friends. Start with 100 play credits here. Upstairs, the green High Roller table starts you with 1,000 and the red Extreme High Roller table with 10,000. Each dealer runs independent rounds.
 
+**Play [Wheel of Filth](src/features/fortune/README.md) (18+).** Pass reception on the right, head north to the crowned pig and press **E** or tap the prompt. Up to three people in one room can play together. NPCs fill the remaining podiums. Tap a number or bonus to stake play credits. In multiplayer, lock in early or wait for the shared countdown.
+
 **Take a seat.** Turn right at reception. Walk up to any of the five red stools and press **E** or tap **Play slots**. Each seat fits one player. That pink machine spitting out IOUs? That's the printer.
 
 **Play [Flush Funds](src/features/slots/README.md).** You start with 100 credits. Tap **Bet** (B) to cycle through 1, 2, 5, 10 or 25, then hit **Spin** (Space). Match three across the red line. IOUs pay 6×, plungers 12×, pigs 25×, gold toilets 60× and sevens 250×.
@@ -137,6 +139,8 @@ Use `REVIEW_START=1 npm run review` for the [start screen](src/features/start-sc
 Use `REVIEW_STICKS=1 npm run review` for two-thumb movement and aim in portrait and landscape alongside held mouse and Space shots on desktop.
 
 Use `REVIEW_BLACKJACK=balcony npm run review` for both high-roller tables or `REVIEW_BLACKJACK=1 npm run review` for a double down, payout, bust and return to the floor. Use `REVIEW_CASINO=1 npm run review` for the security check, casino floor and VIP lounge. Use `REVIEW_SLOTS=1 npm run review` for a full spin and cash-out. Only the temporary recordings use fixed blackjack deals and a triple-seven spin.
+
+Use `REVIEW_FORTUNE=1 npm run review` for the walk to the wheel, bets, spin, bonus pick and payout on desktop and mobile. The recording copy uses a fixed Booty Call spin.
 
 Use `REVIEW_CITY=1 npm run review` for the [City Director](src/features/city-director/README.md) route. The offline camera watches a stall queue and follows a diner group towards the casino.
 

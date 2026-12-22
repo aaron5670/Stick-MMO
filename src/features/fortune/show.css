@@ -1,0 +1,614 @@
+.fortune-prompt,
+.fortune button {
+  min-height: 40px;
+  padding: 0 1em;
+  font: 900 clamp(12px, 2.1vmin, 22px) system-ui;
+  color: #fff1cf;
+  text-transform: uppercase;
+  touch-action: manipulation;
+  cursor: pointer;
+  background: linear-gradient(#54264e, #200d34);
+  border: 2px solid #ffb659;
+  border-radius: 12px;
+  box-shadow: 0 4px #110622;
+}
+.fortune-prompt {
+  position: fixed;
+  z-index: 12;
+  min-height: 44px;
+  white-space: nowrap;
+  box-shadow:
+    0 0 16px #ee007e,
+    0 4px #100920;
+  translate: -50% -50%;
+}
+.fortune {
+  --g: #ffcf50;
+  --paper: #fff3cb;
+  --dark: #140a21;
+  --lime: #c0ff58;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  font: 900 clamp(13px, 2.2vmin, 23px) / 1.1 system-ui;
+  color: var(--paper);
+  text-align: center;
+  text-transform: uppercase;
+  background:
+    radial-gradient(ellipse at 22% 55%, #ff177aac, transparent 46%),
+    linear-gradient(#1b05288c, transparent 30%, #100720 95%),
+    repeating-linear-gradient(
+      90deg,
+      #280732,
+      #930e53 3%,
+      #4a083d 5%,
+      #1d092c 6%
+    );
+  border: 0;
+  isolation: isolate;
+}
+.fortune[open] {
+  display: grid;
+  grid-template: 12% 88% / 42% 58%;
+}
+.fortune::before,
+.fortune::after {
+  position: absolute;
+  top: -2%;
+  left: 0;
+  z-index: -1;
+  width: 30%;
+  height: 110%;
+  content: "";
+  background: linear-gradient(#ffdf9299, #ff7c0600);
+  clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%);
+  transform-origin: 50% 0;
+  animation: ff-light 5s ease-in-out infinite alternate;
+}
+.fortune::after {
+  left: 60%;
+  animation-delay: -4s;
+}
+@keyframes ff-light {
+  from {
+    transform: rotate(-30deg);
+  }
+  to {
+    transform: rotate(12deg);
+  }
+}
+.fortune header {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2.4vw;
+  background: linear-gradient(#100622, #180823d6);
+  border-bottom: 3px solid #eead47;
+  box-shadow: 0 7px 25px #0e0019;
+}
+.fortune h1 {
+  margin: 0;
+  font: 1000 italic min(5.8vmin, 5vw) / 0.95 system-ui;
+  color: var(--paper);
+  letter-spacing: -0.055em;
+  text-shadow:
+    0 0.075em #270823,
+    0 0.14em #c70b56,
+    0 0 0.4em #ff1384;
+  transform: rotate(-2deg);
+}
+.fortune :where(h1 i) {
+  font-size: 0.53em;
+  vertical-align: middle;
+}
+.fortune h1 em {
+  color: var(--g);
+}
+.ff-count {
+  color: #65fbea;
+  letter-spacing: 0.03em;
+}
+.fortune section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+.fortune section canvas {
+  width: min(42vw, 72vh);
+  aspect-ratio: 640 / 620;
+  filter: drop-shadow(0 8px 8px #17021d85);
+}
+.fortune q {
+  position: relative;
+  max-width: 85%;
+  padding: 1.6vmin 2vmin;
+  color: #200b29;
+  text-transform: none;
+  background: var(--paper);
+  border: 3px solid #200b29;
+  border-radius: 20px;
+  box-shadow: 0 5px #14071e;
+  transform: rotate(-2deg);
+}
+.fortune main {
+  display: flex;
+  flex-direction: column;
+  gap: 1.45vh;
+  justify-content: center;
+  min-width: 0;
+  margin: 2vh 2.2vw 2vh 0;
+}
+.ff-seats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1vw;
+  margin-top: 1.1vh;
+}
+.ff-seats > div {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32% auto;
+  align-items: center;
+  padding: 0.8vmin 0.5vmin 0;
+  color: var(--team);
+  background: linear-gradient(#311a41, #0e0a20);
+  border: 2px solid var(--team);
+  border-radius: 1.7vmin;
+  box-shadow: 0 4px #11091c;
+}
+.ff-avatar {
+  grid-row: span 2;
+  width: 100%;
+}
+.ff-seats b {
+  font: 900 min(1.24vw, 2.05vh) system-ui;
+}
+.ff-seats strong {
+  font-size: min(2.6vw, 4.5vh);
+  color: var(--paper);
+}
+.ff-role {
+  grid-column: span 2;
+  padding: 0.4vmin;
+  margin: 0.5vmin 0;
+  font-size: min(1.36vw, 1.95vh);
+  color: #110919;
+  letter-spacing: 0.06em;
+  background: var(--team);
+  border-radius: 0.8vmin;
+}
+.ff-seats [data-active="true"] {
+  background: linear-gradient(#732143, #20091f);
+  border-color: #fff;
+  box-shadow:
+    0 0 0 3px #ffbd24,
+    0 0 22px #ffa72e;
+  transform: translateY(-0.5vmin);
+}
+.ff-seats [data-active="true"]::before {
+  position: absolute;
+  top: -1em;
+  left: 45%;
+  color: var(--g);
+  text-shadow: 0 2px #120616;
+  content: "▼";
+}
+.ff-seats [data-active="true"] canvas {
+  animation: ff-bounce 0.48s ease-in-out infinite alternate;
+}
+@keyframes ff-bounce {
+  to {
+    transform: translateY(-6%) rotate(7deg);
+  }
+}
+.ff-turn {
+  display: flex;
+  gap: 1vw;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.7vh;
+}
+.ff-turn h2 {
+  margin: 0;
+  font-size: min(2.5vw, 3.8vh);
+  color: var(--lime);
+  text-shadow: 0 3px var(--dark);
+}
+.fortune time {
+  font-variant-numeric: tabular-nums;
+  color: var(--g);
+}
+.fortune small {
+  font-size: min(1.55vw, 2.1vh);
+  text-shadow: 0 2px #110418;
+}
+.ff-row:not([hidden]) {
+  display: flex;
+  gap: 1.4vmin;
+  justify-content: center;
+}
+.ff-row button {
+  min-width: 23%;
+  min-height: max(40px, 6.6vh);
+}
+.fortune .ff-gold {
+  min-width: 42%;
+  font-size: clamp(16px, 3.1vmin, 30px);
+  color: #260927;
+  background: linear-gradient(165deg, #fffda0, #ffce22 55%, #ff8e14);
+  border-color: #fff9b0;
+  box-shadow:
+    0 4px #b33412,
+    0 7px #16091c;
+}
+.fortune :where(button:enabled:hover) {
+  filter: brightness(1.22);
+}
+.fortune :where(button:enabled:active) {
+  translate: 0 3px;
+}
+.fortune :where(button:focus-visible) {
+  outline: 3px solid #67eaff;
+}
+.ff-display,
+.ff-wallet,
+.ff-history,
+.ff-boost {
+  display: flex;
+  gap: 1vmin;
+  align-items: center;
+  justify-content: center;
+}
+.ff-display {
+  justify-content: space-between;
+  font-size: min(1.24vw, 2.1vh);
+  color: var(--g);
+}
+.ff-boost {
+  width: 50%;
+  min-height: 6.8vh;
+  color: #ffeeb3;
+  background: linear-gradient(180deg, #610c2e, #15081a);
+  border: 3px solid var(--g);
+  border-radius: 1.6vmin;
+  box-shadow:
+    inset 0 0 8px #f3104e,
+    0 4px #150822;
+}
+.ff-boost b {
+  padding: 0.4em;
+  color: white;
+  text-shadow: 0 1px 2px var(--dark);
+  background: #210828;
+  border: 1px solid var(--g);
+  border-radius: 0.4em;
+}
+.ff-boost.match {
+  background: #9e0c58;
+  box-shadow: 0 0 22px gold;
+}
+.ff-history b {
+  display: grid;
+  place-items: center;
+  width: min(3vw, 4.7vh);
+  aspect-ratio: 1;
+  color: var(--paper);
+  border: 1px solid #ffc65d;
+  border-radius: 50%;
+}
+.ff-grid,
+.ff-picks:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.15vmin;
+  height: 26vh;
+}
+.ff-grid button,
+.ff-picks button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  font-size: min(1.43vw, 2.5vh);
+  color: white;
+  text-shadow: 0 2px 2px #16052c;
+  background:
+    linear-gradient(155deg, #ffffff33, transparent 45%, #16011e55), var(--paint);
+  border: 2px solid #ffd78a;
+  border-radius: 1.5vmin;
+  box-shadow:
+    inset 0 2px #ffffff42,
+    inset 0 -4px #12092566,
+    0 4px #1a041b;
+}
+.ff-grid b {
+  font-style: italic;
+  font-weight: 1000;
+  line-height: 1.13;
+}
+.ff-grid button:nth-child(-n + 4) b {
+  font-size: min(2.65vw, 4.35vh);
+}
+.ff-grid span {
+  font-size: min(1vw, 1.58vh);
+  color: #fff3ca;
+  letter-spacing: 0.06em;
+}
+.ff-grid button div {
+  display: flex;
+  gap: 0.22vw;
+  align-items: center;
+  height: 3vh;
+  margin-top: 0.32vh;
+}
+.ff-grid i {
+  min-width: 2.6vh;
+  padding: 0 0.25em;
+  font: 1000 min(1.15vw, 1.9vh) system-ui;
+  color: #120726;
+  text-shadow: none;
+  border-radius: 1em;
+  box-shadow: 0 2px #170e22;
+}
+.ff-wallet {
+  gap: 2vmin;
+  margin: 0.55vh 0;
+}
+.ff-wallet strong {
+  margin-right: 1vw;
+  font-size: min(1.65vw, 2.6vh);
+  color: var(--g);
+}
+.ff-wallet button {
+  display: grid;
+  place-items: center;
+  width: min(5.5vw, 7.4vh);
+  min-height: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  font-size: min(1.73vw, 2.6vh);
+  background: #027b77;
+  border: 0.65vmin dashed var(--paper);
+  border-radius: 50%;
+  box-shadow:
+    0 0.55vmin #14061a,
+    inset 0 0 0 0.4vmin #16052366;
+}
+.ff-wallet [aria-pressed="true"] {
+  outline: 0.45vmin solid var(--g);
+  box-shadow: 0 0 18px #ffa526;
+  scale: 1.07;
+}
+.ff-picks:not([hidden]) + .ff-grid {
+  display: none;
+}
+.ff-picks button {
+  --paint: #8f1455;
+  flex-direction: row;
+  gap: 1vw;
+}
+.ff-picks[data-ride="true"]:not([hidden]) {
+  grid-template-columns: repeat(3, 1fr);
+}
+.ff-picks:where([data-ride="true"]) button {
+  --paint: #29103a;
+  font-size: min(2vw, 3vh);
+}
+.ff-picks i {
+  position: relative;
+  width: 4.7vh;
+  height: 3.3vh;
+  background: #ffa391;
+  border: 2px solid #230724;
+  border-radius: 48%;
+  box-shadow: inset 0 -0.5vh #cc5368;
+  transform: rotate(-8deg);
+}
+.ff-picks i::after {
+  position: absolute;
+  inset: 30% 46% -5%;
+  content: "";
+  background: #952648;
+  border-radius: 50%;
+}
+.ff-picks i::before {
+  position: absolute;
+  inset: -10% 12%;
+  content: "";
+  border-top: 0.8vh solid #151024;
+  border-radius: 50%;
+}
+.ff-grid:where(:has(.hit)) button:where(:not(.hit)) {
+  filter: brightness(0.65);
+}
+.ff-grid button:where(:enabled:hover) {
+  transform: translateY(-2px);
+}
+.ff-wallet button:nth-of-type(2) {
+  background: #cf1340;
+}
+.ff-wallet button:nth-of-type(3) {
+  background: #2562c4;
+}
+.ff-wallet button:nth-of-type(4) {
+  background: #8719b8;
+}
+.ff-grid button.hit,
+.ff-picks button.picked {
+  z-index: 1;
+  outline: 3px solid white;
+  box-shadow: 0 0 24px gold;
+}
+.fortune button:disabled {
+  cursor: default;
+}
+.ff-row button:disabled,
+.ff-wallet button:disabled {
+  opacity: 0.55;
+}
+.ff-picks button.picked {
+  background: #df2948;
+}
+.fortune[data-phase="spinning"] .ff-boost {
+  animation: ff-pulse 0.48s ease infinite alternate;
+}
+@keyframes ff-pulse {
+  to {
+    color: gold;
+    box-shadow: 0 0 22px #ff5b89;
+  }
+}
+@media (max-aspect-ratio: 11 / 10) {
+  .fortune[open] {
+    grid-template: 8% 29% 63% / 100%;
+  }
+  .fortune header {
+    padding: 0 2vw;
+  }
+  .fortune h1 {
+    max-width: 31vw;
+    font-size: min(5.8vw, 3.65vh);
+  }
+  .ff-count {
+    font-size: clamp(10px, 2.85vw, 18px);
+  }
+  .fortune header :where(button) {
+    min-height: 36px;
+    padding: 0 1vw;
+    font-size: clamp(10px, 2.65vw, 18px);
+  }
+  .fortune section {
+    flex-direction: row;
+    gap: 2vw;
+  }
+  .fortune section canvas {
+    width: min(60vw, 29vh);
+  }
+  .fortune q {
+    max-width: 31vw;
+    font-size: min(3.35vw, 2.35vh);
+  }
+  .fortune main {
+    gap: 1vh;
+    margin: 0 2.4vw max(1vh, env(safe-area-inset-bottom));
+  }
+  .ff-boost {
+    min-height: 4.7vh;
+    font-size: min(2.35vw, 1.5vh);
+    border-width: 2px;
+  }
+  .ff-history {
+    gap: 0.5vw;
+    font-size: 2.55vw;
+  }
+  .ff-history b {
+    width: 5.7vw;
+  }
+  .ff-avatar {
+    width: 100%;
+  }
+  .ff-seats b {
+    font-size: min(2.48vw, 1.6vh);
+  }
+  .ff-seats strong {
+    font-size: min(4.5vw, 2.8vh);
+  }
+  .ff-role {
+    font-size: min(2.6vw, 1.55vh);
+  }
+  .ff-turn h2 {
+    font-size: min(4vw, 2.4vh);
+  }
+  .fortune small {
+    font-size: min(2.9vw, 1.65vh);
+  }
+  .ff-grid,
+  .ff-picks:not([hidden]) {
+    gap: 0.8vh 0.9vw;
+    height: 19.2vh;
+  }
+  .ff-grid button,
+  .ff-picks button {
+    font-size: min(2.95vw, 1.85vh);
+    border-width: 1px;
+  }
+  .ff-grid button:nth-child(-n + 4) b {
+    font-size: 3.1vh;
+  }
+  .ff-grid span {
+    font-size: min(2.15vw, 1.22vh);
+  }
+  .ff-grid i {
+    min-width: 2vh;
+    font-size: min(2.55vw, 1.7vh);
+  }
+  .ff-picks:where([data-ride="true"]) button {
+    font-size: 3.2vw;
+  }
+  .ff-wallet {
+    gap: 3vw;
+  }
+  .ff-wallet strong {
+    font-size: min(3.45vw, 2.1vh);
+  }
+  .ff-wallet button {
+    width: min(11.8vw, 6.8vh);
+    font-size: min(4vw, 2.4vh);
+    border-width: 1vw;
+  }
+  .ff-row button {
+    min-height: 5.5vh;
+    padding: 0 2vw;
+  }
+  .fortune .ff-gold {
+    font-size: 2.65vh;
+  }
+}
+@media (max-height: 500px) and (min-aspect-ratio: 11 / 10) {
+  .fortune main {
+    gap: 1.15vh;
+  }
+  .ff-seats b,
+  .ff-role,
+  .ff-display,
+  .ff-grid span {
+    font-size: clamp(8px, 1.24vw, 13px);
+  }
+  .ff-row button,
+  .fortune header :where(button) {
+    min-height: 8.7vh;
+  }
+  .ff-grid button {
+    font-size: 1.55vw;
+    border-width: 1px;
+  }
+  .ff-grid i {
+    font-size: 2.4vh;
+  }
+  .ff-wallet button {
+    width: 9vh;
+  }
+  .fortune small {
+    font-size: clamp(9px, 1.4vw, 12px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fortune::before,
+  .fortune::after,
+  .fortune[data-phase="spinning"] .ff-boost,
+  .fortune .ff-seats [data-active="true"] canvas {
+    animation: none;
+  }
+}

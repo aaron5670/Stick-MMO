@@ -33,3 +33,5 @@ Casino seat requests bypass steering coalescing. The room returns the local seat
 [Blackjack](../blackjack/README.md) decisions bypass movement coalescing. Send the displayed round and decision step. Render the latest indoor state so an interpolated view never reopens a finished turn.
 
 [Roulette](../roulette/README.md) sends a replacement ticket on each chip placement or undo. Ready locks the ticket. All clients see the same seat colours, stakes and spin deadline. The shared round, result and remaining time drive each client’s animation.
+
+[Wheel of Filth](../fortune/README.md) sends join and leave directly. Chip changes, locking and bonus picks carry the round number. Each podium shows stakes and status from the latest room state. The room supplies the shared countdown, wheel position and bonus result. A late arrival watches until betting reopens.

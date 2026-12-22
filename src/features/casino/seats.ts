@@ -1,5 +1,6 @@
 import type Phaser from 'phaser'
 import { nearbySeat, slotSeats } from '../../core/city/casino.ts'
+import { podiums } from '../../core/city/fortune.ts'
 import type { Point } from '../../core/city/rift-city.ts'
 import { rail } from '../../core/city/roulette.ts'
 import type { Pen } from '../../core/ink.ts'
@@ -140,12 +141,18 @@ export function seats(
     paintGuests(p)
     paintLocal(p, feet, stride)
   }
+  function tablePosition(id: number) {
+    const state = link?.latest()
+    const contestant = state?.fortune?.seats.findIndex((s) => s.id === id) ?? -1
+    const bettor = state?.roulette?.guests.find((g) => g.id === id)
+    return bettor ? rail[bettor.chair] : podiums[contestant]
+  }
   function paintGuests(p: Pen) {
     const state = link?.latest()
     for (const [id, point, seat, chair] of state?.guests ?? []) {
-      const bettor = state?.roulette?.guests.find((g) => g.id === id)
-      if (bettor) {
-        guestPlayer(p, rail[bettor.chair], false, 0)
+      const spot = tablePosition(id)
+      if (spot) {
+        guestPlayer(p, spot, false, 0)
         continue
       }
       if (chair) {

@@ -1,9 +1,9 @@
 import type Phaser from 'phaser'
 import type { Point } from '../../core/city/rift-city.ts'
+import sheet from '../../core/heart-pickup.png?url'
 import type { StreetFrame } from '../../core/protocol.ts'
 import { tickMs } from '../../core/protocol.ts'
 import heal from './heal.png'
-import sheet from './heart-pickup.png?inline'
 
 export function loadHearts(scene: Phaser.Scene) {
   scene.load.spritesheet('heart-heal', heal, { frameWidth: 80, frameHeight: 104, endFrame: 57 })

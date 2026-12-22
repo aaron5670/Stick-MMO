@@ -37,3 +37,5 @@ Touch movement shares the keyboard axis command. Accept a unit direction, keyboa
 Each room has three independent [blackjack tables](../src/features/blackjack/README.md). The room validates the requested tier against the nearest table, locks one chair per player and advances all dealers at 20 Hz. Guests carry their occupied blackjack chair coordinates. Indoor snapshots show the nearby table (defaulting to the main floor) and only the viewer's balance for that table. The hidden card stays on the server until reveal. Leaving the room clears the wallet.
 
 [European roulette](../src/features/roulette/README.md) uses room-owned tickets, one draw per spin and a separate per-session balance. The wheel accepts decisions only at the rail.
+
+[Wheel of Filth](../src/features/fortune/README.md) runs one game show per room. Join within reach of the wheel. The room holds contestants in place, accepts chip edits for the open round, and runs shared spins, individual bonus choices and settlement. Only the viewer’s credit balance is sent. Disconnect clears that session’s wallet.

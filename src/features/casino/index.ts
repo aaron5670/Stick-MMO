@@ -103,8 +103,7 @@ export function startCasino(
   signal: AbortSignal,
   pistol: Pistol,
   start: SlotFactory,
-  table: CasinoTable,
-  wheel: CasinoTable,
+  tables: CasinoTable[],
   link?: CityLink
 ) {
   const { panel, canvas, caption, action, pen, steering, reset } = stage(signal, (x, y) => bank.tap(x, y))
@@ -124,8 +123,9 @@ export function startCasino(
   let silence: (() => void) | undefined
   function close() {
     reset()
-    table.close()
-    wheel.close()
+    for (const table of tables) {
+      table.close()
+    }
     bank.close()
     solo = false
     panel.hidden = true
@@ -201,8 +201,9 @@ export function startCasino(
       champagne(c, elapsed)
       jackpot(c, elapsed)
     }
-    table.paint(pen)
-    wheel.paint(pen)
+    for (const table of tables) {
+      table.paint(pen)
+    }
     bank.paint(pen, feet, moving ? Math.sin(stride) : 0)
     c.restore()
   }
@@ -252,7 +253,7 @@ export function startCasino(
     return true
   }
   function atTable(dt: number) {
-    return table.update(feet, dt) || wheel.update(feet, dt)
+    return tables.some((table) => table.update(feet, dt))
   }
   function render(dt: number, input: Point) {
     const w = canvas.clientWidth

@@ -1,5 +1,6 @@
 import type { Bearing } from './city/bearing.ts'
 import type { Decision, TableView } from './city/blackjack.ts'
+import type { FortuneAction, FortuneView } from './city/fortune.ts'
 import type { Reaction } from './city/pedestrians.ts'
 import type { Pose, Shot } from './city/pistol.ts'
 import type { Point } from './city/rift-city.ts'
@@ -50,6 +51,7 @@ export interface Snapshot {
   down?: number[]
   feet: Point
   finale?: Finale
+  fortune?: FortuneView
   guests?: [number, Point, number?, Point?][]
   healing?: { at: number; amount: number }
   hearts?: Point[]
@@ -121,6 +123,7 @@ export interface Solo {
 export interface CityLink {
   blackjack: (decision: Decision) => void
   fire: (cursor: Point, viewTick: number) => void
+  fortune: (action: FortuneAction) => void
   latest: () => StreetView | undefined
   look: (angle: number | undefined) => void
   roulette: (action: WheelAction) => void

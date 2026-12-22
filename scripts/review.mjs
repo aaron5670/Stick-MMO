@@ -25,6 +25,7 @@ const fourSeconds = /(?:^|\D)4s$/iu
 const multiplayerRoulette = process.env.REVIEW_ROULETTE === 'multiplayer'
 const multiplayerBlackjack = process.env.REVIEW_BLACKJACK === 'multiplayer'
 const reviewCasino =
+  process.env.REVIEW_FORTUNE ||
   process.env.REVIEW_ROULETTE ||
   process.env.REVIEW_BLACKJACK ||
   process.env.REVIEW_CASINO ||
@@ -81,6 +82,21 @@ function reviewFixture(dir) {
   }
   symlinkSync(resolve('node_modules'), `${root}/node_modules`, 'junction')
   if (reviewCasino) {
+    if (process.env.REVIEW_FORTUNE) {
+      // Only the recording copy gets a fixed Booty Call spin.
+      const show = resolve(root, 'src/features/fortune/index.ts')
+      writeFileSync(
+        show,
+        readFileSync(show, 'utf8').replace(
+          'const local = createFortune()',
+          `let roll = 0
+           const local = createFortune(() => {
+             roll += 1
+             return roll <= 9 ? 17 / 54 : ((roll * 7 + 1) % 10) / 10
+           })`
+        )
+      )
+    }
     if (process.env.REVIEW_BLACKJACK && !multiplayerBlackjack) {
       // Player gets 5+6, doubles into 21 against 17, then busts on 14. Temporary recording only.
       const table = resolve(root, 'src/features/blackjack/index.ts')
@@ -114,7 +130,12 @@ function reviewFixture(dir) {
 function build(cwd) {
   if (reviewCasino) {
     assert.notEqual(cwd, '.')
-    if (cwd.endsWith('/round') || process.env.REVIEW_BLACKJACK === 'balcony' || multiplayerRoulette) {
+    if (
+      process.env.REVIEW_FORTUNE ||
+      cwd.endsWith('/round') ||
+      process.env.REVIEW_BLACKJACK === 'balcony' ||
+      multiplayerRoulette
+    ) {
       const casino = resolve(cwd, 'src/features/casino/index.ts')
       writeFileSync(
         casino,
@@ -567,8 +588,58 @@ async function reviewBlackjack(page) {
   await shot('exit', 440)
 }
 
+async function reviewFortune(page) {
+  const mobile = page.viewportSize().width < 500
+  const shot = async (name, delay = 450) => {
+    await page.waitForTimeout(delay)
+    await page.screenshot({ path: `tmp/screens/fortune-${mobile ? 'mobile' : 'desktop'}-${name}.png` })
+  }
+  await enterCasino(page)
+  await page.getByRole('button', { name: 'Skip' }).click()
+  await page.getByRole('button', { name: 'Exit casino' }).waitFor()
+  await casinoWalk(page, 'd', 0, 1010)
+  await casinoWalk(page, 'w', 1, 395)
+  if (page.url().includes('/base/dist/')) {
+    await page.waitForTimeout(1100)
+    return
+  }
+  const prompt = page.locator('.fortune-prompt')
+  await prompt.waitFor({ timeout: 3000 })
+  await shot('floor')
+  if (mobile) {
+    await prompt.tap()
+  } else {
+    await page.keyboard.press('e')
+  }
+  const press = (name) => {
+    const button = page.getByRole('button', { name, exact: true })
+    return mobile ? button.tap() : button.click()
+  }
+  const phase = (name) => page.locator(`.fortune[data-phase="${name}"]`).waitFor({ timeout: 6000 })
+  await phase('betting')
+  await shot('lobby', 750)
+  await press('1')
+  await press('Booty Call')
+  await shot('bets')
+  await press('Spin')
+  await shot('spin', 950)
+  await phase('pick')
+  await shot('pick')
+  await press('Booty 7')
+  await phase('bonus')
+  await shot('reveal', 750)
+  await phase('result')
+  assert.equal(await page.locator('.ff-seats strong').first().textContent(), '+55')
+  await shot('win', 850)
+  await press('Leave show')
+  await prompt.waitFor({ timeout: 3000 })
+}
+
 async function reviewFloor(page) {
   await page.waitForTimeout(800)
+  if (process.env.REVIEW_FORTUNE) {
+    return reviewFortune(page)
+  }
   if (process.env.REVIEW_ROULETTE) {
     return reviewRoulette(page)
   }

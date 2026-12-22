@@ -13,3 +13,5 @@ Run the root checks and use `REVIEW_CASINO=1 npm run review` for the doorway, se
 The local background is a clean plate of the approved concept with characters and controls removed. The crowd, cashier, guards and players are separate animated figures. Reduced motion holds ambient playback still. The champagne sheet uses a two-second PixelFX loop of rising bubbles, flowing gold and a separate glint. The slot lights use PixelFX `pickups/collect-burst` at 30 fps followed by falling IOUs. The devil's eyes and roulette rim answer on the second half of the eight-second loop. Both use the bundled [PixelFX license](../pistol/LICENSE).
 
 Walk up the right edge of the giant wheel to play [Balls Out Roulette](../roulette/README.md).
+
+Walk north along the right side of reception to the crowned pig for [Wheel of Filth](../fortune/README.md). The prompt shows human occupancy out of three. Other guests see contestants standing at their podiums.

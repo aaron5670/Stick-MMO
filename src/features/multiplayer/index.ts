@@ -91,6 +91,10 @@ export function connect(
   status('Connecting…')
   void start()
   return {
+    fortune(action) {
+      pending = undefined
+      room?.send('move', { fortune: action })
+    },
     roulette(action) {
       pending = undefined
       room?.send('move', { roulette: action })

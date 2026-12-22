@@ -3,6 +3,7 @@ import { startBlackjack } from '../features/blackjack/index.ts'
 import { startCasino } from '../features/casino/index.ts'
 import { cityDirector } from '../features/city-director/index.ts'
 import { loadFootsteps, startFootsteps } from '../features/footsteps/index.ts'
+import { startFortune } from '../features/fortune/index.ts'
 import { loadHearts, startHearts } from '../features/hearts/index.ts'
 import { loadKalashnikov, startKalashnikov } from '../features/kalashnikov/index.ts'
 import { startLeaderboard } from '../features/leaderboard/index.ts'
@@ -73,8 +74,11 @@ export class GameScene extends Phaser.Scene {
         lifetime.signal,
         pistol,
         startSlots,
-        startBlackjack(this, lifetime.signal, link),
-        startRoulette(this, lifetime.signal, link),
+        [
+          startFortune(this, lifetime.signal, link),
+          startBlackjack(this, lifetime.signal, link),
+          startRoulette(this, lifetime.signal, link),
+        ],
         link
       ),
       pistol,

@@ -108,8 +108,8 @@ function gallery(p: Pen, art: HTMLImageElement) {
     glow(p, 302 + i * 146, 248, 77)
   }
   box(256, 302, 1160, 8, '#064033', gold, 1.4)
-  for (const x of [454, 836, 1218]) {
-    const middle = x === 836
+  for (const x of [454, 756, 1218]) {
+    const middle = x === 756
     const arrow = x < 836 ? '◀  HIGH ROLLERS' : 'HIGH ROLLERS  ▶'
     const label = middle ? 'THE HOUSE ALWAYS WINS' : arrow
     const w = middle ? 320 : 240
