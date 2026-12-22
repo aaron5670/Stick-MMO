@@ -1,3 +1,4 @@
+import {rail} from '../../core/city/roulette.ts'
 import type Phaser from 'phaser'
 import { chairs } from '../../core/city/blackjack.ts'
 import { nearbySeat, slotSeats } from '../../core/city/casino.ts'
@@ -139,6 +140,8 @@ export function seats(
     }
     const state = link?.latest()
     for (const [id, point, seat] of state?.guests ?? []) {
+      const bettor=state?.roulette?.guests.find(g=>g.id===id)
+      if(bettor){guestPlayer(p,rail[bettor.chair],false,0);continue}
       const player = state?.blackjack?.seats.find((s) => s.id === id)
       if (player) {
         sit(p, point, chairs[player.chair], 1, false)

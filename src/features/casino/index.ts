@@ -92,16 +92,18 @@ function stage(signal: AbortSignal, tap: (x: number, y: number) => boolean) {
   return { panel, canvas, caption, action, pen: tools(context), steering, reset }
 }
 
+interface CasinoTable {
+    update: (feet: Point, dt: number) => boolean
+    paint: (pen: Pen) => void
+    close: () => void
+  }
+
 export function startCasino(
   scene: Phaser.Scene,
   signal: AbortSignal,
   pistol: Pistol,
   start: SlotFactory,
-  table: {
-    update: (feet: Point, dt: number) => boolean
-    paint: (pen: Pen) => void
-    close: () => void
-  },
+table:CasinoTable, wheel:CasinoTable,
   link?: CityLink
 ) {
   const { panel, canvas, caption, action, pen, steering, reset } = stage(signal, (x, y) => bank.tap(x, y))
@@ -122,6 +124,7 @@ export function startCasino(
   function close() {
     reset()
     table.close()
+wheel.close()
     bank.close()
     solo = false
     panel.hidden = true
@@ -198,6 +201,7 @@ export function startCasino(
       jackpot(c, elapsed)
     }
     table.paint(pen)
+wheel.paint(pen)
     bank.paint(pen, feet, moving ? Math.sin(stride) : 0)
     c.restore()
   }
@@ -271,7 +275,7 @@ export function startCasino(
       caption.textContent = message
     }
     if (!screening) {
-      if (!bank.locked() && table.update(feet, dt)) {
+      if (!bank.locked() && (table.update(feet, dt)||wheel.update(feet,dt))) {
         reset()
         return
       }

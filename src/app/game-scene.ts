@@ -1,3 +1,4 @@
+import {startRoulette} from '../features/roulette/index.ts'
 import Phaser from 'phaser'
 import { startBlackjack } from '../features/blackjack/index.ts'
 import { startCasino } from '../features/casino/index.ts'
@@ -73,6 +74,7 @@ export class GameScene extends Phaser.Scene {
         pistol,
         startSlots,
         startBlackjack(this, lifetime.signal, link),
+startRoulette(this,lifetime.signal,link),
         link
       ),
       pistol,

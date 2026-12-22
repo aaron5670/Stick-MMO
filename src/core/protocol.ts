@@ -1,3 +1,4 @@
+import type {WheelAction,WheelView} from './city/roulette.ts'
 import type { Bearing } from './city/bearing.ts'
 import type { Decision, TableView } from './city/blackjack.ts'
 import type { Reaction } from './city/pedestrians.ts'
@@ -42,6 +43,7 @@ export interface Snapshot {
   ack: number
   akAt?: number
   akPickup?: Point
+  roulette?:WheelView
   blackjack?: TableView
   casino?: Point
   changed: Neighbour[]
@@ -117,6 +119,7 @@ export interface Solo {
 }
 
 export interface CityLink {
+  roulette:(action:WheelAction)=>void
   blackjack: (decision: Decision) => void
   fire: (cursor: Point, viewTick: number) => void
   latest: () => StreetView | undefined
