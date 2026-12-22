@@ -22,6 +22,7 @@ import { play } from '../tests/start-screen.mjs'
 import { sticks } from '../tests/sticks.mjs'
 
 const fourSeconds = /(?:^|\D)4s$/iu
+const multiplayerRoulette = process.env.REVIEW_ROULETTE === 'multiplayer'
 const multiplayerBlackjack = process.env.REVIEW_BLACKJACK === 'multiplayer'
 const reviewCasino =
   process.env.REVIEW_ROULETTE ||
@@ -113,7 +114,7 @@ function reviewFixture(dir) {
 function build(cwd) {
   if (reviewCasino) {
     assert.notEqual(cwd, '.')
-    if (cwd.endsWith('/round') || process.env.REVIEW_BLACKJACK === 'balcony') {
+    if (cwd.endsWith('/round') || process.env.REVIEW_BLACKJACK === 'balcony' || multiplayerRoulette) {
       const casino = resolve(cwd, 'src/features/casino/index.ts')
       writeFileSync(
         casino,
@@ -122,6 +123,21 @@ function build(cwd) {
           'move(axis, dt)\n panel.dataset.feet = JSON.stringify(feet)'
         )
       )
+    }
+    if (multiplayerRoulette) {
+      // Only the recording has a scripted opponent and a known winning pocket.
+      const table = resolve(cwd, 'src/features/roulette/index.ts')
+      const script = readFileSync(table, 'utf8')
+        .replace('const local = createWheel()', 'const local = createWheel(() => 17)')
+        .replace(
+          'local.command(0, action, time)',
+          `$&
+          if (action === 'join') local.command(2, 'join', time)
+          if (typeof action === 'object' && (!('ready' in action) || action.ready)) {
+            scene.time.delayedCall(2200, () => local.command(2, {round:1,ticket:[[42,10]]}, time))
+          }`
+        )
+      writeFileSync(table, script)
     }
     if (multiplayerBlackjack) {
       // Both temporary builds seat a slow bettor who lets the clock expire on 17.
@@ -381,7 +397,7 @@ async function reviewRoulette(page) {
   await page.getByRole('button', { name: 'Exit casino' }).waitFor()
   await page.keyboard.down('a')
   const before = page.url().includes('/base/dist/')
-  if (before) {
+  if (before && !multiplayerRoulette) {
     await page.waitForTimeout(950)
   } else {
     await page.waitForFunction(
@@ -392,13 +408,13 @@ async function reviewRoulette(page) {
   }
   await page.keyboard.up('a')
   await page.keyboard.down('w')
-  if (before) {
+  if (before && !multiplayerRoulette) {
     await page.waitForTimeout(520)
   } else {
     await page.locator('.wheel-prompt').waitFor({ timeout: 3500 })
   }
   await page.keyboard.up('w')
-  if (before) {
+  if (before && !multiplayerRoulette) {
     await page.waitForTimeout(800)
     return
   }
@@ -411,17 +427,32 @@ async function reviewRoulette(page) {
   }
   const press = (name) => {
     const b = page.locator('.roulette').getByRole('button', { name, exact: true })
-    return b.click()
+    return mobile ? b.tap() : b.click()
   }
   await press('Red')
   await press('17')
   await press('Undo')
   await press('1st 12')
+  if (!before) {
+    await press('Split 16 + 17')
+    await press('Corner 17 + 18 + 20 + 21')
+  }
   await shot('bets')
-  await press('Lock · 10')
+  if (before) {
+    await press('Lock · 10')
+  } else {
+    await press(multiplayerRoulette ? 'Ready · 20' : 'Spin · 20')
+  }
+  if (multiplayerRoulette) {
+    await shot('waiting')
+  }
+  await page.locator('.rw-call').filter({ hasText: 'No more bets' }).waitFor({ timeout: 5000 })
   await shot('spin')
   await page.locator('.rw-grid .winner').first().waitFor({ timeout: 9000 })
   await shot('result')
+  if (multiplayerRoulette) {
+    assert.equal(await page.locator('.roulette strong').textContent(), before ? '◉ 90' : '◉ 215')
+  }
   await press('Leave table')
   await page.locator('.wheel-prompt').waitFor()
 }

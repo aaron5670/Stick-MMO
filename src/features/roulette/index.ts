@@ -1,7 +1,7 @@
 import type Phaser from 'phaser'
 import type { Point } from '../../core/city/rift-city.ts'
 import type { WheelAction } from '../../core/city/roulette.ts'
-import { createWheel, nearWheel } from '../../core/city/roulette.ts'
+import { createWheel, nearWheel, rail } from '../../core/city/roulette.ts'
 import type { Pen } from '../../core/ink.ts'
 import type { CityLink } from '../../core/protocol.ts'
 import { panel } from './panel.ts'
@@ -54,7 +54,7 @@ export function startRoulette(scene: Phaser.Scene, signal: AbortSignal, link?: C
       return true
     }
     show.close()
-    offer(!!(live && !live.roulette), v.guests.length)
+    offer(!!live && !live.roulette?.capacity, v.guests.length)
     return false
   }
   function offer(old: boolean, count: number) {
@@ -62,8 +62,9 @@ export function startRoulette(scene: Phaser.Scene, signal: AbortSignal, link?: C
       if (!prompt.isConnected) {
         document.body.append(prompt)
       }
-      prompt.disabled = old || count === 4
-      const label = prompt.disabled ? 'Unavailable' : `${count}/4`
+      prompt.disabled = old || count >= rail.length
+      const seats = `${count}/${rail.length}`
+      const label = old ? 'Unavailable' : `${seats}${prompt.disabled ? ' · Full' : ''}`
       prompt.textContent = `${matchMedia('(pointer:coarse)').matches ? '' : '[E] '}Roulette · ${label}`
     }
   }

@@ -32,4 +32,4 @@ Casino seat requests bypass steering coalescing. The room returns the local seat
 
 [Blackjack](../blackjack/README.md) decisions bypass movement coalescing. Send the displayed round and decision step. Render the latest indoor state so an interpolated view never reopens a finished turn.
 
-[Roulette](../roulette/README.md) sends a complete ticket on lock. The shared round, result and remaining time drive each client’s animation.
+[Roulette](../roulette/README.md) sends a replacement ticket on each chip placement or undo. Ready locks the ticket. All clients see the same seat colours, stakes and spin deadline. The shared round, result and remaining time drive each client’s animation.

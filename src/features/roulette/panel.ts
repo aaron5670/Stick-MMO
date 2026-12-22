@@ -1,11 +1,10 @@
 import type Phaser from 'phaser'
 import type { Ticket, WheelAction, WheelView } from '../../core/city/roulette.ts'
-import { chips, color, groups, pays, stake } from '../../core/city/roulette.ts'
+import { chips, color, rail, stake } from '../../core/city/roulette.ts'
+import { board, paints } from './board.ts'
 import { artist } from './wheel.ts'
 
 type Guest = WheelView['guests'][number]
-const names = ['1st 12', '2nd 12', '3rd 12', ...groups]
-const paints = ['#67ffff', '#ff88be', '#ceff50', '#ffbd5b']
 function button(label: string, action: () => void) {
   const b = document.createElement('button')
   b.textContent = label
@@ -20,10 +19,19 @@ function call(v: WheelView, g: Guest) {
     const net = g.net > 0 ? `+${g.net}` : String(g.net)
     return `${v.result}  ${color(v.result)}  ★  ${g.ticket.length ? net : 'Next round soon'}`
   }
-  if (g.ticket.length) {
-    return 'Locked in'
+  if (v.guests.length === 1) {
+    return 'Place your bets'
   }
-  return 'Place your bets'
+  if (g.ready) {
+    return (
+      'Waiting for ' +
+      v.guests
+        .filter((p) => !p.ready)
+        .map((p) => `P${p.id}`)
+        .join(', ')
+    )
+  }
+  return `${v.guests.filter((p) => p.ready).length} / ${v.guests.length} ready`
 }
 function banter(v: WheelView, g: Guest) {
   if (v.spinning) {
@@ -41,64 +49,34 @@ function banter(v: WheelView, g: Guest) {
     'Keep your hands off my shaft.',
   ][v.round % 3]
 }
-function spots(add: (n: number) => void) {
-  const grid = document.createElement('div')
-  grid.className = 'rw-grid'
-  const cells = Array.from({ length: 46 }, (_, n) => {
-    const label = n < 37 ? String(n) : names[n - 37]
-    const b = button(label, () => add(n))
-    b.style.setProperty('--spot', String(n))
-    b.className = n < 37 ? color(n) : 'outside'
-    if (n === 42 || n === 43) {
-      b.classList.add(label.toLowerCase())
+function state(v: WheelView, player: Guest, amount: number) {
+  if (v.result >= 0) {
+    if (!amount) {
+      return 'Watching'
     }
-    const outside = n < 40 ? '2:1' : '1:1'
-    b.title = `${label} · ${n < 37 ? '35:1' : outside}`
-    b.setAttribute('aria-label', label)
-    b.append(document.createElement('span'))
-    return b
-  })
-  grid.append(cells[0])
-  for (const row of [3, 2, 1]) {
-    for (let i = 0; i < 36; i += 3) {
-      grid.append(cells[row + i])
-    }
+    const net = player.net > 0 ? `+${player.net}` : String(player.net)
+    return v.spinning ? `Bet ${amount}` : `Net ${net}`
   }
-  grid.append(...cells.slice(37))
-  return { grid, cells }
-}
-function displayBets(cells: HTMLButtonElement[], v: WheelView, g: Guest, ticket: Ticket) {
-  for (const [n, b] of cells.entries()) {
-    const amount = stake(ticket.filter(([spot]) => spot === n))
-    b.dataset.amount = amount ? String(amount) : ''
-    b.disabled = !!g.ticket.length || v.result >= 0 || !v.balance
-    b.classList.toggle('winner', !v.spinning && !!pays(n, v.result) && v.result >= 0)
-    const dots = v.guests.filter((other) => other.id !== g.id && other.ticket.some(([spot]) => spot === n))
-    b.querySelector('span')?.replaceChildren(
-      ...dots.map((other) => {
-        const dot = document.createElement('i')
-        dot.style.background = paints[other.chair]
-        dot.title = `P${other.id} · ${stake(other.ticket.filter(([s]) => s === n))}`
-        return dot
-      })
-    )
+  if (player.ready) {
+    return amount ? `✓ Ready ${amount}` : '✓ Sitting out'
   }
+  return amount ? `Bet · ${amount}` : 'Betting'
 }
-function chairs(list: HTMLElement, v: WheelView, me: Guest) {
+function chairs(list: HTMLElement, v: WheelView, me: Guest, cost: number) {
   list.replaceChildren(
-    ...paints.map((paint, i) => {
+    ...rail.map((_, i) => {
       const b = document.createElement('div')
       const guest = v.guests.find((g) => g.chair === i)
-      b.style.color = paint
       if (!guest) {
-        b.textContent = `Open ${i + 1}`
+        b.textContent = 'Open seat'
         return b
       }
-      const name = guest.id === me.id ? 'You' : `P${guest.id}`
-      const value = stake(guest.ticket)
-      const outcome = guest.net > 0 ? `+${guest.net}` : String(guest.net)
-      const state = v.result >= 0 && !v.spinning ? outcome : `● ${value}`
-      b.textContent = `${name}  ${value ? state : '…'}`
+      const mine = guest.id === me.id
+      b.style.color = paints[i]
+      b.classList.toggle('mine', mine)
+      const name = document.createElement('b')
+      name.textContent = guest.id ? `${mine ? 'You · ' : ''}P${guest.id}` : 'You'
+      b.append(name, state(v, guest, mine ? cost : stake(guest.ticket)))
       return b
     })
   )
@@ -108,15 +86,19 @@ export function panel(scene: Phaser.Scene, send: (a: WheelAction) => void) {
   d.className = 'roulette'
   d.setAttribute('aria-label', 'Balls Out Roulette')
   d.innerHTML = `<header><h1><em>Balls Out</em> Roulette</h1><strong></strong></header>
- <section><canvas></canvas><q></q></section>
- <main><div class="rw-call" role="status"></div><div class="rw-seats"></div>
- <div class="rw-odds">Number 35:1　★　Dozen 2:1　★　Outside 1:1</div>
- <footer></footer><small></small></main>`
+ <section><canvas></canvas><div><q></q><small></small></div></section>
+ <main><div class="rw-round"><div class="rw-call" role="status"></div><time></time></div>
+ <div class="rw-seats"></div>
+ <div class="rw-odds"></div>
+ <footer></footer><div class="rw-info"></div></main>`
   const canvas = d.querySelector('canvas') as HTMLCanvasElement
   const draw = artist(canvas)
   const footer = d.querySelector('footer') as HTMLElement
   const seats = d.querySelector('.rw-seats') as HTMLElement
-  const info = d.querySelector('small') as HTMLElement
+  const info = d.querySelector('.rw-info') as HTMLElement
+  const recent = d.querySelector('small') as HTMLElement
+  const timer = d.querySelector('time') as HTMLElement
+  const odds = d.querySelector('.rw-odds') as HTMLElement
   const title = d.querySelector('.rw-call') as HTMLElement
   const cash = d.querySelector('strong') as HTMLElement
   const quote = d.querySelector('q') as HTMLElement
@@ -132,32 +114,35 @@ export function panel(scene: Phaser.Scene, send: (a: WheelAction) => void) {
     e.preventDefault()
     exit.click()
   }
-  const { grid, cells } = spots((n) => {
+  function submit(ready: boolean) {
+    const totals = new Map<number, number>()
+    for (const [spot, amount] of draft) {
+      totals.set(spot, (totals.get(spot) ?? 0) + amount)
+    }
+    send({ round, ticket: [...totals], ready })
+  }
+  const { grid, display } = board((n) => {
     if (stake(draft) + selected <= limit && draft.length < 100) {
       draft.push([n, selected])
+      submit(false)
+      click(scene, 410)
     }
-  })
+  }, odds)
   footer.before(grid)
   const stack = chips.map((value) =>
     button(String(value), () => {
       selected = value
     })
   )
-  const undo = button('Undo', () => draft.pop())
-  const spin = button('Lock', () => {
-    if (!limit) {
+  const undo = button('Undo', () => {
+    draft.pop()
+    submit(false)
+  })
+  const spin = button('Ready', () => {
+    if (limit) {
+      submit(true)
+    } else {
       send('refill')
-      return
-    }
-    const ticket: Ticket = []
-    for (const [n] of cells.entries()) {
-      const amount = stake(draft.filter(([s]) => s === n))
-      if (amount) {
-        ticket.push([n, amount])
-      }
-    }
-    if (ticket.length) {
-      send({ round, ticket })
     }
   })
   spin.className = 'rw-lock'
@@ -185,11 +170,11 @@ export function panel(scene: Phaser.Scene, send: (a: WheelAction) => void) {
     if (!d.open) {
       open(reduce)
     }
-    if (round !== v.round || v.result >= 0 || g.ticket.length) {
+    if (round !== v.round || v.result >= 0 || g.ready) {
       draft = []
     }
     ;({ round } = v)
-    limit = Math.min(v.balance, 100)
+    limit = Math.min(v.balance + stake(g.ticket), 100)
     const outcome = reduce ? 0 : g.net
     canvas.style.transform = `scale(${zoom.value})`
     draw(v, t, reduce, outcome)
@@ -198,40 +183,72 @@ export function panel(scene: Phaser.Scene, send: (a: WheelAction) => void) {
       tick = beat
       click(scene, beat < 0 ? 620 : 190)
     }
-    const seconds = Math.ceil(v.remaining / 1000)
-    const key = JSON.stringify([v.guests, v.result, v.balance, v.spinning, v.round, seconds, selected, draft])
+    updateClock(v)
+    const key = JSON.stringify([v.guests, v.result, v.balance, v.spinning, v.round, selected, draft])
     if (key === last) {
       return
     }
     last = key
-    refresh(v, g, seconds)
+    refresh(v, g)
   }
-  function refresh(v: WheelView, g: Guest, seconds: number) {
-    const locked = !!g.ticket.length || v.result >= 0
-    const cost = stake(draft)
+  function updateClock(v: WheelView) {
+    const seconds = Math.ceil(v.remaining / 1000)
+    const timed = v.result < 0 && seconds > 0
+    const clock = timed ? `Spin in ${seconds}s` : `${v.guests.length}/${rail.length} seated`
+    if (timer.textContent !== clock) {
+      timer.textContent = clock
+      timer.classList.toggle('urgent', timed && seconds <= 5)
+    }
+  }
+  function refresh(v: WheelView, g: Guest) {
+    const locked = g.ready || v.result >= 0
+    const ticket = locked ? g.ticket : draft
+    const cost = stake(ticket)
+    const multi = v.guests.length > 1
     if (!locked && selected > limit - cost && limit > cost) {
       selected = 1
     }
+    d.style.setProperty('--player', paints[g.chair])
     cash.textContent = `◉ ${v.balance}`
-    title.textContent = call(v, g) + (seconds && !v.spinning ? `　${seconds}s` : '')
+    title.textContent = call(v, g)
     quote.textContent = banter(v, g)
-    chairs(seats, v, g)
-    displayBets(cells, v, g, g.ticket.length ? g.ticket : draft)
-    actions(locked, cost)
-    const recent = v.history.length ? `Last　${v.history.join(' · ')}` : 'Single zero'
-    info.textContent = locked ? recent : `Tap to add chips · Max 100　/　${recent}`
+    chairs(seats, v, g, cost)
+    display(v, g.chair, ticket, locked || cost >= limit)
+    actions(locked, cost, multi, g.ready && v.result < 0)
+    recent.textContent = v.history.length
+      ? `Last · ${v.history.join(' · ')}`
+      : 'Hold & slide to aim · Max 100'
+    info.textContent = guidance(v, g)
   }
-  function actions(locked: boolean, cost: number) {
+  function actions(locked: boolean, cost: number, multi: boolean, waiting: boolean) {
     for (const [i, b] of stack.entries()) {
       b.disabled = locked || chips[i] > limit - cost
       b.setAttribute('aria-pressed', String(selected === chips[i]))
+      b.setAttribute('aria-label', `Chip ${chips[i]}`)
     }
-    undo.disabled = !cost
-    spin.disabled = locked || (!cost && limit > 0)
-    const action = limit ? `Lock · ${cost}` : 'Refill'
-    spin.textContent = locked ? 'Closed' : action
+    undo.disabled = locked || !cost
+    spin.disabled = locked || !(multi || cost || !limit)
+    const action = multi ? 'Ready' : 'Spin'
+    spin.textContent = cost ? `${action} · ${cost}` : 'Spin'
+    if (!cost && multi) {
+      spin.textContent = 'Sit out'
+    }
+    if (locked) {
+      spin.textContent = waiting ? '✓ Ready' : 'Closed'
+    } else if (!limit) {
+      spin.textContent = 'Refill'
+    }
   }
   return { update, close }
+}
+function guidance(v: WheelView, g: Guest) {
+  if (v.result >= 0) {
+    return g.ticket.length ? 'Bets closed · Next round after payout' : 'Watching · Bet next round'
+  }
+  if (v.guests.length === 1) {
+    return 'Tap to bet · Undo to remove the last chip'
+  }
+  return g.ready ? 'Locked · Spin when all ready or time runs out' : 'Auto-spin at 0s · Ready locks your bet'
 }
 function click(scene: Phaser.Scene, hz: number) {
   const { sound } = scene

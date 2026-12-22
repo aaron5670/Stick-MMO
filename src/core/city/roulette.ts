@@ -21,10 +21,35 @@ export function color(n: number) {
   }
   return pockets.indexOf(n) % 2 ? 'red' : 'black'
 }
+// Allocate one stable ticket ID per physical line or corner, independent of screen rotation.
+export const inside: number[][] = [
+  [0, 1],
+  [0, 2],
+  [0, 3],
+  [0, 1, 2, 3],
+]
+for (let n = 1; n <= 36; n += 1) {
+  if (n % 3) {
+    inside.push([n, n + 1])
+  }
+  if (n <= 33) {
+    inside.push([n, n + 3])
+    if (n % 3) {
+      inside.push([n, n + 1, n + 3, n + 4])
+    }
+  }
+}
+export const firstInside = 46
+const spinInterval = 30_000
+
 // Returns the stake-inclusive multiplier. Outside spots follow the numbered pockets.
 export function pays(spot: number, n: number) {
   if (spot < 37) {
     return spot === n ? 36 : 0
+  }
+  if (spot >= firstInside) {
+    const numbers = inside[spot - firstInside]
+    return numbers?.includes(n) ? 36 / numbers.length : 0
   }
   if (!n) {
     return 0
@@ -37,22 +62,21 @@ export function pays(spot: number, n: number) {
     : 0
 }
 export type Ticket = [number, number][]
-export type WheelAction = 'join' | 'leave' | 'refill' | { round: number; ticket: Ticket }
+export type WheelAction = 'join' | 'leave' | 'refill' | { round: number; ticket: Ticket; ready?: boolean }
 export function stake(ticket: Ticket) {
   return ticket.reduce((sum, [, amount]) => sum + amount, 0)
 }
 function valid(value: unknown): value is Ticket {
   return (
     Array.isArray(value) &&
-    value.length > 0 &&
-    value.length <= 46 &&
+    value.length <= 100 &&
     value.every(
       (pair) =>
         Array.isArray(pair) &&
         pair.length === 2 &&
         Number.isInteger(pair[0]) &&
         pair[0] >= 0 &&
-        pair[0] < 46 &&
+        pair[0] < firstInside + inside.length &&
         Number.isSafeInteger(pair[1]) &&
         pair[1] > 0
     )
@@ -62,6 +86,7 @@ interface Guest {
   chair: number
   id: number
   net: number
+  ready: boolean
   ticket: Ticket
 }
 function draw() {
@@ -104,15 +129,23 @@ export function createWheel(random = draw) {
       return
     }
     wallets.set(id, balance(id) + stake(guest.ticket))
-    if (!guests.some((g) => g.ticket.length)) {
+    if (guests.length < 2) {
       until = 0
-    } else if (guests.every((g) => g.ticket.length)) {
+    }
+    startIfReady(now)
+  }
+  function startIfReady(now: number) {
+    if (guests.length && guests.every((g) => g.ready)) {
+      if (guests.length === 1 && !guests[0].ticket.length) {
+        guests[0].ready = false
+        return
+      }
       spin(now)
     }
   }
   function advance(now: number) {
     for (const [id, end] of expiry) {
-      if (now >= end && !seated(id)?.ticket.length) {
+      if (now >= end && !(until && seated(id)?.ticket.length)) {
         leave(id, now)
       }
     }
@@ -130,10 +163,12 @@ export function createWheel(random = draw) {
         expiry.set(g.id, now + 90_000)
       }
       g.ticket = []
+      g.ready = false
       g.net = 0
     }
     result = -1
-    until = 0
+    // Include the animation and reveal in the 30 seconds between shared spins.
+    until = guests.length > 1 ? now + spinInterval - spinMs - 4000 : 0
     round += 1
   }
   function join(id: number, now: number, action: unknown) {
@@ -142,7 +177,10 @@ export function createWheel(random = draw) {
     }
     const chair = rail.findIndex((_, i) => !guests.some((g) => g.chair === i))
     if (chair >= 0) {
-      guests.push({ id, chair, ticket: [], net: 0 })
+      guests.push({ id, chair, ticket: [], net: 0, ready: false })
+      if (guests.length === 2 && result < 0) {
+        until = now + spinInterval
+      }
       expiry.set(id, now + 90_000)
     }
   }
@@ -156,10 +194,10 @@ export function createWheel(random = draw) {
       join(id, now, action)
       return
     }
-    if (result >= 0 || guest.ticket.length) {
+    if (result >= 0 || guest.ready || (until && now >= until)) {
       return
     }
-    if (action === 'refill' && !balance(id)) {
+    if (action === 'refill' && !balance(id) && !guest.ticket.length) {
       wallets.set(id, 100)
       return
     }
@@ -168,26 +206,29 @@ export function createWheel(random = draw) {
       typeof action !== 'object' ||
       !('round' in action) ||
       action.round !== round ||
+      ('ready' in action && typeof action.ready !== 'boolean') ||
       !('ticket' in action) ||
       !valid(action.ticket)
     ) {
       return
     }
     const cost = stake(action.ticket)
-    if (cost > balance(id) || cost > 100) {
+    const ready = !('ready' in action) || action.ready === true
+    const available = balance(id) + stake(guest.ticket)
+    if (cost > available || cost > 100 || (ready && !cost && guests.length === 1)) {
       return
     }
     guest.ticket = structuredClone(action.ticket)
-    wallets.set(id, balance(id) - cost)
-    until ||= now + 15_000
-    if (guests.every((g) => g.ticket.length)) {
-      spin(now)
-    }
+    wallets.set(id, available - cost)
+    expiry.set(id, now + 90_000)
+    guest.ready = ready
+    startIfReady(now)
   }
   function view(id: number, now: number) {
     const remaining = Math.max(0, until - now)
     const spinning = result >= 0 && remaining > 4000
     return {
+      capacity: rail.length,
       round,
       result,
       remaining,
