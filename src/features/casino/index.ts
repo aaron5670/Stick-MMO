@@ -5,6 +5,7 @@ import { focusHeight, streetScale } from '../../core/city/rift-city.ts'
 import { approach } from '../../core/city/travel.ts'
 import { tools } from '../../core/ink.ts'
 import type { CityLink, Pistol } from '../../core/protocol.ts'
+import { stick } from '../../core/stick.ts'
 import { champagne } from './champagne.ts'
 import { crowd } from './crowd.ts'
 import { jackpot } from './jackpot.ts'
@@ -31,31 +32,62 @@ function stage(signal: AbortSignal, tap: (x: number, y: number) => boolean) {
   if (!(canvas && context && caption && action)) {
     throw new Error('Casino stage unavailable')
   }
-  let origin: Point | undefined
+  const move = stick(panel, 'move')
+  panel.classList.toggle('touch', matchMedia('(pointer: coarse)').matches)
+  let origin: PointerEvent | undefined
   let drag: Point | undefined
-  canvas.onpointerdown = (event) => {
-    if (tap(event.clientX, event.clientY)) {
-      drag = undefined
-      origin = undefined
-      return
-    }
-    canvas.setPointerCapture(event.pointerId)
-    origin = [event.clientX, event.clientY]
-  }
-  canvas.onpointermove = (event) => {
+  function reset() {
     if (!origin) {
       return
     }
-    const x = event.clientX - origin[0]
-    const y = event.clientY - origin[1]
+    origin = undefined
+    drag = undefined
+    move.reset()
+  }
+  canvas.onpointerdown = (event) => {
+    if (panel.classList.contains('screening') || tap(event.clientX, event.clientY)) {
+      reset()
+      return
+    }
+    if (origin) {
+      return
+    }
+    canvas.setPointerCapture(event.pointerId)
+    origin = event
+    if (event.pointerType === 'touch') {
+      panel.classList.add('touch')
+      move.start(event)
+    }
+  }
+  canvas.onpointermove = (event) => {
+    if (origin?.pointerId !== event.pointerId) {
+      return
+    }
+    if (move.owns(event)) {
+      drag = move.drag(event)
+      return
+    }
+    const x = event.clientX - origin.clientX
+    const y = event.clientY - origin.clientY
     const length = Math.hypot(x, y)
     drag = length > 8 ? [x / length, y / length] : undefined
   }
-  canvas.onlostpointercapture = () => {
-    origin = undefined
-    drag = undefined
+  canvas.onlostpointercapture = (event) => {
+    if (origin?.pointerId === event.pointerId) {
+      reset()
+    }
   }
-  return { panel, canvas, caption, action, pen: tools(context), drag: () => drag }
+  window.addEventListener('blur', reset, { signal })
+  window.addEventListener('resize', reset, { signal })
+  document.addEventListener('visibilitychange', reset, { signal })
+  function steering(input: Point, locked: boolean): Point {
+    if (locked) {
+      reset()
+      return [0, 0]
+    }
+    return drag ?? input
+  }
+  return { panel, canvas, caption, action, pen: tools(context), steering, reset }
 }
 
 export function startCasino(
@@ -65,7 +97,7 @@ export function startCasino(
   start: SlotFactory,
   link?: CityLink
 ) {
-  const { panel, canvas, caption, action, pen, drag } = stage(signal, (x, y) => bank.tap(x, y))
+  const { panel, canvas, caption, action, pen, steering, reset } = stage(signal, (x, y) => bank.tap(x, y))
   const bank = seats(scene, signal, canvas, panel, start, link)
   const background = new Image()
   let floor: HTMLCanvasElement | undefined
@@ -78,6 +110,7 @@ export function startCasino(
   let refresh = 0
   let silence: (() => void) | undefined
   function close() {
+    reset()
     bank.close()
     solo = false
     panel.hidden = true
@@ -209,7 +242,7 @@ export function startCasino(
       caption.textContent = message
     }
     if (!screening) {
-      const axis: Point = bank.locked() ? [0, 0] : (drag() ?? input)
+      const axis = steering(input, bank.locked())
       move(axis, dt)
       draw(w, h, Math.hypot(...axis) > 0, bank.update(feet, dt))
     }

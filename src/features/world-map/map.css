@@ -4,6 +4,7 @@
 }
 
 .city,
+.casino,
 aside {
   --edge: 16px;
   --panel: #0c141bf5;
@@ -103,6 +104,7 @@ aside output {
 }
 @media (max-width: 740px) {
   .city,
+  .casino,
   body aside {
     --edge: 9px;
   }

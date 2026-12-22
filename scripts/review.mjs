@@ -247,11 +247,55 @@ async function tourCasino(page) {
   await checkCasinoView(page, false)
 }
 
+async function reviewCasinoStick(page) {
+  const before = page.url().includes('/base/dist/')
+  const street = await page.locator('.city .move').boundingBox()
+  await page.getByRole('button', { name: 'Enter casino' }).click()
+  const stick = page.locator('.casino .stick.move')
+  await page.getByRole('button', { name: 'Skip' }).click()
+  await page.getByRole('button', { name: 'Exit casino' }).waitFor()
+  await page.waitForTimeout(600)
+  if (before || !street) {
+    assert.equal(await stick.isVisible(), false)
+    await page.keyboard.down('d')
+    await page.waitForTimeout(650)
+    await page.keyboard.up('d')
+    return
+  }
+  assert.deepEqual(await stick.boundingBox(), street)
+  assert.equal(await page.locator('.casino .aim').count(), 0)
+  const session = await page.context().newCDPSession(page)
+  const x = street.x + street.width / 2
+  const y = street.y + street.height / 2
+  await page.screenshot({ path: 'tmp/screens/casino-stick.png' })
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+  await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 50, y }] })
+  await page.waitForFunction(
+    () => JSON.parse(document.querySelector('.casino').dataset.feet)[0] > 920,
+    null,
+    { timeout: 3000 }
+  )
+  await page.screenshot({ path: 'tmp/screens/casino-stick-active.png' })
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await session.detach()
+  await page.locator('.casino .move:not(.active)').waitFor()
+  const floor = page.locator('.casino')
+  const stopped = await floor.getAttribute('data-feet')
+  await page.waitForTimeout(300)
+  assert.equal(await floor.getAttribute('data-feet'), stopped)
+  await page.setViewportSize({ width: 852, height: 393 })
+  await page.waitForTimeout(350)
+  await page.screenshot({ path: 'tmp/screens/casino-stick-landscape.png' })
+}
+
 async function route(page) {
   await page.locator('#game canvas').waitFor()
   await page.getByText('Offline', { exact: true }).waitFor()
   if (reviewCasino) {
     await page.waitForTimeout(800)
+    if (process.env.REVIEW_STICKS) {
+      return reviewCasinoStick(page)
+    }
     if (page.url().includes('/base/dist/')) {
       return
     }

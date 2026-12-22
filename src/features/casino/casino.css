@@ -11,7 +11,7 @@
   height: 100%;
   touch-action: none;
 }
-.casino strong,
+.casino > strong,
 .casino button,
 .casino span {
   position: absolute;
@@ -19,7 +19,7 @@
   background: #0b0d17ed;
   border-radius: 6px;
 }
-.casino strong {
+.casino > strong {
   top: 12px;
   left: 12px;
   text-transform: uppercase;
@@ -57,7 +57,7 @@
 body:has(.casino:not([hidden], .screening)) aside {
   z-index: 11;
 }
-.casino:not(.screening) strong {
+.casino:not(.screening) > strong {
   display: none;
 }
 .casino:not(.screening) span {
@@ -85,4 +85,8 @@ body:has(.casino.seated) aside {
 }
 body:has(.casino.seated) #game {
   z-index: 9;
+}
+
+.casino:is(.screening, .seated) .stick {
+  display: none;
 }
