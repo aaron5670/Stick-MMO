@@ -82,21 +82,6 @@ function reviewFixture(dir) {
   }
   symlinkSync(resolve('node_modules'), `${root}/node_modules`, 'junction')
   if (reviewCasino) {
-    if (process.env.REVIEW_FORTUNE) {
-      // Only the recording copy gets a fixed Booty Call spin.
-      const show = resolve(root, 'src/features/fortune/index.ts')
-      writeFileSync(
-        show,
-        readFileSync(show, 'utf8').replace(
-          'const local = createFortune()',
-          `let roll = 0
-           const local = createFortune(() => {
-             roll += 1
-             return roll <= 9 ? 17 / 54 : ((roll * 7 + 1) % 10) / 10
-           })`
-        )
-      )
-    }
     if (process.env.REVIEW_BLACKJACK && !multiplayerBlackjack) {
       // Player gets 5+6, doubles into 21 against 17, then busts on 14. Temporary recording only.
       const table = resolve(root, 'src/features/blackjack/index.ts')
@@ -142,6 +127,21 @@ function build(cwd) {
         readFileSync(casino, 'utf8').replace(
           'move(axis, dt)',
           'move(axis, dt)\n panel.dataset.feet = JSON.stringify(feet)'
+        )
+      )
+    }
+    if (process.env.REVIEW_FORTUNE && existsSync(resolve(cwd, 'src/features/fortune/index.ts'))) {
+      // Only the recording copy gets a fixed Booty Call spin.
+      const show = resolve(cwd, 'src/features/fortune/index.ts')
+      writeFileSync(
+        show,
+        readFileSync(show, 'utf8').replace(
+          'const local = createFortune()',
+          `let roll = 0
+           const local = createFortune(() => {
+             roll += 1
+             return roll <= 9 ? 17 / 54 : ((roll * 7 + 1) % 10) / 10
+           })`
         )
       )
     }
@@ -592,18 +592,21 @@ async function reviewFortune(page) {
   const mobile = page.viewportSize().width < 500
   const shot = async (name, delay = 450) => {
     await page.waitForTimeout(delay)
-    await page.screenshot({ path: `tmp/screens/fortune-${mobile ? 'mobile' : 'desktop'}-${name}.png` })
+    const prefix = page.url().includes('/base/dist/') ? 'before-' : ''
+    await page.screenshot({
+      path: `tmp/screens/fortune-${prefix}${mobile ? 'mobile' : 'desktop'}-${name}.png`,
+    })
   }
   await enterCasino(page)
   await page.getByRole('button', { name: 'Skip' }).click()
   await page.getByRole('button', { name: 'Exit casino' }).waitFor()
   await casinoWalk(page, 'd', 0, 1010)
   await casinoWalk(page, 'w', 1, 395)
-  if (page.url().includes('/base/dist/')) {
+  const prompt = page.locator('.fortune-prompt')
+  if (page.url().includes('/base/dist/') && !(await prompt.count())) {
     await page.waitForTimeout(1100)
     return
   }
-  const prompt = page.locator('.fortune-prompt')
   await prompt.waitFor({ timeout: 3000 })
   await shot('floor')
   if (mobile) {

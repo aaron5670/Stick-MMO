@@ -5,26 +5,34 @@ const red = '#ff126c'
 const cream = '#ffdbf0'
 const gold = '#ffbd30'
 
-// Each figure turns at the waist, keeping the heels and pole fixed.
-export function revue(p: Pen, side: number, t: number) {
+// Each figure turns at the waist, keeping the rear heel and pole fixed.
+export function revue(p: Pen, side: number, t: number, dance: boolean) {
   const { local, line, oval, path, text, c, gradient } = p
-  const rock = Math.sin(t * 5 + side)
-  local(side * 255, 238, () => {
-    c.scale(-side, 1)
+  const beat = t * (dance ? 10 : 4) + side
+  const rock = Math.sin(beat)
+  const dip = dance ? 10 * (0.5 + 0.5 * Math.sin(beat * 2)) : 0
+  const kick = dance ? Math.max(0, Math.sin(t * 5 + side)) ** 4 : 0
+  local(side * 280, 220, () => {
+    c.scale(-side * 1.14, 1.14)
     oval(0, 51, 60, 14, ink, gold, 4)
     line('M-34 -107V44', ink, 12)
     line('M-34 -107V44', gold, 7)
     line('M-36 -107V44', cream, 2)
     p.metal(-34, -108, 9)
     for (const dir of [-1, 1]) {
-      const knee = dir * 24 + rock * 6
-      const leg = `M${dir * 9 + rock * 8} -11L${knee} 8L${dir * 19} 43`
+      const legLift = dir > 0 ? kick : 0
+      const knee = dir * (24 + dip * 0.7) + rock * 6
+      const thigh = 8 - legLift * 28
+      // Keep the tip of the lifted boot outside the two 100× pockets.
+      const foot = dir * 19 + legLift * 19
+      const heel = 43 - legLift * 82
+      const leg = `M${dir * 9 + rock * 8} ${-11 + dip}L${knee} ${thigh}L${foot} ${heel}`
       line(leg, ink, 18)
       line(leg, '#ec97bc', 10)
-      line(`M${knee} 11L${dir * 19} 44l${dir * 9} 2`, ink, 15)
-      line(`M${knee - 6} 12h12`, red, 4)
+      line(`M${knee} ${thigh + 3}L${foot} ${heel}l${dir * 9} 2`, ink, 15)
+      line(`M${knee - 6} ${thigh + 4}h12`, red, 4)
     }
-    line(`M-8 -47L-27 -57L-34 -76M12 -49L33 -40L44 ${-63 + rock * 11}`, ink, 9)
+    line(`M-8 ${-47 + dip}L-27 -57L-34 -76M12 ${-49 + dip}L33 -40L44 ${-63 + rock * 11}`, ink, 9)
     oval(-34, -76, 7, 9, ink, '')
     local(44, -68 + rock * 11, () => {
       c.rotate(0.3 + rock * 0.4)
@@ -38,7 +46,7 @@ export function revue(p: Pen, side: number, t: number) {
         oval(0, -5, 9, 8, cream, ink, 3)
       }
     })
-    local(rock * 8, rock * rock * 5, () => {
+    local(rock * 8, dip + rock * rock * 4, () => {
       const skin = gradient(-45, 6, cream, '#f993c6')
       path('M-17 -49Q-9 -32 -19 -20Q-35 5 -3 4L1 0Q31 14 21 -15Q11 -34 17 -49Z', skin, ink, 4)
       path('M-20 -21Q0 -11 20 -21L0 -5Z', red, ink, 3)
@@ -55,7 +63,7 @@ export function revue(p: Pen, side: number, t: number) {
         }
       }
     })
-    local(-rock * 5, -74 + rock * 4, () => {
+    local(-rock * 5, -74 + dip + rock * 4, () => {
       c.rotate(rock * 0.18)
       if (side > 0) {
         path('M-19 -5Q-39 -27 -22 -45Q-25 -22 0 -18Q24 -22 21 -44Q37 -25 19 -3Z', red, ink, 4)

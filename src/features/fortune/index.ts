@@ -5,39 +5,10 @@ import type { Point } from '../../core/city/rift-city.ts'
 import type { Pen } from '../../core/ink.ts'
 import type { CityLink } from '../../core/protocol.ts'
 import { artist, floor } from './art.ts'
+import { audio } from './audio.ts'
 import { controls } from './panel.ts'
 import './show.css'
 
-function audio(scene: Phaser.Scene) {
-  let last = ''
-  return (v: FortuneView) => {
-    const { sound } = scene
-    const beat = v.phase === 'spinning' ? Math.floor((v.remaining / 550) ** 2) : 0
-    const key = `${v.round}/${v.phase}/${beat}`
-    if (last === key || !('context' in sound) || sound.context.state !== 'running') {
-      return
-    }
-    last = key
-    const ctx = sound.context
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    const now = ctx.currentTime
-    const rise = v.phase === 'bonus' || v.phase === 'result'
-    const length = beat ? 0.065 : 0.35
-    osc.type = 'triangle'
-    osc.frequency.setValueAtTime(beat ? 230 : 470, now)
-    osc.frequency.exponentialRampToValueAtTime(rise ? 1400 : 130, now + length)
-    gain.gain.setValueAtTime(0.1, now)
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + length)
-    osc.connect(gain).connect(sound.destination)
-    osc.onended = () => {
-      osc.disconnect()
-      gain.disconnect()
-    }
-    osc.start()
-    osc.stop(now + length)
-  }
-}
 export function startFortune(scene: Phaser.Scene, signal: AbortSignal, link?: CityLink) {
   const local = createFortune()
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -48,8 +19,8 @@ export function startFortune(scene: Phaser.Scene, signal: AbortSignal, link?: Ci
   const d = document.createElement('dialog')
   d.className = 'fortune'
   d.setAttribute('aria-label', 'Wheel of Filth')
-  d.innerHTML = `<header><h1>Wheel <i>of</i> <em>Filth</em></h1><div class="ff-count"></div><button>Leave show</button></header>
- <section><canvas></canvas><q></q></section>
+  d.innerHTML = `<header><h1>Wheel <i>of</i> <em>Filth</em></h1><div class="ff-mic"><b>On air</b><q></q></div><div class="ff-count"></div><button>Leave show</button></header>
+ <section><canvas></canvas></section>
  <main><div class="ff-display"><div class="ff-boost"></div><div class="ff-history"></div></div>
  <div class="ff-seats"></div>
  <div class="ff-turn"><h2 role="status"></h2><time></time></div><small></small></main>`
@@ -86,6 +57,7 @@ export function startFortune(scene: Phaser.Scene, signal: AbortSignal, link?: Ci
       return
     }
     scene.tweens.killTweensOf(zoom)
+    sound.stop()
     d.close()
     d.remove()
   }
@@ -121,7 +93,7 @@ export function startFortune(scene: Phaser.Scene, signal: AbortSignal, link?: Ci
     if (me) {
       open()
       show(v, id, !!live)
-      sound(v)
+      sound.play(v, id)
       canvas.style.transform = `scale(${zoom.value})`
       draw(v, reduced.matches ? 0 : time / 1000, reduced.matches, id)
       return true

@@ -1,12 +1,11 @@
 import type { FortuneView } from '../../core/city/fortune.ts'
 import { names, spinTime, symbols, wedges } from '../../core/city/fortune.ts'
-import love from '../../core/heart-pickup.png?url'
 import type { Pen } from '../../core/ink.ts'
 import { tools } from '../../core/ink.ts'
 import { special } from './bonus.ts'
-import coins from './coin-drop.png?url'
-import broken from './heart-lost.png?url'
+import { crack, hearts, payout } from './effects.ts'
 import { revue } from './revue.ts'
+import { crowd, finale, studio } from './studio.ts'
 
 const ink = '#170824'
 const gold = '#ffbc2b'
@@ -15,32 +14,6 @@ const white = '#fff6cd'
 const arc = (2 * Math.PI) / wedges.length
 export const colors = ['#4ceaff', '#ff71be', '#b8fc47']
 export const enamel = ['#008785', '#c1630a', '#b42565', '#5934ac', '#1867cf', '#aa299d', '#288326', '#cd143b']
-function sheet(url: string, w: number, h: number, columns: number, frames: number) {
-  const img = new Image()
-  img.src = url
-  return (p: Pen, x: number, y: number, scale: number, t: number) => {
-    if (!img.naturalWidth) {
-      return
-    }
-    const f = Math.floor(t * 30) % frames
-    p.c.imageSmoothingEnabled = false
-    p.c.drawImage(
-      img,
-      (f % columns) * w,
-      Math.floor(f / columns) * h,
-      w,
-      h,
-      x - (w * scale) / 2,
-      y - (h * scale) / 2,
-      w * scale,
-      h * scale
-    )
-  }
-}
-const hearts = sheet(love, 56, 60, 7, 36)
-const crack = sheet(broken, 96, 88, 7, 46)
-const payout = sheet(coins, 160, 88, 8, 91)
-
 function swine(p: Pen, t: number) {
   const { path, oval, line, local, gradient, metal } = p
   const skin = gradient(-65, 67, '#ffcee0', '#ff89a1', '#d82d66')
@@ -123,7 +96,7 @@ function paintDrum(p: Pen) {
     }
   })
 }
-function wheel(p: Pen, t: number, angle: number) {
+function wheel(p: Pen, t: number, angle: number, spinning = false) {
   const { oval, gradient, path } = p
   const trim = gradient(-282, 282, '#fff398', gold, '#ab3a0c', '#ffd047', '#982019')
   oval(0, 8, 283, 283, '#50082b', ink, 9)
@@ -139,8 +112,13 @@ function wheel(p: Pen, t: number, angle: number) {
     p.c.rotate(Math.sin(3 * t) * 0.055)
     swine(p, t)
   })
-  path('M-26 -294H26L0 -239Z', gold, ink, 6)
-  path('M-14 -286H14L0 -250Z', pink, ink, 3)
+  p.local(0, -294, () => {
+    if (spinning) {
+      p.c.rotate(-0.2 * (1 + Math.sin(angle * wedges.length)))
+    }
+    path('M-24 0H24L0 55Z', gold, ink, 6)
+    path('M-13 8H13L0 42Z', pink, ink, 3)
+  })
 }
 export function floor(p: Pen, t: number, near: boolean) {
   p.local(1010, 227, () => {
@@ -156,41 +134,60 @@ export function floor(p: Pen, t: number, near: boolean) {
   p.box(930, 297, 160, 28, '#430932', gold, 3, 8)
   p.text('WHEEL OF FILTH', 1010, 317, 16, white, 'system-ui')
 }
+function onAir(p: Pen, v: FortuneView, t: number, reduce: boolean) {
+  const spin = v.phase === 'spinning'
+  const u = spin ? 1 - v.remaining / spinTime : 1
+  const turn = Math.PI * 8 + (v.from - v.wedge) * arc
+  const angle = -v.from * arc + turn * (1 - (1 - u) ** 3)
+  const zoom = spin && !reduce ? Math.sin(Math.PI * u) * 0.04 : 0
+  p.local(0, -8 + zoom * 255, () => {
+    p.c.scale(1.035 + zoom, 1.035 + zoom)
+    wheel(p, t, reduce && spin ? -v.from * arc : angle, spin && !reduce)
+  })
+}
 export function artist(canvas: HTMLCanvasElement) {
-  canvas.width = 640
-  canvas.height = 620
+  canvas.width = 1050
+  canvas.height = 960
   const p = tools(canvas.getContext('2d') as CanvasRenderingContext2D)
-  p.c.translate(320, 306)
+  p.c.scale(1.5, 1.5)
+  p.c.translate(350, 320)
   return (v: FortuneView, t: number, reduce: boolean, id: number) => {
-    const spin = v.phase === 'spinning'
-    const u = spin ? 1 - v.remaining / spinTime : 1
-    const angle = -v.from * arc + (Math.PI * 8 + (v.from - v.wedge) * arc) * (1 - (1 - u) ** 3)
-    p.c.clearRect(-320, -306, 640, 620)
-    wheel(p, t, reduce && spin ? -v.from * arc : angle)
     const me = v.seats.find((s) => s.id === id)
     if (!me) {
       return
     }
-    special(p, v, reduce, me)
-    revue(p, -1, t)
-    revue(p, 1, t)
-    if (reduce) {
-      return
+    const bonus = v.phase === 'bonus' || v.phase === 'pick'
+    const win = v.phase === 'result' && me.net > 0
+    p.c.clearRect(-350, -320, 700, 640)
+    studio(p, t, bonus, win)
+    if (bonus) {
+      special(p, v, reduce, me)
+    } else {
+      onAir(p, v, t, reduce)
     }
-    effects(p, v, t, me.net)
+    const dance = !reduce && (v.phase === 'bonus' || v.phase === 'spinning' || win)
+    revue(p, -1, t, dance)
+    revue(p, 1, t, dance)
+    crowd(p, t, dance, bonus)
+    if (!reduce) {
+      effects(p, v, t, me.net)
+    }
   }
 }
 function effects(p: Pen, v: FortuneView, t: number, net: number) {
-  if (v.phase === 'result' && net > 0) {
+  if (v.phase === 'result') {
     const elapsed = (5000 - v.remaining) / 1000
-    if (elapsed < 3) {
-      payout(p, 0, 116, 4, elapsed)
+    if (net > 0) {
+      finale(p, elapsed)
+      if (elapsed < 3) {
+        payout(p, 0, 164, 3.8, elapsed)
+      }
+    } else if (net < 0 && elapsed < 1.53) {
+      crack(p, 0, 42, 3, elapsed)
     }
-  } else if (v.phase === 'result' && net < 0) {
-    crack(p, 0, 0, 3, (5000 - v.remaining) / 1000)
-  } else {
+  } else if (v.phase === 'betting') {
     for (const side of [-1, 1]) {
-      hearts(p, side * 237, -219 + Math.sin(t * 4 + side) * 8, 2, t)
+      hearts(p, side * 286, -181 + Math.sin(t * 4 + side) * 8, 2, t)
     }
   }
 }

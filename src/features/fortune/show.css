@@ -55,7 +55,7 @@
 }
 .fortune[open] {
   display: grid;
-  grid-template: 12% 88% / 42% 58%;
+  grid-template: 10% 90% / 53% 47%;
 }
 .fortune::before,
 .fortune::after {
@@ -86,16 +86,17 @@
 .fortune header {
   display: flex;
   grid-column: 1 / -1;
+  gap: 1vw;
   align-items: center;
   justify-content: space-between;
-  padding: 0 2.4vw;
+  padding: 0 1.65vw;
   background: linear-gradient(#100622, #180823d6);
   border-bottom: 3px solid #eead47;
   box-shadow: 0 7px 25px #0e0019;
 }
 .fortune h1 {
   margin: 0;
-  font: 1000 italic min(5.8vmin, 5vw) / 0.95 system-ui;
+  font: 1000 italic min(5.4vmin, 3.35vw) / 0.95 system-ui;
   color: var(--paper);
   letter-spacing: -0.055em;
   text-shadow:
@@ -115,37 +116,59 @@
   color: #65fbea;
   letter-spacing: 0.03em;
 }
-.fortune section {
+.ff-mic {
   display: flex;
-  flex-direction: column;
+  gap: 1vw;
   align-items: center;
-  justify-content: center;
-  min-height: 0;
+  max-width: 42vw;
+  font-size: min(1.33vw, 2.1vh);
 }
-.fortune section canvas {
-  width: min(42vw, 72vh);
-  aspect-ratio: 640 / 620;
-  filter: drop-shadow(0 8px 8px #17021d85);
+.ff-mic b {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.45em;
+  align-items: center;
+  padding: 0.48em 0.74em;
+  font-size: 0.88em;
+  background: #d91246;
+  border: 1px solid #ff7e7e;
+  border-radius: 0.4em;
+  box-shadow: 0 0 14px #f1184566;
+}
+.ff-mic b::before {
+  width: 0.65em;
+  height: 0.65em;
+  content: "";
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 0 6px white;
 }
 .fortune q {
-  position: relative;
-  max-width: 85%;
-  padding: 1.6vmin 2vmin;
-  color: #200b29;
+  font-style: italic;
+  color: #ffdabe;
   text-transform: none;
-  background: var(--paper);
-  border: 3px solid #200b29;
-  border-radius: 20px;
-  box-shadow: 0 5px #14071e;
-  transform: rotate(-2deg);
+}
+.fortune section {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 80%, #ff117f6b, transparent 71%);
+}
+.fortune section canvas {
+  width: min(53vw, 98.4vh);
+  aspect-ratio: 700 / 640;
 }
 .fortune main {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 1.45vh;
   justify-content: center;
   min-width: 0;
-  margin: 2vh 2.2vw 2vh 0;
+  margin: 1.6vh 1.6vw 1.6vh 0.9vw;
 }
 .ff-seats {
   display: grid;
@@ -219,7 +242,7 @@
 }
 .ff-turn h2 {
   margin: 0;
-  font-size: min(2.5vw, 3.8vh);
+  font-size: min(2.1vw, 3.8vh);
   color: var(--lime);
   text-shadow: 0 3px var(--dark);
 }
@@ -228,7 +251,7 @@
   color: var(--g);
 }
 .fortune small {
-  font-size: min(1.55vw, 2.1vh);
+  font-size: min(1.26vw, 2.1vh);
   text-shadow: 0 2px #110418;
 }
 .ff-row:not([hidden]) {
@@ -264,13 +287,13 @@
 .ff-history,
 .ff-boost {
   display: flex;
-  gap: 1vmin;
+  gap: 0.74vmin;
   align-items: center;
   justify-content: center;
 }
 .ff-display {
   justify-content: space-between;
-  font-size: min(1.24vw, 2.1vh);
+  font-size: min(1.03vw, 2vh);
   color: var(--g);
 }
 .ff-boost {
@@ -299,7 +322,7 @@
 .ff-history b {
   display: grid;
   place-items: center;
-  width: min(3vw, 4.7vh);
+  width: min(2.6vw, 4.4vh);
   aspect-ratio: 1;
   color: var(--paper);
   border: 1px solid #ffc65d;
@@ -308,7 +331,8 @@
 .ff-grid,
 .ff-picks:not([hidden]) {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
   gap: 1.15vmin;
   height: 26vh;
 }
@@ -321,7 +345,7 @@
   min-width: 0;
   min-height: 0;
   padding: 0;
-  font-size: min(1.43vw, 2.5vh);
+  font-size: min(1.22vw, 2.4vh);
   color: white;
   text-shadow: 0 2px 2px #16052c;
   background:
@@ -342,7 +366,7 @@
   font-size: min(2.65vw, 4.35vh);
 }
 .ff-grid span {
-  font-size: min(1vw, 1.58vh);
+  font-size: min(0.92vw, 1.58vh);
   color: #fff3ca;
   letter-spacing: 0.06em;
 }
@@ -472,14 +496,14 @@
 }
 @media (max-aspect-ratio: 11 / 10) {
   .fortune[open] {
-    grid-template: 8% 29% 63% / 100%;
+    grid-template: 7% 36% 57% / 100%;
   }
   .fortune header {
     padding: 0 2vw;
   }
   .fortune h1 {
     max-width: 31vw;
-    font-size: min(5.8vw, 3.65vh);
+    font-size: min(5.8vw, 3.18vh);
   }
   .ff-count {
     font-size: clamp(10px, 2.85vw, 18px);
@@ -489,20 +513,27 @@
     padding: 0 1vw;
     font-size: clamp(10px, 2.65vw, 18px);
   }
-  .fortune section {
-    flex-direction: row;
-    gap: 2vw;
-  }
-  .fortune section canvas {
-    width: min(60vw, 29vh);
+  .ff-mic {
+    position: absolute;
+    top: 7.7%;
+    left: 1.6vw;
+    z-index: 1;
+    max-width: none;
+    font-size: min(2.75vw, 1.55vh);
   }
   .fortune q {
-    max-width: 31vw;
-    font-size: min(3.35vw, 2.35vh);
+    position: fixed;
+    top: 43%;
+    right: 0;
+    left: 0;
+    font-size: min(3vw, 1.65vh);
+  }
+  .fortune section canvas {
+    width: min(100vw, 39.375vh);
   }
   .fortune main {
-    gap: 1vh;
-    margin: 0 2.4vw max(1vh, env(safe-area-inset-bottom));
+    gap: 0.85vh;
+    margin: 2.6vh 2.4vw max(0.8vh, env(safe-area-inset-bottom));
   }
   .ff-boost {
     min-height: 4.7vh;
@@ -517,7 +548,7 @@
     width: 5.7vw;
   }
   .ff-avatar {
-    width: 100%;
+    width: min(100%, 5.4vh);
   }
   .ff-seats b {
     font-size: min(2.48vw, 1.6vh);
@@ -537,7 +568,7 @@
   .ff-grid,
   .ff-picks:not([hidden]) {
     gap: 0.8vh 0.9vw;
-    height: 19.2vh;
+    height: 17.8vh;
   }
   .ff-grid button,
   .ff-picks button {
@@ -559,6 +590,7 @@
   }
   .ff-wallet {
     gap: 3vw;
+    margin: 0.2vh 0;
   }
   .ff-wallet strong {
     font-size: min(3.45vw, 2.1vh);
@@ -577,21 +609,44 @@
   }
 }
 @media (max-height: 500px) and (min-aspect-ratio: 11 / 10) {
+  .fortune header {
+    padding: 0 1vw;
+  }
+  .fortune h1 {
+    font-size: min(4.9vh, 2.7vw);
+    white-space: nowrap;
+  }
+  .ff-count {
+    font-size: min(2.6vh, 1.48vw);
+    white-space: nowrap;
+  }
+  .fortune header :where(button) {
+    padding: 0 1vw;
+    font-size: min(2.95vh, 1.6vw);
+    white-space: nowrap;
+  }
+  .ff-row button {
+    padding: 0 1vw;
+    font-size: min(2.95vh, 1.65vw);
+  }
+  .fortune .ff-gold {
+    font-size: min(3.55vh, 2.2vw);
+  }
   .fortune main {
-    gap: 1.15vh;
+    gap: 0.9vh;
   }
   .ff-seats b,
   .ff-role,
   .ff-display,
   .ff-grid span {
-    font-size: clamp(8px, 1.24vw, 13px);
+    font-size: min(1.2vw, 2.45vh);
   }
   .ff-row button,
   .fortune header :where(button) {
     min-height: 8.7vh;
   }
   .ff-grid button {
-    font-size: 1.55vw;
+    font-size: min(1.26vw, 2.65vh);
     border-width: 1px;
   }
   .ff-grid i {
@@ -601,7 +656,46 @@
     width: 9vh;
   }
   .fortune small {
-    font-size: clamp(9px, 1.4vw, 12px);
+    font-size: min(1.32vw, 2.65vh);
+  }
+}
+@media (max-aspect-ratio: 11 / 10) and (max-height: 740px),
+  (3 / 5 <= aspect-ratio <= 11 / 10) {
+  .fortune main {
+    gap: 0.65vh;
+    margin-top: 3.25vh;
+    margin-bottom: max(1.6vh, env(safe-area-inset-bottom));
+  }
+  .ff-history b {
+    width: min(5.7vw, 4.3vh);
+  }
+  .ff-history {
+    font-size: min(2.55vw, 1.85vh);
+  }
+  .ff-grid span {
+    letter-spacing: 0;
+  }
+  .ff-seats > div {
+    padding: 0.35vh 0.35vh 0;
+  }
+  .ff-role {
+    margin: 0.25vh 0;
+  }
+  .ff-turn {
+    margin: 0;
+  }
+  .ff-avatar {
+    width: min(85%, 5vh);
+  }
+  .ff-wallet button {
+    width: min(11vw, 6.1vh);
+  }
+  .ff-grid button div {
+    height: 2.55vh;
+    margin: 0;
+  }
+  .fortune q {
+    font-size: min(2.85vw, 1.7vh);
   }
 }
 @media (prefers-reduced-motion: reduce) {
