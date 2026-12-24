@@ -1,6 +1,8 @@
 # ![Stick MMO](docs/readme/stick-mmo.png)
 
-**A multiplayer browser shooter for up to 64 players per room.** Stand still in Rift City for ten seconds and a street fight might break out without you. Join in, grab a rocket launcher and race to 20 kills before someone else sets off the citywide finale. Or holster your pistol in Old Town and try to hit triple sevens at Flush Funds.
+**A multiplayer browser shooter for up to 64 players per room.** Stand still in Rift City for ten seconds and a street fight might break out without you. Join in, grab a rocket launcher and race to 20 kills before someone else sets off the citywide finale. Or holster your pistol on House Island and try to hit triple sevens at Flush Funds.
+
+**Rift City is an 18+ cartoon satire.** Every vice has a loyalty program and every bad decision comes with a complimentary drink. See the [theme guide](docs/theme.md) for the writing, art and humour behind new features.
 
 [Play locally](#play-locally) · [Controls](#controls) · [Casino](#rift-city-casino) · [Pickups](#street-pickups) · [Build with AI agents](#build-with-ai-agents) · [World map](docs/world-map.md)
 
@@ -41,7 +43,7 @@ You can aim while running. The [pistol](src/features/pistol/README.md) fires imm
 
 ## Rift City Casino
 
-Look for the red curtains under the **CASINO** sign in Old Town and step onto the red carpet. The glass doors slide apart. Keep walking up through the opening to enter. The guard sweeps you with a cyan scanner. It turns red. He has a few words about that pistol.
+Look for the gold pillars under the **CASINO** sign on House Island and step onto the red carpet. The glass doors slide apart. Keep walking up through the opening to enter. The guard sweeps you with a cyan scanner. It turns red. He has a few words about that pistol.
 
 ![The guard scans the blue player, who heads past the champagne fountain to Flush Funds and hits triple sevens.](docs/readme/flush-funds.gif)
 
@@ -142,7 +144,11 @@ Use `REVIEW_BLACKJACK=balcony npm run review` for both high-roller tables or `RE
 
 Use `REVIEW_FORTUNE=1 npm run review` for the walk to the wheel, bets, spin, bonus pick and payout on desktop and mobile. The recording copy uses a fixed Booty Call spin.
 
-Use `REVIEW_CITY=1 npm run review` for the [City Director](src/features/city-director/README.md) route. The offline camera watches a stall queue and follows a diner group towards the casino.
+Use `REVIEW_MAP=1 npm run review` to compare street-level walks. The temporary builds start each segment at a known walkable point. The expanded route takes in both bars, West Arch, House Island, the Strip and the trailer park.
+
+Use `REVIEW_MAP=minimap npm run review` for a shorter walk that opens the [minimap](src/features/minimap/README.md) at Station Square and on the far side of the city.
+
+Use `REVIEW_CITY=1 npm run review` for the [City Director](src/features/city-director/README.md) route. The offline camera watches a stall queue and walks south to the canal houses.
 
 Use `REVIEW_ONLINE=1 npm run review` to also record the ZIP with a desktop player and an emulated phone playing together. The offline route includes a disturbance and 42 seconds in Station Square to show the crowd. After The Foundry, a second pass takes the player to Market Row to watch three shoppers meet before the scene reloads for the [pursuit route](tests/pursuit.mjs). Online, the phone stays put while the desktop player walks through the neighbourhood.
 

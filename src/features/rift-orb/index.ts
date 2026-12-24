@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import type { Point } from '../../core/city/rift-city.ts'
+import { bounds } from '../../core/city/rift-city.ts'
 import type { StreetFrame } from '../../core/protocol.ts'
 import { tickMs } from '../../core/protocol.ts'
 import orb from './arcane-orb.png?url'
@@ -43,7 +44,7 @@ export function startRiftOrb(scene: Phaser.Scene) {
       resolution: 3,
     })
     .setOrigin(0.5, 1)
-    .setDepth(1401)
+    .setDepth(bounds.height + 1)
     .setVisible(false)
   function place(orbPickup: Point | undefined, ms: number) {
     core.setVisible(!!orbPickup)

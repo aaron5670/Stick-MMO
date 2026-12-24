@@ -1,12 +1,13 @@
 import type Phaser from 'phaser'
 import type { Activity } from '../../core/city/activities.ts'
 import { activities, unavailableIds } from '../../core/city/activities.ts'
+import { wheel } from '../../core/city/districts.ts'
 import { distance } from '../../core/city/navigation.ts'
 import type { Reaction } from '../../core/city/pedestrians.ts'
 import { pedestrianPositions, sprintMs } from '../../core/city/pedestrians.ts'
 import type { Pose } from '../../core/city/pistol.ts'
 import type { Point } from '../../core/city/rift-city.ts'
-import { depth, fountain, people, spillway } from '../../core/city/rift-city.ts'
+import { bounds, depth, fountain, people, spillway } from '../../core/city/rift-city.ts'
 import type { Stop } from '../../core/city/routines.ts'
 import type { Travel } from '../../core/city/travel.ts'
 import { approach } from '../../core/city/travel.ts'
@@ -257,7 +258,10 @@ function water(scene: Phaser.Scene) {
     [fountain[0] - 47, fountain[1]],
     [fountain[0] + 47, fountain[1]],
     [fountain[0], fountain[1] + 16],
-    [spillway[0] + 14, spillway[1] + 144],
+    [wheel[0] - 47, wheel[1]],
+    [wheel[0] + 47, wheel[1]],
+    [wheel[0], wheel[1] + 16],
+    [spillway[0] + 14, spillway[1] + 50],
   ]) {
     scene.add
       .particles(x, y, dot, {
@@ -267,7 +271,7 @@ function water(scene: Phaser.Scene) {
         speedY: { min: -48, max: -18 },
         gravityY: 120,
         lifespan: 570,
-        scale: { start: y > 800 ? 1.6 : 0.45, end: 0 },
+        scale: { start: y === spillway[1] + 50 ? 1.6 : 0.45, end: 0 },
         alpha: { start: 0.9, end: 0 },
       })
       .setDepth(depth([x, y]) + 55)
@@ -276,8 +280,8 @@ function water(scene: Phaser.Scene) {
     .particles(spillway[0] + 12, spillway[1] + 15, dot, {
       frequency: 48,
       maxAliveParticles: 16,
-      speedY: 140,
-      gravityY: 200,
+      speedY: 70,
+      gravityY: 90,
       lifespan: 570,
       x: { min: -5, max: 5 },
       scale: { start: 0.5, end: 0.15 },
@@ -289,7 +293,7 @@ function water(scene: Phaser.Scene) {
 export function paintCity(scene: Phaser.Scene, travel: Travel, pistol: PaintPistol, footsteps?: Footsteps) {
   const trail = scene.add.graphics()
   const hero = scene.add.graphics()
-  const echo = scene.add.graphics().setDepth(1400)
+  const echo = scene.add.graphics().setDepth(bounds.height)
   const cabin = scene.add.graphics().setDepth(1000)
   const stops = new Map<number, Stop>()
   const crowd = people.flatMap((trip, i) =>

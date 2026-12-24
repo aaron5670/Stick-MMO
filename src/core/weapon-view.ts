@@ -1,5 +1,6 @@
 import type Phaser from 'phaser'
 import type { Point } from './city/rift-city.ts'
+import { bounds } from './city/rift-city.ts'
 import type { StreetFrame } from './protocol.ts'
 import { tickMs } from './protocol.ts'
 export function weaponView(scene: Phaser.Scene, key: 'rpg' | 'ak' | 'shotgun', name: string, color: string) {
@@ -18,7 +19,7 @@ export function weaponView(scene: Phaser.Scene, key: 'rpg' | 'ak' | 'shotgun', n
       resolution: 3,
     })
     .setOrigin(0.5, 1)
-    .setDepth(1402)
+    .setDepth(bounds.height + 2)
     .setVisible(false)
   function place(position: Point | undefined, ms: number) {
     item.setVisible(!!position)

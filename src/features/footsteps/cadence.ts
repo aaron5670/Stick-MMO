@@ -1,8 +1,8 @@
+import { bridges, roads } from '../../core/city/districts.ts'
 import { gangOf } from '../../core/city/gangs.ts'
 import { distance } from '../../core/city/navigation.ts'
 import { walkers } from '../../core/city/pedestrians.ts'
 import type { Point } from '../../core/city/rift-city.ts'
-import { avenue, boardwalk, eastEdge, westEdge } from '../../core/city/rift-city.ts'
 import type { Travel } from '../../core/city/travel.ts'
 import type { StreetFrame } from '../../core/protocol.ts'
 import { tickMs } from '../../core/protocol.ts'
@@ -27,12 +27,18 @@ const playerStride = 10 * Math.PI
 
 // Match the paved roads and the plank deck, including the landings on either bank.
 function surface([x, y]: Point) {
-  if (x >= westEdge - 18 && x < eastEdge + 16 && Math.abs(y - boardwalk) <= 18) {
-    return 2
+  for (const [kind, a, b, u, v, r] of bridges) {
+    const dx = a === u ? r : 0
+    const dy = b === v ? r : 0
+    if (x >= a - dx && x <= u + dx && y >= b - dy && y <= v + dy) {
+      if (kind === 'wood') {
+        return 2
+      }
+      return kind === 'stone' ? 0 : 1
+    }
   }
-  return Math.abs(y - avenue) <= 34 || Math.abs(y - boardwalk) <= 34 ? 1 : 0
+  return Number(roads.some(([a, b, u, v]) => x >= a - 34 && x <= u + 34 && y >= b - 34 && y <= v + 34))
 }
-
 function mix(id: number, track: Track, listener: Point, gap: number): Step {
   const section = Math.floor(gap / 30)
   const gain = levels[section] + (levels[section + 1] - levels[section]) * (gap / 30 - section)

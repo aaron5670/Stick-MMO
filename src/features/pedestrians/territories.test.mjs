@@ -25,7 +25,7 @@ test('Both visitors come home and crews split and meet again on open streets', (
       if (ms < 120_000) {
         continue
       }
-      if (gangOf(id).name === 'Crosswalk Crew' ? feet[0] < 830 : feet[0] > 1240) {
+      if (gangOf(id).name === 'Crosswalk Crew' ? feet[0] < 830 : feet[0] > 2602) {
         home += 1
       }
       const gap = Math.min(
@@ -73,7 +73,7 @@ test('An industrial standoff clears without damage, stays quiet and yields to a 
       [-29, -26]
     )
   }
-  other.hit({ at: 32_900, hit: -29 }, 3, [1640, 642], nav)
+  other.hit({ at: 32_900, hit: -29 }, 3, [3340, 642], nav)
   assert.deepEqual(
     other.reactions().map((r) => r.id),
     [-29]
@@ -125,7 +125,7 @@ test('A faster friend waits on different pavement and the pair can be sampled ou
 })
 
 test('Longer away trips never reverse a home circuit between two stops', () => {
-  // The Foundry visitor takes nine stops away and eight at home.
+  // The Foundry visitor takes sixteen stops away and eight at home.
   for (const id of gangMembers()) {
     let previous = routePosition(id, 35_000)
     for (let ms = 45_000; ms <= 7_200_000; ms += 10_000) {

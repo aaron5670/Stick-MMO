@@ -1,5 +1,7 @@
 # Stick MMO · Game art and UI plan
 
+Use the [Rift City theme guide](theme.md) for new art and copy. Let the player spot the entrance first and the predatory fine print on the welcome mat second.
+
 **Draw a tiny, believable city around the simplest possible people.** A casino entrance gets a canopy, brass trim, a row of warm bulbs and a reflection in the glass. The person outside gets a circle and five strokes. That difference in detail is where the humour and the readability come from.
 
 This document records the original visual studies. The playable [Rift City](world-map.md#playing-the-city) keeps the outlined characters, bold landmarks and close framing. Its streets now run horizontally. The perspective notes below refer to the concept art.

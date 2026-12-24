@@ -53,13 +53,13 @@ The simulation shares live feet, search start and return status with the rendere
 
 ## Street gangs
 
-The [roster](../../core/city/gangs.ts) groups stable route IDs. The Crosswalk Crew has a pair in Station Square and a third member patrolling past Central Station. The Foundry Crew walks east of Red Bridge. Append walking routes to `people`, add their IDs to one roster and give the group a matching [outfit set](../world-map/art/accessories.ts). Paired arrivals begin at 24 world pixels per second, then share a visit schedule.
+The [roster](../../core/city/gangs.ts) groups stable route IDs. The Crosswalk Crew has a pair in Station Square and a third member patrolling past Central Station. The Foundry Crew walks east of North Walk. Append walking routes to `people`, add their IDs to one roster and give the group a matching [outfit set](../world-map/art/accessories.ts). Paired arrivals begin at 24 world pixels per second, then share a visit schedule.
 
 Each confirmed player hit, including a final hit, alerts available members of the same gang within 96 world pixels of the struck walker's feet. Check proximity at the time of the hit. Helpers cannot relay the alert, switch between players or extend an existing timer. Each helper checks range and sight to the attacker independently. Replies start 250 ms apart in roster order. A confirmed hit costs 5–10 HP depending on distance.
 
 ## Neighbourhood walks
 
-After six visits, [crew walks](../../core/city/crew-walks.ts) take over from the first shuffle. Watch the Station Square partners head west at 35 seconds and meet near Market Row around 62 seconds. The industrial pair heads towards the scrapyard at 45 seconds. The two out-of-town walkers cross Red Bridge on foot to return home. Later a Foundry visitor walks out via Swing Bridge and back via Red Bridge.
+After six visits, [crew walks](../../core/city/crew-walks.ts) take over from the first shuffle. Watch the Station Square partners head west at 35 seconds and meet near Market Row around 62 seconds. The industrial pair heads towards the scrapyard at 45 seconds. Visiting crew members use North Walk between Old Town and The Works. Their longer trips run every sixth circuit.
 
 [Territories](../../core/city/territories.ts) uses the roster name and route IDs. Tune home centres, familiarity radius, tension, quiet time, walking duration and visit frequency there. The approach brings members to a common clock. Group size comes from how many routes share a hangout window. Give friends different feet and vary their spacing. Keep each ten-second leg clear and below 500 pixels. End approach, local and optional away routes at the same anchor. Local circuits can run backwards. The away trip replaces every Nth circuit for designated visitors. Test the handoff and all legs with [territory tests](territories.test.mjs).
 

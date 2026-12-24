@@ -8,6 +8,7 @@ import { checkCrown, earnPoint } from './crown.mjs'
 import { desktopFire } from './desktop-fire.mjs'
 import { watchGreeting } from './greetings.mjs'
 import { reachTerminal } from './keyboard.mjs'
+import { checkCabinMap, checkMapWhileWalking, checkMinimap } from './minimap.mjs'
 import { watchRivals } from './rivals.mjs'
 import { checkStartScreen, play } from './start-screen.mjs'
 import { shotgunStick, sticks } from './sticks.mjs'
@@ -208,6 +209,7 @@ async function verify(name, viewport, isMobile) {
   assert.equal(await page.locator('.map-hint').count(), 1)
   assert.equal(await page.locator('aside > span').isVisible(), !isMobile)
   assert.equal(await page.locator('.location').isVisible(), !isMobile)
+  await checkMinimap(page, folder, name, isMobile)
   const trophy = page.locator('.score-button')
   if (isMobile) {
     await trophy.tap()
@@ -233,6 +235,7 @@ async function verify(name, viewport, isMobile) {
       .locator('.location')
       .getByText('Cable Car', { exact: true })
       .waitFor({ state: 'attached', timeout: 12_000 })
+    await checkCabinMap(page)
     await page
       .locator('.location')
       .getByText('East Cable Car', { exact: true })
@@ -248,27 +251,7 @@ async function verify(name, viewport, isMobile) {
     await page.screenshot({ path: `${folder}/cable-landscape.png` })
   } else {
     await checkSeams(page, canvas)
-    await page.keyboard.down('s')
-    await page.waitForTimeout(680)
-    await page.keyboard.up('s')
-    await page.keyboard.down('ArrowRight')
-    await page.locator('.location span').filter({ hasText: 'Red Bridge' }).waitFor({ timeout: 6000 })
-    await page.screenshot({ path: `${folder}/red-bridge.png` })
-    // Continue to the eastern boundary, then turn south onto the boardwalk.
-    await page.waitForTimeout(9500)
-    await page.keyboard.up('ArrowRight')
-    await page.keyboard.down('ArrowDown')
-    await page.waitForTimeout(2840)
-    await page.keyboard.up('ArrowDown')
-    await page.keyboard.down('a')
-    async function capture(place, file) {
-      await page.locator('.location span').filter({ hasText: place }).waitFor({ timeout: 8000 })
-      await page.screenshot({ path: `${folder}/${file}.png` })
-    }
-    await capture('Mill Street', 'mill-street')
-    await capture('Swing Bridge', 'swing-bridge')
-    await capture('Casino', 'casino')
-    await page.keyboard.up('a')
+    await tourStreets(page)
   }
   await page.setViewportSize(viewport)
   await page.reload()
@@ -292,9 +275,63 @@ async function verify(name, viewport, isMobile) {
     await page.waitForTimeout(350)
     await sticks(page, `${folder}/sticks-landscape.png`)
     await shotgunStick(page, `${folder}/shotgun-mobile.png`)
+    await page.reload()
+    await play(page)
+    await page.locator('.minimap').waitFor()
+    await checkMapWhileWalking(page)
   }
   assert.deepEqual(errors, [])
   await page.close()
+}
+
+async function tourStreets(page) {
+  async function walk(key, ms) {
+    await page.keyboard.down(key)
+    await page.waitForTimeout(ms)
+    await page.keyboard.up(key)
+  }
+  async function east(place, file, delay = 0) {
+    await page.keyboard.down('d')
+    await page.locator('.location span').filter({ hasText: place }).waitFor({ timeout: 10_000 })
+    await page.waitForTimeout(delay)
+    await page.keyboard.up('d')
+    await page.screenshot({ path: `${folder}/${file}.png` })
+  }
+  async function restart() {
+    await page.reload()
+    await play(page)
+    await page.getByText('Offline', { exact: true }).waitFor()
+    await page.waitForTimeout(500)
+  }
+  await walk('s', 680)
+  await east('Red Bridge', 'red-bridge', 550)
+  await restart()
+  await reachTerminal(page)
+  await page.getByRole('button', { name: 'Ride cable car' }).click()
+  async function location(name) {
+    await page
+      .locator('.location')
+      .getByText(name, { exact: true })
+      .waitFor({ state: 'attached', timeout: 12_000 })
+  }
+  await location('Cable Car')
+  await location('East Cable Car')
+  await walk('s', 4350)
+  await east('Mill Street', 'mill-street', 600)
+  // Follow the canal wall to its southern limit to align with each crossing.
+  async function canalEnd() {
+    await restart()
+    await walk('d', 2100)
+    await walk('s', 4650)
+  }
+  await canalEnd()
+  await walk('w', 510)
+  await east('Swing Bridge', 'swing-bridge', 550)
+  await canalEnd()
+  await walk('a', 660)
+  await walk('s', 1670)
+  await east('West Arch', 'west-arch', 2000)
+  await east('Casino', 'casino', 2700)
 }
 
 async function checkInstalledViewport() {

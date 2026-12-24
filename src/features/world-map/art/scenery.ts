@@ -1,22 +1,12 @@
 import type Phaser from 'phaser'
+import { bridges, buildings, palms, wheel } from '../../../core/city/districts.ts'
 import type { Point } from '../../../core/city/rift-city.ts'
-import {
-  avenue,
-  boardwalk,
-  buildings,
-  cable,
-  depth,
-  fountain,
-  ground,
-  props,
-  spillway,
-  westEdge,
-} from '../../../core/city/rift-city.ts'
+import { cable, depth, fountain, ground, props, spillway } from '../../../core/city/rift-city.ts'
 import type { Pen } from '../../../core/ink.ts'
 import { tools } from '../../../core/ink.ts'
-import { arena, casino, diner, fire, mill, shops, station, yard } from './buildings.ts'
+import { facade } from './buildings.ts'
 import { bench, flowers, lamp, fountain as runner, stall, tower, tree } from './street.ts'
-import { arch, pipe, rail, rope, terrain } from './terrain.ts'
+import { arch, pipe, rail, terrain } from './terrain.ts'
 
 type Draw = (pen: Pen) => void
 type Rect = readonly [left: number, top: number, width: number, height: number]
@@ -25,22 +15,29 @@ interface Part {
   draw: Draw
   frame: Rect
   key: string
-
+  scale?: number
   z: number
 }
 
-const facades = { arena, casino, diner, station, shops, yard, fire, mill }
 const street = { lamp, stall, flowers, bench, tree, tower }
-function parts() {
+function parts(scene: Phaser.Scene) {
   const list: Part[] = []
-  for (const [key, x, v, w] of buildings) {
+  function addBuilding(key: Parameters<typeof facade>[1], x: number, y: number, w: number) {
+    const { height, draw } = facade(scene, key, w)
     list.push({
-      key,
-      at: ground(x, v),
-      frame: [-8, -249, w + 16, 270],
-      draw: facades[key],
-      z: v,
+      key: `${key}-${w}`,
+      at: ground(x, y),
+      frame: [-5, -height - 4, w + 10, height + 12],
+      draw,
+      scale: 2,
+      z: y,
     })
+  }
+  for (const [key, x, y, w] of buildings) {
+    addBuilding(key, x, y, w)
+  }
+  for (const [x, y] of palms) {
+    addBuilding('palm', x - 45, y, 90)
   }
   for (const [name, positions] of Object.entries(props)) {
     const key = name as keyof typeof props
@@ -50,32 +47,40 @@ function parts() {
   }
   list.push(
     { key: 'runner', at: fountain, frame: [-85, -110, 175, 155], draw: runner, z: depth(fountain) },
-    { key: 'pipe', at: spillway, frame: [-32, -20, 64, 185], draw: pipe, z: 1150 }
+    { key: 'runner', at: wheel, frame: [-85, -110, 175, 155], draw: runner, z: depth(wheel) },
+    { key: 'pipe', at: spillway, frame: [-32, -20, 64, 185], draw: pipe, z: spillway[1] }
   )
-  for (const [key, v, draw] of [
-    ['arch', avenue - 34, arch],
-    ['rail', avenue + 34, rail],
-    ['rear', boardwalk - 18, rope],
-    ['front', boardwalk + 18, rope],
-  ] as const) {
-    list.push({
-      key,
-      at: ground(westEdge, v),
-      frame: [-5, -140, 422, 160],
-      draw,
-      z: v,
-    })
+  for (const [kind, x, y, endX, , r] of bridges) {
+    if (kind !== 'arch' && kind !== 'road') {
+      continue
+    }
+    for (const [key, v, paint] of [
+      ['arch', y - r, arch],
+      ['rail', y + r, rail],
+    ] as const) {
+      list.push({
+        key: `${key}-${endX - x}`,
+        at: ground(x, v),
+        frame: [-5, -140, endX - x + 12, 160],
+        draw: (p) => {
+          p.c.scale((endX - x) / 410, 1)
+          paint(p)
+        },
+        z: v,
+      })
+    }
   }
   const { from, to, sag } = cable
-  const w = to[0] - from[0]
+  const span = to[0] - from[0]
   const h = to[1] - from[1]
   list.push({
     key: 'wire',
+    scale: 1,
     at: from,
-    frame: [-6, -15, w + 12, h + sag + 20],
+    frame: [-6, -15, span + 12, h + sag + 20],
     draw: ({ line }) => {
       for (const y of [0, -5]) {
-        line(`M0 ${y}q${w / 2} ${h / 2 + 2 * sag} ${w} ${h}`, '#1c2435', 1.8)
+        line(`M0 ${y}q${span / 2} ${h / 2 + 2 * sag} ${span} ${h}`, '#1c2435', 1.8)
       }
     },
     z: 450,
@@ -103,7 +108,7 @@ function groundTile(x: number, y: number): Part {
   }
 }
 export function scenery(scene: Phaser.Scene, signal: AbortSignal) {
-  const objects = parts()
+  const objects = parts(scene)
   const camera = scene.cameras.main
   const active = new Map<Part, Phaser.GameObjects.Image>()
   const tiles = new Map<string, Part>()
@@ -128,7 +133,8 @@ export function scenery(scene: Phaser.Scene, signal: AbortSignal) {
       z,
     } = part
     const textureKey = `rift-${key}`
-    const scale = Math.min(5, Math.max(3, Math.ceil(camera.zoom)))
+    // Source sheets already supply about two pixels per world unit.
+    const scale = part.scale ?? Math.min(5, Math.max(3, Math.ceil(camera.zoom)))
     if (!scene.textures.exists(textureKey)) {
       const tex = scene.textures.createCanvas(textureKey, Math.ceil(w * scale), Math.ceil(h * scale))
       if (!tex) {
@@ -140,7 +146,7 @@ export function scenery(scene: Phaser.Scene, signal: AbortSignal) {
 
       draw(tools(c))
       tex.refresh()
-      if (key in street || key === 'runner') {
+      if (!key.startsWith('paving-') && key !== 'wire') {
         const sample = document.createElement('canvas')
         sample.width = w
         sample.height = h

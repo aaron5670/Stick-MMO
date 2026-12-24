@@ -1,5 +1,6 @@
 import type Phaser from 'phaser'
 import type { Point } from '../../core/city/rift-city.ts'
+import { bounds } from '../../core/city/rift-city.ts'
 import sheet from '../../core/heart-pickup.png?url'
 import type { StreetFrame } from '../../core/protocol.ts'
 import { tickMs } from '../../core/protocol.ts'
@@ -28,7 +29,7 @@ export function startHearts(scene: Phaser.Scene) {
       resolution: 3,
     })
     .setOrigin(0.5, 1)
-    .setDepth(1401)
+    .setDepth(bounds.height + 1)
     .setVisible(false)
   return ({ hearts = [], tick, healing }: StreetFrame, [px, py]: Point) => {
     let count = 0

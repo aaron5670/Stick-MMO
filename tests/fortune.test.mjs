@@ -9,10 +9,10 @@ test('three room guests must walk to the same wheel, stay put while playing and 
   const send = (id, fortune) => city.input(id, { fortune })
   function visit(id) {
     city.join(id)
-    const path = createTravel().nav.route(view(id).feet, [317, 954])
+    const path = createTravel().nav.route(view(id).feet, [2018, 1254])
     let seq = 1
     city.input(id, { seq, path, ride: false })
-    for (let i = 0; i < 150; i += 1) {
+    for (let i = 0; i < 400; i += 1) {
       city.advance()
     }
     city.input(id, { casino: true })

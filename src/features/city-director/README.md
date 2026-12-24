@@ -8,7 +8,7 @@
 | ------------- | ------------------------------------------------------------------------------------------------------------------ | -----: | -------: |
 | Stall line    | Three possible places at the fruit stalls east of Station Square. The line advances as the first shopper moves on. |      5 |     72 s |
 | Fountain loop | A meeting on the station side, a walk around the east rim and a farewell near the bench.                           |      4 |     66 s |
-| Diner outing  | Friends meet at Corner Diner and walk abreast towards the Casino.                                                  |      4 |     84 s |
+| Diner outing  | Friends meet at Corner Diner and walk abreast towards the west end of the Strip.                                   |      4 |     84 s |
 | Sideline      | Spectators move back and forth along Cliffside Court.                                                              |      3 |     80 s |
 | Bridge stroll | A pair leaves the west approach of Red Bridge and pauses midway at the railing.                                    |      3 |     96 s |
 | Shift break   | Visitors gather at The Foundry, break by the bench and split towards separate streets.                             |      3 |     85 s |

@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import type { Point } from '../../core/city/rift-city.ts'
+import { bounds } from '../../core/city/rift-city.ts'
 import type { StreetFrame } from '../../core/protocol.ts'
 
 export function floatingCrown(scene: Phaser.Scene, getLeader: () => number | undefined) {
@@ -15,7 +16,10 @@ export function floatingCrown(scene: Phaser.Scene, getLeader: () => number | und
     new Phaser.Math.Vector2(7, 6),
     new Phaser.Math.Vector2(-7, 6),
   ]
-  const crown = scene.add.graphics().setDepth(1401).setVisible(false)
+  const crown = scene.add
+    .graphics()
+    .setDepth(bounds.height + 1)
+    .setVisible(false)
   crown.fillStyle(gold).fillPoints(shape, true)
   crown.fillStyle(0xed_8c_0c).fillTriangle(9, -4, 7, 6, 2, 6).fillRect(-7, 3, 14, 3)
   crown.fillStyle(shine).fillRect(-7, 2, 14, 1).fillTriangle(-3, 0, 0, -6, 0, 0)

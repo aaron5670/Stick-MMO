@@ -1,22 +1,36 @@
 # Stick MMO world map
 
+The [Rift City theme](theme.md) applies to every island. Give each neighbourhood its own racket, visible in its signs, props and street life.
+
 ## World 01 · Rift City
+
+### The House Always Wins
+
+Rift City covers 4,096 × 2,560 world pixels. The casino owns the middle island. Even the pawn shop gets a red carpet. Across the southern walk, the trailer park calls itself **The Estates** and advertises a pool barely big enough for a flamingo.
+
+- **Old Town** starts at Station Square. Cross the canal on Red Bridge for Last Call Bar or take Swing Bridge back past the canal houses.
+- **The Works** lies east across North Walk. Follow the road around the Foundry and the scrapyard to the Dive Bar.
+- **House Island** has four entrances. Take either red arch from the side landings or the stairs halfway along North Walk or South Walk. Walk around the roulette fountain and head up the casino carpet to enter.
+- **The Strip** is south of Old Town. The road loops behind the strip club, motel and wedding chapel. The 24-hour diner and basketball court sit below the road.
+- **The Estates** lies east across South Walk. Circle the pool, then go north through the flamingo gate to return to The Works.
+
+## Playing the city
+
+- Start beside the Runner Fountain in Station Square. Walk with WASD, the arrow keys or the left thumbstick. The camera stays close to your character.
+- Tap the [minimap](../src/features/minimap/README.md) in the upper left to see the districts and crossings. The blue dot follows you, even on the cable car. The city stays live. Tap × or outside the map, or press Escape to return.
+- For a full circuit, follow the northern road east, take the eastern footbridges south, cross South Walk west and follow the western footbridges north. Each side landing also has a pair of stone stairways.
+- For a shortcut, walk to either cable terminal, select **Ride cable car** and wait for the next cabin. It carries you between Old Town and The Works.
+- The blue figure is you. Mint rings identify nearby players in your room. The online count includes distant players. Unmarked pedestrians move locally. If another player blocks your route, steer around them.
+
+See the [map authoring guide](../src/features/world-map/README.md) for collision, rendering and extension instructions. The following mockups and narrative describe the original design.
+
+## Original two-cliff concept
 
 **One city, two floating cliffs, three ways across.** From the fountain in Station Square, you can see a pair of stick figures racing over the red arch bridge. Look up and a yellow cable car is crossing the same gap. Look down and someone is halfway across a swaying footbridge, with nothing under them but clouds.
 
 ![Rift City seen from above. The station, market and casino occupy the western cliff. A red bridge connects them to an arena, scrapyard and fire station on the eastern cliff. A cable car crosses behind the bridge and a footbridge hangs below it.](mockups/rift-city.png)
 
 [Open the original 1672 × 941 mockup](mockups/rift-city.png) · [Station Square at street level](#station-square-at-street-level) · [Casino exterior and interior](game-ui-plan.md#casino-mockups)
-
-## Playing the city
-
-The illustration above is a geography reference. The playable city uses straight streets, horizontal bridge decks and a fixed close-up camera. Its buildings, streets and props are drawn in code. Other players’ positions stay private outside your immediate area.
-
-- Start beside the Runner Fountain in Station Square. Walk with WASD or the arrow keys.
-- Walk across Red Bridge or Swing Bridge. For the upper loop, walk to either cable terminal, select **Ride cable car** and wait for the next cabin. It carries you to the opposite dock.
-- The blue figure is you. Mint rings identify nearby players in your room. The online count includes distant players. Unmarked pedestrians move locally. If another player blocks your route, steer around them.
-
-See the [map authoring guide](../src/features/world-map/README.md) for collision, rendering and extension instructions. The following mockups and narrative describe the original design.
 
 ## Reading the map
 

@@ -6,6 +6,8 @@ import type { CityLink, Footsteps, Pistol, Solo, StreetFrame, StreetView } from 
 import { tickMs } from '../../core/protocol.ts'
 import type { Cue } from './animation/acting.ts'
 import alertSheet from './art/alert.png?inline'
+import { loadDistricts } from './art/buildings.ts'
+import { cityPlan } from './art/plan.ts'
 import { scenery } from './art/scenery.ts'
 import { paintCity } from './illustration.ts'
 import { movementPrediction } from './prediction.ts'
@@ -13,6 +15,7 @@ import { lockCamera } from './viewport.ts'
 import './map.css'
 
 export function loadCity(scene: Phaser.Scene) {
+  loadDistricts(scene)
   scene.load.spritesheet('pedestrian-alert', alertSheet, { frameWidth: 56, frameHeight: 56 })
 }
 
@@ -56,7 +59,10 @@ function keyboard(signal: AbortSignal, cancel: () => void) {
   window.addEventListener('keyup', (event) => pressed.delete(event.key.toLowerCase()), { signal })
   window.addEventListener('blur', () => pressed.clear(), { signal })
   const down = (key: string, arrow: string) => Number(pressed.has(key) || pressed.has(`arrow${arrow}`))
-  return (): Point => [down('d', 'right') - down('a', 'left'), down('s', 'down') - down('w', 'up')]
+  return {
+    axis: (): Point => [down('d', 'right') - down('a', 'left'), down('s', 'down') - down('w', 'up')],
+    clear: () => pressed.clear(),
+  }
 }
 
 interface CityFeatures {
@@ -67,6 +73,13 @@ interface CityFeatures {
   cues?: ReadonlyMap<number, Cue>
   footsteps?: Footsteps
   link?: CityLink
+  minimap: (
+    draw: (detailed: boolean) => HTMLCanvasElement,
+    onOpen: () => void
+  ) => {
+    open: boolean
+    update: (point?: Point, name?: string) => void
+  }
   pistol: Pistol
   showAk: (view: StreetFrame, feet: Point, riding: boolean) => void
   showCrown: (view: StreetFrame, feet: Point, riding: boolean) => void
@@ -83,6 +96,7 @@ export function startCity(
   signal: AbortSignal,
   {
     casino,
+    minimap,
     pistol,
     link,
     solo,
@@ -123,13 +137,21 @@ export function startCity(
     }
     return false
   }
-  const axis = keyboard(signal, () => {
+  const { axis, clear } = keyboard(signal, () => {
     travel.stop()
     if (online && link) {
       lastAxis = [0, 0]
       pending = link.send({ axis: lastAxis })
     }
   })
+  const map = minimap(
+    (detailed) => cityPlan(scene, detailed),
+    () => {
+      clear()
+      touch.update(true, {})
+      pistol.holster()
+    }
+  )
   ui.ride.onclick = callCar
   function localFeet(view: StreetView, latest: StreetView, now: number) {
     // Keep boarding, the cabin and the respawn transition on the street clock.
@@ -186,6 +208,7 @@ export function startCity(
   function update(time: number, delta: number) {
     const dt = Math.min(delta, 80) / 1000
     if (casino.update(dt, axis(), walkIn)) {
+      map.update()
       touch.update(true, {})
       lastAxis = [0, 0]
       prediction.reset()
@@ -197,7 +220,7 @@ export function startCity(
     }
     const view = step(time, dt, input)
     knockedOut = view.hp === 0
-    touch.update(knockedOut || travel.riding, view)
+    touch.update(knockedOut || travel.riding || map.open, view)
     showHealth(view)
     showCrown(view, travel.feet, travel.riding)
     showHearts(view, travel.feet)
@@ -209,7 +232,8 @@ export function startCity(
     follow(focus)
     paint(dt, render(focus), view, cues)
     casino.approachDoor(dt, travel.feet, input, view)
-    updateLocation()
+    const name = updateLocation()
+    map.update(knockedOut || view.finale ? undefined : focus, name)
   }
   function updateLocation() {
     let { name } = closestPlace(travel.feet)
@@ -230,6 +254,7 @@ export function startCity(
     if (ui.location.ariaBusy !== busy) {
       ui.location.ariaBusy = busy
     }
+    return name
   }
   scene.events.on('update', update)
   signal.addEventListener(

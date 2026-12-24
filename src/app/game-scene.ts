@@ -7,6 +7,7 @@ import { startFortune } from '../features/fortune/index.ts'
 import { loadHearts, startHearts } from '../features/hearts/index.ts'
 import { loadKalashnikov, startKalashnikov } from '../features/kalashnikov/index.ts'
 import { startLeaderboard } from '../features/leaderboard/index.ts'
+import { startMinimap } from '../features/minimap/index.ts'
 import { connect } from '../features/multiplayer/index.ts'
 import { startPedestrians } from '../features/pedestrians/index.ts'
 import { loadPistol, startPistol } from '../features/pistol/index.ts'
@@ -85,6 +86,7 @@ export class GameScene extends Phaser.Scene {
       link,
       solo,
       footsteps: steps?.update,
+      minimap: (draw, onOpen) => startMinimap(lifetime.signal, draw, onOpen),
       showCrown,
       showHearts: startHearts(this),
       showOrb: startRiftOrb(this),

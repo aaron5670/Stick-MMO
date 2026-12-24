@@ -41,7 +41,7 @@ test('Station Square witnesses react at different times and recover', () => {
 
 test('A direct hit takes over at the displaced feet, even around a corner', () => {
   const crowd = encounters()
-  const origin = [489, 1020]
+  const origin = [489, 2310]
   crowd.hit({ at: 1700 }, 0, origin, nav)
   for (let t = 1700; t <= 2900; t += 50) {
     crowd.respond(t, () => origin, nav)

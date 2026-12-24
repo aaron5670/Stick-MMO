@@ -14,9 +14,9 @@ test('the room requires approach, locks seated guests and frees their chairs', (
   }
   for (const id of ['a', 'b']) {
     city.join(id)
-    const path = createTravel().nav.route(state(id).feet, [317, 954])
+    const path = createTravel().nav.route(state(id).feet, [2018, 1254])
     city.input(id, { seq: 1, path, ride: false })
-    advance(150)
+    advance(400)
     city.input(id, { casino: true })
     join(id)
     assert.ok(!state(id).blackjack.seats.some((s) => s.id === state(id).id))
@@ -64,10 +64,10 @@ test('both balcony dealers host independent games and show occupied chairs acros
   }
   function sit(id, tier) {
     city.join(id)
-    const path = createTravel().nav.route(state(id).feet, [317, 954])
+    const path = createTravel().nav.route(state(id).feet, [2018, 1254])
     let seq = 1
     city.input(id, { seq, path, ride: false })
-    advance(150)
+    advance(400)
     city.input(id, { casino: true })
     const walk = (axis, ticks) => {
       for (let i = 0; i < ticks; i += 1) {

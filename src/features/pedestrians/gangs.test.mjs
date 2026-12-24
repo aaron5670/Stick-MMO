@@ -94,7 +94,7 @@ test('Foundry members react together and the isolated station patrol stays solo 
     crowd.reactions().map((r) => r.id),
     [-1]
   )
-  const visitor = [1600, 645]
+  const visitor = [3300, 645]
   crowd.hit({ hit: -25, at: 0 }, 2, visitor, nav)
   assert.deepEqual(
     crowd.reactions().map((r) => r.id),

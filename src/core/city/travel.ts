@@ -1,20 +1,8 @@
 import { cityMask } from './collision.ts'
+import { canal, islands } from './districts.ts'
 import { createNavigation, distance } from './navigation.ts'
 import type { Point } from './rift-city.ts'
-import {
-  avenue,
-  boardwalk,
-  bounds,
-  cable,
-  eastCrossing,
-  eastEdge,
-  places,
-  spawn,
-  streetSpeed,
-  westCrossing,
-  westEdge,
-} from './rift-city.ts'
-
+import { avenue, boardwalk, bounds, cable, places, spawn, streetSpeed } from './rift-city.ts'
 export function closestPlace(feet: Point) {
   return places.reduce((best, place) =>
     distance(feet, place.door) < distance(feet, best.door) ? place : best
@@ -86,32 +74,17 @@ export function createTravel(
     path.length = 0
     boarding = undefined
   }
-  // Where a marked crossing is directly reachable from both ends, it keeps a
-  // bridge approach clear of the market stalls, lamps and pedestrian furniture.
-  function approachDeck(from: Point, to: Point) {
-    const deckPoint = from[0] >= westEdge && from[0] <= eastEdge ? from : to
-    const streetPoint = from === deckPoint ? to : from
-    if (deckPoint[0] < westEdge || deckPoint[0] > eastEdge || nav.clear(from, to)) {
-      return nav.route(from, to)
-    }
-    const lane = deckPoint[1] < (avenue + boardwalk) / 2 ? avenue : boardwalk
-    const crossing: Point = [Math.max(westCrossing, Math.min(eastCrossing, streetPoint[0])), lane]
-    if (nav.clear(from, crossing) && nav.clear(crossing, to)) {
-      return [crossing, to]
-    }
-    return nav.route(from, to)
-  }
   function walkingRoute(to: Point) {
-    // When traversing the whole gap, approach the middle of the chosen deck.
-    // Keep direct taps on either deck and the street itself unrestricted.
-    if (Math.min(feet[0], to[0]) >= westEdge || Math.max(feet[0], to[0]) <= eastEdge || nav.clear(feet, to)) {
-      return approachDeck(feet, to)
+    // Use the marked station crossing for a direct approach to the canal.
+    // Longer trips can now choose any bridge, including the outer circuit.
+    const [west] = canal
+    if (to[0] >= west && to[0] <= islands[0][2] && feet[0] < west && !nav.clear(feet, to)) {
+      const crossing: Point = [608, to[1] < (avenue + boardwalk) / 2 ? avenue : boardwalk]
+      if (nav.clear(feet, crossing) && nav.clear(crossing, to)) {
+        return [crossing, to]
+      }
     }
-    const deck = feet[1] + to[1] > avenue + boardwalk ? boardwalk : avenue
-    const via: Point = [(westEdge + eastEdge) / 2, deck]
-    const first = approachDeck(feet, via)
-    const second = approachDeck(via, to)
-    return first.length && second.length ? [...first, ...second] : []
+    return nav.route(feet, to)
   }
   function follow(route: Point[], rideCable: boolean) {
     if (ridingTo || !route.length) {

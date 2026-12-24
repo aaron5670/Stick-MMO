@@ -1,16 +1,6 @@
+import { bridges, buildings, canal, islands, palms, ropes, wheel } from './districts.ts'
 import type { Point } from './rift-city.ts'
-import {
-  avenue,
-  boardwalk,
-  bollards,
-  bounds,
-  buildings,
-  eastEdge,
-  fountain,
-  islands,
-  props,
-  westEdge,
-} from './rift-city.ts'
+import { bollards, bounds, fountain, props } from './rift-city.ts'
 
 // World pixels occupied by the planted feet, independent of stride, shadows or selection ring.
 const footX = 7
@@ -46,16 +36,43 @@ export function groundMask({ width, height }: typeof bounds, scale = 1) {
   return { cells, rect, block }
 }
 
-export function cityMask() {
-  const { cells, rect, block } = groundMask(bounds)
-  // Inset cliff edges by the feet. Extend the deck openings into both pavements.
-  for (const [x, w, top, bottom] of islands) {
-    rect(1, x + 16 + footX, top + 18 + footY, x + w - 16 - footX, bottom - 22 - footY)
+function land({ rect, block }: ReturnType<typeof groundMask>) {
+  for (const [left, top, right, bottom, bevel] of islands) {
+    for (let y = top + footY; y <= bottom - footY; y += 1) {
+      const inset = footX + Math.max(0, bevel + footY - Math.min(y - top, bottom - y))
+      rect(1, left + inset, y, right - inset, y)
+    }
   }
-  rect(1, westEdge - 16 - footX, avenue - 33 + footY, eastEdge + 16 + footX, avenue + 33 - footY)
-  rect(1, westEdge - 16 - footX, boardwalk - 17 + footY, eastEdge + 16 + footX, boardwalk + 17 - footY)
-  for (const [, x, y, w, h] of buildings) {
-    block(x, y - h, x + w, y)
+  block(...canal)
+  // Extend along the direction of travel so the whole footprint can pass a threshold.
+  for (const [, x, y, endX, endY, r] of bridges) {
+    if (y === endY) {
+      rect(1, x - footX, y - r + footY, endX + footX, y + r - footY)
+    } else {
+      rect(1, x - r + footX, y - footY, x + r - footX, endY + footY)
+    }
+  }
+}
+
+export function cityMask() {
+  const mask = groundMask(bounds)
+  land(mask)
+  const { cells, block } = mask
+  for (const [key, x, y, w, h] of buildings) {
+    if (key === 'gate') {
+      block(x, y - 20, x + 66, y)
+      block(x + w - 66, y - 20, x + w, y)
+    } else if (key === 'pool') {
+      basin([x + w / 2, y - 54], w / 2, 54)
+    } else {
+      block(x, y - h, x + w, y)
+    }
+  }
+  for (const [x, y, span] of ropes) {
+    block(Math.min(x, x + span) - 5, y - 2, Math.max(x, x + span) + 5, y + 2)
+  }
+  for (const [x, y] of palms) {
+    block(x - 18, y - 16, x + 18, y)
   }
   for (const [kind, points] of Object.entries(props)) {
     const [l, t, r, b] = bases[kind as keyof typeof props]
@@ -66,16 +83,19 @@ export function cityMask() {
   for (const [x, y] of bollards) {
     block(x, y - 2, x + 4, y + 2)
   }
-  block(1740, 379, 1756, 454)
-  block(523, 1088, 527, 1094)
-  for (const x of [595, 674]) {
-    block(x - 8, 949, x + 8, 956)
+  block(523, 2378, 527, 2384)
+  // Dilate the curved water edges by the foot rectangle.
+  function basin([cx, cy]: Point, rx: number, ry: number) {
+    for (let dy = -ry; dy <= ry; dy += 1) {
+      const reach = Math.floor(rx * Math.sqrt(1 - (dy / ry) ** 2))
+      block(Math.floor(cx - reach), cy + dy, Math.ceil(cx + reach), cy + dy)
+    }
   }
-  // The fountain rim projects as an ellipse. Dilate each occupied row by the foot rectangle.
-  const [cx, cy] = fountain
-  for (let dy = -34; dy <= 34; dy += 1) {
-    const reach = Math.floor(76 * Math.sqrt(1 - (dy / 34) ** 2))
-    block(cx - reach, cy + dy - 6, cx + reach, cy + dy + 2)
+  for (const [cx, cy] of [fountain, wheel]) {
+    for (let dy = -34; dy <= 34; dy += 1) {
+      const reach = Math.floor(76 * Math.sqrt(1 - (dy / 34) ** 2))
+      block(cx - reach, cy + dy - 6, cx + reach, cy + dy + 2)
+    }
   }
   return cells
 }

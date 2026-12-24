@@ -81,6 +81,9 @@ function reviewFixture(dir) {
     cpSync(name, `${root}/${name}`, { recursive: true })
   }
   symlinkSync(resolve('node_modules'), `${root}/node_modules`, 'junction')
+  if (process.env.REVIEW_MAP) {
+    return root
+  }
   if (reviewCasino) {
     if (process.env.REVIEW_BLACKJACK && !multiplayerBlackjack) {
       // Player gets 5+6, doubles into 21 against 17, then busts on 14. Temporary recording only.
@@ -113,6 +116,19 @@ function reviewFixture(dir) {
 }
 
 function build(cwd) {
+  const expanded = existsSync(resolve(cwd, 'src/core/city/districts.ts'))
+  if (process.env.REVIEW_MAP) {
+    // Give only the temporary recordings access to the street controller.
+    assert.notEqual(cwd, '.')
+    const street = resolve(cwd, 'src/features/world-map/index.ts')
+    writeFileSync(
+      street,
+      readFileSync(street, 'utf8').replace(
+        'const travel = createTravel()',
+        '$&\n Object.assign(window,{reviewTravel:travel})'
+      )
+    )
+  }
   if (reviewCasino) {
     assert.notEqual(cwd, '.')
     if (
@@ -177,7 +193,10 @@ function build(cwd) {
     const source = resolve(cwd, 'src/core/city/rift-city.ts')
     writeFileSync(
       source,
-      readFileSync(source, 'utf8').replace('spawn = ground(600, 556)', 'spawn = ground(317, 966)')
+      readFileSync(source, 'utf8').replace(
+        'spawn = ground(600, 556)',
+        expanded ? 'spawn = ground(2018, 1266)' : 'spawn = ground(317, 966)'
+      )
     )
   }
   const file = resolve(cwd, 'dist/stick-mmo.html')
@@ -347,13 +366,14 @@ async function reviewDoors(page) {
   const device = page.viewportSize().width < 500 ? 'mobile' : 'desktop'
   const shot = (state) => page.screenshot({ path: `tmp/screens/casino-door-${device}-${state}.png` })
   assert.equal(await page.getByRole('button', { name: 'Enter casino' }).count(), 0)
+  const door = await page.locator('.city').evaluate((el) => Number(el.dataset.y))
   await page.keyboard.down('s')
-  await page.waitForFunction(() => Number(document.querySelector('.city').dataset.y) >= 1015)
+  await page.waitForFunction((y) => Number(document.querySelector('.city').dataset.y) >= y + 49, door)
   await page.keyboard.up('s')
   await page.waitForTimeout(600)
   await shot('closed')
   await page.keyboard.down('w')
-  await page.waitForFunction(() => Number(document.querySelector('.city').dataset.y) <= 976)
+  await page.waitForFunction((y) => Number(document.querySelector('.city').dataset.y) <= y + 10, door)
   await page.keyboard.up('w')
   await page.waitForTimeout(650)
   assert.equal(await page.locator('.casino').count(), 0, 'Standing at the doors must keep the street active')
@@ -677,9 +697,86 @@ async function reviewFloor(page) {
   assert.ok(await exit.isVisible(), 'Space after Skip must keep the player inside')
   await exit.click()
 }
+async function reviewMap(page) {
+  const device = page.viewportSize().width < 500 ? 'mobile' : 'desktop'
+  const expanded = await page.evaluate(() => window.reviewTravel.nav.open([2048, 645]))
+  async function overview() {
+    const button = page.getByRole('button', { name: 'Open city map' })
+    if (await button.isVisible()) {
+      if (device === 'mobile') {
+        await button.tap()
+      } else {
+        await button.click()
+      }
+      await page.waitForTimeout(1900)
+      await page.getByRole('button', { name: 'Close city map' }).click()
+      await page.waitForTimeout(500)
+    }
+  }
+  async function street(name, x, y, key, ms) {
+    await page.evaluate(
+      (point) => {
+        const travel = window.reviewTravel
+        if (!travel.nav.open(point)) {
+          throw new Error(`Blocked camera stop ${point}`)
+        }
+        travel.sync(point, 0, false, false, 0)
+      },
+      [x, y]
+    )
+    await page.waitForTimeout(500)
+    await page.keyboard.down(key)
+    await page.waitForTimeout(ms)
+    await page.keyboard.up(key)
+    await page.waitForTimeout(300)
+    const end = await page.evaluate(() => window.reviewTravel.feet)
+    assert(Math.hypot(end[0] - x, end[1] - y) > ms * 0.08, `${name} walk stopped early`)
+    if (expanded) {
+      await page.screenshot({ path: `tmp/screens/map-${device}-${name}.png` })
+    }
+  }
+  await page.waitForTimeout(1300)
+  const minimap = process.env.REVIEW_MAP === 'minimap'
+  if (minimap) {
+    await overview()
+  }
+  await street('bridge', 780, 645, 'd', 1250)
+  await street('foundry', expanded ? 3140 : 1440, 570, 'd', 800)
+  if (minimap) {
+    await overview()
+    if (expanded) {
+      await street('pool', 3170, 2190, 'd', 1040)
+      await overview()
+    }
+    return
+  }
+  if (!expanded) {
+    await street('casino', 214, 980, 'd', 750)
+    await street('diner', 550, 1020, 'd', 700)
+    return
+  }
+  await street('bar', 1100, 956, 'd', 960)
+  await street('dive', 2730, 955, 'd', 940)
+  await street('arch', 910, 1300, 'd', 1980)
+  await street('casino', 2018, 1360, 'w', 710)
+  await street('pawn', 2280, 1340, 'd', 950)
+  await street('roulette', 1875, 1570, 'd', 1050)
+  await street('club', 320, 1982, 'd', 650)
+  await street('motel', 808, 1946, 'd', 360)
+  await street('chapel', 1160, 1983, 'd', 430)
+  await street('diner', 550, 2255, 'd', 860)
+  await street('estates', 3376, 1580, 's', 1280)
+  await street('pool', 3170, 2190, 'd', 1040)
+  await street('south', 2048, 1920, 's', 1670)
+}
+
+const southOfStation = /Casino|Canal Houses/u
 async function route(page) {
   await page.locator('#game canvas').waitFor()
   await page.getByText('Offline', { exact: true }).waitFor()
+  if (process.env.REVIEW_MAP) {
+    return reviewMap(page)
+  }
   if (reviewCasino) {
     return reviewFloor(page)
   }
@@ -853,7 +950,7 @@ async function cityRoute(page) {
       await walk('a', 750)
       await pause(8500)
     })
-    await page.locator('.location span').filter({ hasText: 'Casino' }).waitFor({ timeout: 2000 })
+    await page.locator('.location span').filter({ hasText: southOfStation }).waitFor({ timeout: 2000 })
     return
   }
   // Watch the square undisturbed before replaying the pursuit in a fresh city.
@@ -884,7 +981,7 @@ async function cityRoute(page) {
   })
   await page.keyboard.up('s')
   await page.keyboard.down('d')
-  await page.locator('.location span').filter({ hasText: 'The Foundry' }).waitFor({ timeout: 20_000 })
+  await page.locator('.location span').filter({ hasText: 'The Foundry' }).waitFor({ timeout: 32_000 })
   await page.waitForTimeout(2620)
   await page.keyboard.up('d')
   // The visiting crew member passes between the two industrial hangouts.
@@ -1057,7 +1154,9 @@ const scratch = mkdtempSync('tmp/review-')
 try {
   console.log(commit ? `Before: ${commit} · After: working tree` : 'Initial working tree recording')
   const before = commit && build(extractBase(commit, scratch))
-  const after = build(process.env.REVIEW_ROUND || reviewCasino ? reviewFixture(scratch) : '.')
+  const after = build(
+    process.env.REVIEW_MAP || process.env.REVIEW_ROUND || reviewCasino ? reviewFixture(scratch) : '.'
+  )
   const { chromium } = await import('playwright')
   const browser = await chromium.launch()
   async function pair(url, label) {

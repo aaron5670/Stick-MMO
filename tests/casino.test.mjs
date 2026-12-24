@@ -6,16 +6,16 @@ import { createTravel } from '../src/core/city/travel.ts'
 
 test('the carpet opens the doors but only the gap between the panels admits a walker', () => {
   const { nav } = createTravel()
-  assert.ok(nearCasino(317, 966))
-  assert.ok(!nearCasino(317, 995))
-  for (const x of [294, 317, 340]) {
-    assert.ok(nav.open([x, 954]))
-    assert.ok(!nav.open([x, 953]))
-    assert.ok(atCasino([x, 954]))
-    assert.ok(!atCasino([x, 966]))
+  assert.ok(nearCasino(2018, 1266))
+  assert.ok(!nearCasino(2018, 1295))
+  for (const x of [1995, 2018, 2041]) {
+    assert.ok(nav.open([x, 1254]))
+    assert.ok(!nav.open([x, 1253]))
+    assert.ok(atCasino([x, 1254]))
+    assert.ok(!atCasino([x, 1266]))
   }
-  assert.ok(!atCasino([293, 954]))
-  assert.ok(!atCasino([341, 954]))
+  assert.ok(!atCasino([1994, 1254]))
+  assert.ok(!atCasino([2042, 1254]))
 })
 
 test('the room requires the door, cancels fire and isolates indoor movement', () => {
@@ -24,9 +24,9 @@ test('the room requires the door, cancels fire and isolates indoor movement', ()
   const state = () => city.snapshot('guest')
   city.input('guest', { casino: true })
   assert.equal(state().casino, undefined)
-  const path = createTravel().nav.route(state().feet, [317, 966])
+  const path = createTravel().nav.route(state().feet, [2018, 1266])
   city.input('guest', { seq: 1, path, ride: false })
-  for (let i = 0; i < 150; i += 1) {
+  for (let i = 0; i < 400; i += 1) {
     city.advance()
   }
   city.input('guest', { casino: true })
@@ -67,9 +67,9 @@ test('a seat needs proximity, locks movement and is available again after releas
   }
   for (const id of ['one', 'two']) {
     city.join(id)
-    const path = createTravel().nav.route(city.snapshot(id).feet, [317, 954])
+    const path = createTravel().nav.route(city.snapshot(id).feet, [2018, 1254])
     city.input(id, { seq: 1, path, ride: false })
-    advance(150)
+    advance(400)
     city.input(id, { casino: true })
     city.input(id, { seat: 1 })
     assert.equal(city.snapshot(id).seat, undefined)

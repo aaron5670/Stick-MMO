@@ -1,5 +1,7 @@
 # Feature placement
 
+Apply the [Rift City theme guide](../../docs/theme.md) to every feature. When planning player-facing work, pick a target for the satire and a detail that sells the joke in play. Check it at gameplay size.
+
 Run `npm run context` to list features. For an existing feature, read its guide with `npm run context -- multiplayer` or substitute its folder name.
 
 - **Build new feature** — Give independent behavior a folder under `src/features/` containing `index.ts`, a README and focused tests. Link its README in [AGENTS.md](../../AGENTS.md).

@@ -4,11 +4,11 @@
 
 ## Extending a block
 
-1. Edit [rift-city.ts](../../core/city/rift-city.ts). Coordinates are world pixels, with right increasing x and down increasing y. Put destinations on the pavement. For example, `place('Old Town', 'Corner Diner', 635, 970)` puts the door at (635, 970).
-2. Place an existing prop by adding its base to `props`. A building uses its painter key, left edge, street edge, width and solid depth. To introduce new art, add a painter in [buildings](art/buildings.ts) or [street](art/street.ts) and register it in [scenery](art/scenery.ts). Draw at native world size. Check its local frame covers the full artwork. Put ground decoration in [terrain](art/terrain.ts).
+1. Edit [rift-city.ts](../../core/city/rift-city.ts). Coordinates are world pixels, with right increasing x and down increasing y. Put destinations on the pavement. For example, `place('The Strip', 'Corner Diner', 604, 2260)` puts the approach at (604, 2260).
+2. Place an existing prop by adding its base to `props`. [Districts](../../core/city/districts.ts) supplies the shared island outlines, decks, roads and building footprints. A building uses its painter key, left edge, street edge, width and solid depth. The five local PNG sheets contain individual buildings and props. The source rectangles in `frames` align each sprite to its base. To introduce new art, add a painter in [buildings](art/buildings.ts) or [street](art/street.ts) and register it in [scenery](art/scenery.ts). Draw at native world size. Check its local frame covers the full artwork. Put ground decoration in [terrain](art/terrain.ts).
 3. Give any new prop a ground footprint in [collision.ts](../../core/city/collision.ts). Add fixtures projecting beyond walls, such as the diner tables, to the mask too. Keep cliff edges and bridge data shared with the painter. The first and last cell of every row stay blocked to prevent the search wrapping across the map.
 4. Add pedestrian waypoints to `people`. Use multiple points for the opening walk. Single-point entries reserve retired IDs. Give each walking ID a [routine](../pedestrians/README.md#daily-routines) and keep arrival points clear.
-5. Run the [root verification steps](../../../README.md#build-and-verification), inspect the affected approaches and add a boundary test that checks the last free world pixel and its blocked neighbour. The tests also flood the city from spawn, check the crossing decks and exercise every pedestrian segment.
+5. Run the [root verification steps](../../../README.md#build-and-verification), inspect the affected approaches and add a boundary test that checks the last free world pixel and its blocked neighbour. The tests also flood the city from spawn, walk the district loops in both directions, check three lanes per deck and exercise every pedestrian segment.
 
 ## Collision and rendering decisions
 
@@ -57,6 +57,6 @@ The room still controls the route to a cabin, boarding, defeat and respawn. Thes
 
 Run the browser and online suites in Chromium for simultaneous touches. Inspect the sticks screenshots in both orientations. Use `REVIEW_STICKS=1 npm run review` to compare with the baseline.
 
-Touch screens show only connection status and hide the place label. The cable car button still appears at terminals. The smaller stick artwork keeps the original touch area.
+Touch screens hide the street's place label. The [minimap](../minimap/README.md) shows it on demand. The cable car button still appears at terminals. The smaller stick artwork keeps the original touch area.
 
-The [casino](../casino/README.md) doors open as a player approaches the Old Town marquee. Walk up through the opening with the keyboard or movement stick to enter. The city suspends street input during the visit.
+The [casino](../casino/README.md) doors open as a player approaches the House Island marquee. Walk up through the opening with the keyboard or movement stick to enter. The city suspends street input during the visit.

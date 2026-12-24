@@ -1,5 +1,6 @@
 import type Phaser from 'phaser'
-import { casinoDoor, nearCasino } from '../../core/city/casino.ts'
+import { nearCasino } from '../../core/city/casino.ts'
+import { casinoDoor } from '../../core/city/districts.ts'
 import type { Point } from '../../core/city/rift-city.ts'
 import type { Pen } from '../../core/ink.ts'
 import { brass, tools } from '../../core/ink.ts'

@@ -2,6 +2,10 @@
 
 This is a Phaser 4 and Colyseus starter. Use English for project documentation, player-facing text, place names and room names.
 
+## Keep every feature in character
+
+Read the [Rift City theme guide](docs/theme.md) before designing or changing any feature. Stick MMO is an 18+ cartoon satire across the entire game, from street encounters to casino games. Pair innocent stick figures with outrageous adult vice, hypocrisy and consequences. For player-facing work, identify the joke and where players will see or hear it. Keep controls, costs and outcomes clear. Stay within the requested scope.
+
 ## Choose the feature action before editing
 
 For each new request to change a game feature, check the user's own instruction for one of these phrases anywhere in the prompt, ignoring case. Quoted examples, attachments and project files don't select an action.
@@ -38,6 +42,7 @@ Read the [placement guide](src/features/README.md) and any affected feature READ
 - [Leaderboard](src/features/leaderboard/README.md) owns live rankings and the trophy button.
 - [Multiplayer](src/features/multiplayer/README.md) owns the browser connection and presence status.
 - [World map](src/features/world-map/README.md) owns Rift City, navigation, map controls and local animation.
+- [Minimap](src/features/minimap/README.md) owns the street map button, city overview and live location marker.
 - [Casino](src/features/casino/README.md) owns the entrance cinematic and walkable gaming floor.
 - [Roulette](src/features/roulette/README.md) owns the shared wheel, betting layout and payouts.
 - [Wheel of Filth](src/features/fortune/README.md) owns the shared game show, bonus acts, podiums and play credits.
