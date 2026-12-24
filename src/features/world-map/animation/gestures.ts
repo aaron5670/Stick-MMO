@@ -10,6 +10,7 @@ type Key = readonly [
   foreRight: number,
 ]
 export const keys = {
+  blind: [0, 1, 6, 73, 184, 73, 184],
   wave: [1, 0, -8, 34, 8, 71, 148],
   goodbye: [-2, 0, 9, 47, -28, 94, 135],
   talk: [2, 1, -6, 38, 77, 50, 118],

@@ -12,6 +12,7 @@ import { pedestrianPositions, routePosition, walkers } from '../src/core/city/pe
 import type { Shot } from '../src/core/city/pistol.ts'
 import { canFire } from '../src/core/city/pistol.ts'
 import { takeHit } from '../src/core/city/player-health.ts'
+import { offDuty } from '../src/core/city/population.ts'
 import type { Point } from '../src/core/city/rift-city.ts'
 import { bounds, spawn } from '../src/core/city/rift-city.ts'
 import { createRiftOrb } from '../src/core/city/rift-orb.ts'
@@ -198,7 +199,8 @@ export function createCity(seed?: number, round = createRound()) {
   const rpg = createRpg()
   const ak = createKalashnikov()
   const shotgun = createShotgun()
-  const crowd = encounters(cityDirector({ seed }))
+  const director = cityDirector({ seed })
+  const crowd = encounters(director, offDuty)
   let witnesses: ReturnType<typeof crowd.witnesses> = []
   let reactions: Reaction[] = []
   let responses: [number, Shot][] = []
@@ -206,7 +208,7 @@ export function createCity(seed?: number, round = createRound()) {
   const scores = roomScores()
   const deaths = new Map<number, number>()
   let positions = pedestrianPositions(0)
-  let down: number[] = []
+  let down = crowd.down(0)
   let tick = 0
   let serial = 0
 
@@ -240,13 +242,6 @@ export function createCity(seed?: number, round = createRound()) {
       }
     }
     throw new Error('No open pavement near arrival')
-  }
-
-  function resizeCrowd() {
-    crowd.resize(players.size, tick * tickMs)
-    down = crowd.down(tick * tickMs)
-    reactions = reactions.filter((reaction) => !down.includes(reaction.id))
-    witnesses = crowd.witnesses()
   }
 
   function eliminate(player: Walker, restart: number) {
@@ -294,7 +289,6 @@ export function createCity(seed?: number, round = createRound()) {
       eliminate(player, round.finale.restart)
     }
     players.set(session, player)
-    resizeCrowd()
     byId.set(id, player)
     scores.join(id)
     cells[bucket(position)].add(player)
@@ -311,7 +305,6 @@ export function createCity(seed?: number, round = createRound()) {
       scores.leave(player.id)
       round.leave(player.id)
       players.delete(session)
-      resizeCrowd()
     }
   }
 
@@ -555,6 +548,45 @@ export function createCity(seed?: number, round = createRound()) {
     return target?.hp && !target.casino && !target.travel.riding ? target.position : undefined
   }
 
+  // A hit quiets both ends of a firefight even when the players move on.
+  const fights = new Map<number, { feet: Point; until: number }>()
+  function fighting(id: number, feet: Point) {
+    director.fight(tick * tickMs, feet)
+    fights.set(id, { feet, until: tick + 15_000 / tickMs })
+  }
+  function makeSpace() {
+    if (tick % 10 || (players.size < 4 && !fights.size)) {
+      return
+    }
+    const clusters: Point[] = []
+    for (const [id, fight] of fights) {
+      if (tick >= fight.until) {
+        fights.delete(id)
+      } else if (!clusters.some((p) => distance(p, fight.feet) < 120)) {
+        clusters.push(fight.feet)
+      }
+    }
+    for (const player of players.values()) {
+      const center = locate(player.id)
+      if (center && !clusters.some((p) => distance(p, center) < 180) && streetCount(center) >= 4) {
+        clusters.push(center)
+      }
+    }
+    for (const center of clusters) {
+      crowd.giveSpace(tick * tickMs, center, nav.clear)
+    }
+  }
+
+  function streetCount(p: Point) {
+    let count = 0
+    for (const player of nearby(p, 240, 240)) {
+      if (locate(player.id) && distance(p, player.position) < 240) {
+        count += 1
+      }
+    }
+    return count
+  }
+
   function release(player: Walker, aim: NonNullable<Walker['aim']>) {
     // Recompute the line from authoritative feet if the shooter moved after clicking.
     const offset: Point = aim.cursor
@@ -599,6 +631,10 @@ export function createCity(seed?: number, round = createRound()) {
     const player = shot.hit === undefined ? undefined : byId.get(shot.hit)
     if (!player?.hp || player.casino) {
       return
+    }
+    if (source > 0) {
+      fighting(source, shot.from)
+      fighting(player.id, player.position)
     }
     takeHit(player, shot, tick)
     if (!player.hp) {
@@ -651,6 +687,7 @@ export function createCity(seed?: number, round = createRound()) {
       move(player)
     }
     if (finale && tick === finale.restart) {
+      fights.clear()
       round.reset()
       for (const player of players.values()) {
         scores.join(player.id)
@@ -669,11 +706,8 @@ export function createCity(seed?: number, round = createRound()) {
       rpg.collect(tick * tickMs, player, feet)
     }
     // Visibility follows the new position after this tick’s pursuit step.
-    reactions = crowd.street(tick * tickMs, nav, (p) =>
-      Array.from(nearby(p, 240, 240)).some(
-        (player) => !!locate(player.id) && distance(p, player.position) < 240
-      )
-    )
+    makeSpace()
+    reactions = crowd.street(tick * tickMs, nav, streetCount)
     witnesses = crowd.witnesses()
     for (const { id, feet } of reactions.concat(witnesses)) {
       if (feet) {

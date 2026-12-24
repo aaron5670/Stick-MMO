@@ -736,6 +736,23 @@ async function reviewMap(page) {
     }
   }
   await page.waitForTimeout(1300)
+  if (process.env.REVIEW_MAP === 'life' && expanded) {
+    await page.waitForTimeout(2400)
+    await street('canal', 780, 645, 'd', 1250)
+    await street('works', 3140, 570, 'd', 800)
+    await street('claw', 3550, 350, 'd', 820)
+    await page.waitForTimeout(1600)
+    await street('toll', 970, 1300, 'd', 1710)
+    await street('motel', 808, 1946, 'd', 360)
+    await street('vows', 1160, 1983, 'd', 430)
+    await page.waitForTimeout(2800)
+    await street('court', 470, 2422, 'd', 530)
+    await page.waitForTimeout(3200)
+    await street('roulette', 1875, 1570, 'd', 1050)
+    await street('pool', 3170, 2190, 'd', 1040)
+    await page.waitForTimeout(1700)
+    return
+  }
   const minimap = process.env.REVIEW_MAP === 'minimap'
   if (minimap) {
     await overview()

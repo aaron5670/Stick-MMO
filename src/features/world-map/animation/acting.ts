@@ -4,6 +4,7 @@ import { sprintMs } from '../../../core/city/pedestrians.ts'
 import type { Stop } from '../../../core/city/routines.ts'
 import type { Witness } from '../../../core/city/witnesses.ts'
 import { gestures, response } from '../greetings.ts'
+import { regular } from '../life/regulars.ts'
 import type { Gesture } from './gestures.ts'
 import { ease, keys } from './gestures.ts'
 
@@ -57,6 +58,8 @@ export interface Actor {
   tilt: number
   walk: number
   weight: number
+  wristX: number
+  wristY: number
   x: number
   y: number
 }
@@ -68,6 +71,8 @@ export function actor(index: number): Actor {
     speaking: false,
     t: 0,
     weight: 0,
+    wristX: 0,
+    wristY: 0,
     lean: 0,
     dip: 0,
     tilt: 0,
@@ -235,6 +240,12 @@ export function act(
 }
 
 function pastime(a: Actor, ms: number, activity?: Activity, stop?: Stop) {
+  const job = regular(-a.index - 1, stop)
+  if (job && job.at > a.interrupted && activity?.kind !== 'acknowledge') {
+    a.facing = activity?.facing ?? 0
+    play(a, job.gesture, (ms - job.at) / job.duration)
+    return
+  }
   if (activity && activity.kind !== 'walkTogether' && activity.kind !== 'talk') {
     a.facing = activity.kind === 'wait' && activity.turn > 0.72 ? -activity.facing : activity.facing
     const { turn } = activity

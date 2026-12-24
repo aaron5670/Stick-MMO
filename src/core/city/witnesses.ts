@@ -9,7 +9,7 @@ import { approach } from './travel.ts'
 
 type Streets = Pick<Travel['nav'], 'clear' | 'route'>
 type Clear = Travel['nav']['clear']
-type Choice = 'flee' | 'watch' | 'investigate'
+type Choice = 'flee' | 'watch' | 'investigate' | 'yield'
 export interface Witness {
   action: 'freeze' | 'watch' | 'flee' | 'investigate' | 'resume'
   at: number
@@ -132,6 +132,10 @@ function advance(row: Response, ms: number, streets: Streets) {
   if (ms >= recoverAt) {
     return resume(row, ms, dt, streets)
   }
+  if (choice === 'yield') {
+    cue.feet = approach(cue.feet, destination, dt * 50)
+    return false
+  }
   if (choice !== 'flee' && ms - cue.at >= 200) {
     cue.action = 'watch'
     cue.emotion = p.confidence > 0.72 ? 'confident' : 'suspicious'
@@ -228,6 +232,35 @@ export function witnesses(available: (id: number) => boolean) {
       }
     }
   }
+  // Step out of the crowd at a natural pause. Use the same live feet,
+  // interruption and return path as an eyewitness, without relaying panic.
+  function giveSpace(ms: number, center: Point, clear: Clear) {
+    const stops = new Map()
+    for (let i = 0; i < people.length; i += 1) {
+      const id = -i - 1
+      if (people[i].length < 2 || gangOf(id) || !available(id) || busy.has(id) || ms < (ready.get(id) ?? 0)) {
+        continue
+      }
+      const position = routinePosition(id, ms, stops)
+      if (!stops.has(id) || distance(position, center) > 185) {
+        continue
+      }
+      const destination = refuge(position, center, clear)
+      if (destination === position) {
+        continue
+      }
+      busy.set(id, {
+        choice: 'yield',
+        cue: { id, feet: position, at: ms, action: 'watch', emotion: 'curious' },
+        source: center,
+        destination,
+        secondary: true,
+        moveAt: ms,
+        recoverAt: ms + 3500,
+        end: ms + 3900,
+      })
+    }
+  }
   function step(ms: number, streets: Streets) {
     const latest = recent.at(-1)
     if (latest && ms - latest.at >= awareness.scanMs) {
@@ -264,6 +297,7 @@ export function witnesses(available: (id: number) => boolean) {
     return result
   }
   return {
+    giveSpace,
     reserved: (id: number) => busy.has(id),
     notice,
     step,

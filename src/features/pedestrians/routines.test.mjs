@@ -8,11 +8,24 @@ import { createTravel } from '../../core/city/travel.ts'
 
 const { nav } = createTravel()
 
-test('Every walking route leads into a connected set of six destinations', () => {
+test('Ordered trips return on clear pavement and shuffled routines reach all six stops', () => {
   for (const [i, trip] of people.entries()) {
     const id = -i - 1
     const plan = routines.get(id)
-    assert.equal(!!plan, trip.length > 1)
+    if (!plan && trip.length > 1) {
+      const ends = new Set()
+      let last = routePosition(id, 0)
+      for (let ms = 50; ms <= 90_000; ms += 50) {
+        const feet = routePosition(id, ms)
+        assert(nav.clear(last, feet) && distance(last, feet) <= 2.76, `${id} at ${ms}`)
+        if (feet === trip[0] || feet === trip.at(-1)) {
+          ends.add(feet)
+        }
+        last = feet
+      }
+      assert.equal(ends.size, 2)
+      continue
+    }
     if (!plan) {
       assert.deepEqual(routePosition(id, 300_000), trip[0])
       continue
@@ -68,6 +81,20 @@ test('Crew partners stay in alert range while visiting different spots', () => {
     for (let ms = 0; ms < 360_000; ms += 100) {
       const gap = distance(routePosition(leader, ms), routePosition(partner, ms))
       assert(gap >= 16 && gap <= 96)
+    }
+  }
+})
+
+test('The casino host covers both the entrance and the pawn route between visits', () => {
+  for (const point of [
+    [1890, 1325],
+    [2140, 1370],
+  ]) {
+    let gap = 0
+    for (let ms = 0; ms < 120_000; ms += 250) {
+      const host = routePosition(-34, ms)
+      gap = distance(host, point) < 120 && nav.clear(host, point) ? 0 : gap + 250
+      assert(gap < 22_000, `No host near ${point} for ${gap} ms`)
     }
   }
 })

@@ -7,6 +7,26 @@ import type { Stop } from './routines.ts'
 import { routinePosition as routePosition } from './routines.ts'
 import { approach } from './travel.ts'
 
+// Only the cue travels in snapshots. Copy and acting stay in the street renderer.
+export type StreetLine =
+  | 'bet'
+  | 'hoop'
+  | 'ref'
+  | 'hello'
+  | 'wallet'
+  | 'tip'
+  | 'helmets'
+  | 'drinks'
+  | 'watch'
+  | 'pawn'
+  | 'time'
+  | 'vows'
+  | 'bribe'
+  | 'blind'
+  | 'rent'
+  | 'chair'
+  | 'flamingo'
+
 export interface Reaction {
   // Zero while travelling, otherwise the shared stop deadline.
   ambientTalk?: boolean
@@ -16,6 +36,7 @@ export interface Reaction {
   escape?: Point
   feet?: Point
   id: number
+  line?: StreetLine
   returning?: boolean
   searchAt?: number
   start?: Point

@@ -22,6 +22,8 @@ The room samples [shared pedestrian routines](../src/core/city/routines.ts) on t
 
 During player pursuits the shared simulation supplies current pedestrian feet through the nearby reaction list. A search sends its start time, never the player's last known position. The room uses the same feet for hit checks and gang alerts. If a pedestrian leaves view while their ordinary route is nearby, the viewer's hidden list (`down`) suppresses the absent walker there. This includes timed civilian escapes, where clients calculate the detour from the start time and destination. The [Red Bridge test](../tests/city.test.mjs) checks both viewers when the walker leaves and re-enters range.
 
+The 36-person street roster stays stable at every room size. The [City Director](../src/features/city-director/README.md) counts living street players in the spatial grid and excludes passengers and indoor players. Every half second, groups of four or recent PvP hits send idle passersby aside at a stop. The existing reaction sample carries the current line key and deadline for a speaking visitor.
+
 The same snapshots carry [civilian witnesses](../src/features/pedestrians/README.md#personalities-and-witnesses) while visible. Use displaced feet for contact and interest filtering. Profiles, decisions and cooldowns stay out of the network stream.
 
 Each room owns one [City Director](../src/features/city-director/README.md). Advance it once after encounters. The same visibility filter hides displaced routine positions and sends nearby visitors in the reaction list. No client command starts events. A fresh snapshot contains the live feet and current greeting deadline even on a late join.

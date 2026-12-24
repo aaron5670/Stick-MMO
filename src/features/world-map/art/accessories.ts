@@ -1,6 +1,8 @@
 import type Phaser from 'phaser'
 import { gangOf } from '../../../core/city/gangs.ts'
 
+import type { Actor } from '../animation/acting.ts'
+
 type Ink = Phaser.GameObjects.Graphics
 const outline = 0x10_0f_19
 const fabric = 0x30_31_42
@@ -71,6 +73,47 @@ function scarf(g: Ink, flutter = 0) {
   g.lineStyle(1.2, outline).strokeRoundedRect(-6, 5, 12, 4, 2)
 }
 
+function hardHat(g: Ink) {
+  g.fillStyle(outline).fillRoundedRect(-8, -11, 16, 11, 7).fillRoundedRect(-9, -5, 20, 6, 2)
+  g.fillStyle(gold).fillRoundedRect(-6.5, -9.5, 13, 9, 6).fillRoundedRect(-7.5, -3.5, 17, 3, 1)
+  g.fillStyle(cream).fillRect(-2, -9, 2, 5)
+}
+
+function shades(g: Ink) {
+  g.fillStyle(outline)
+    .fillRect(-6, -3, 14, 2)
+    .fillRoundedRect(-5, -3, 6, 5, 2)
+    .fillRoundedRect(2, -3, 6, 5, 2)
+  g.fillStyle(0x83_e4_ff).fillRect(-4, -2, 2, 1).fillRect(3, -2, 2, 1)
+}
+
+function topHat(g: Ink) {
+  g.fillStyle(outline).fillRoundedRect(-6, -14, 12, 10, 2).fillRoundedRect(-9, -6, 18, 3, 1)
+  g.fillStyle(gold).fillRect(-5, -9, 10, 2)
+}
+
+function visor(g: Ink) {
+  g.fillStyle(outline).fillRoundedRect(-8, -6, 20, 5, 2)
+  g.fillStyle(0xff_59_98).fillRoundedRect(-7, -5, 18, 3, 1)
+}
+
+const uniforms = new Map([
+  [-18, { colour: 0xff_85_64, wear: hardHat }],
+  [-17, { colour: 0xfa_91_41, wear: hardHat }],
+  [-21, { colour: 0xff_b4_52, wear: hardHat }],
+  [-34, { colour: 0xff_68_63, wear: shades }],
+  [-35, { colour: 0x5e_dd_aa, wear: bag }],
+  [-37, { colour: 0xff_d8_48, wear: topHat }],
+  [-38, { colour: 0xe9_88_b2, wear: shades }],
+  [-39, { colour: 0xcd_86_ff, wear: shades }],
+  [-40, { colour: 0xff_72_a5, wear: topHat }],
+  [-41, { colour: 0xff_ca_51, wear: scarf }],
+  [-42, { colour: 0x75_e9_c4, wear: visor }],
+  [-43, { colour: 0xff_c0_51, wear: shades }],
+  [-45, { colour: 0x8c_e7_fb, wear: visor }],
+  [-46, { colour: 0xff_91_5e, wear: shades }],
+])
+
 const looks = [
   { colour: 0xff_a0_27, wear: (g: Ink) => hat(g, true) },
   { colour: 0x4f_e0_ab, wear: headphones },
@@ -106,7 +149,10 @@ export function outfit(index: number) {
     const choices = crewLooks[gang.name]
     return choices[gang.members.indexOf(id) % choices.length]
   }
-  return looks[index % looks.length]
+  if (id <= -47 && id >= -50) {
+    return { colour: 0xff_b4_52, wear: bag }
+  }
+  return uniforms.get(id) ?? looks[index % looks.length]
 }
 
 export function dust(g: Ink, phase: number) {
@@ -203,4 +249,38 @@ export function dress(
   }
   look.wear(g, flutter)
   g.restore()
+}
+
+// The south courier brings flowers to the chapel and carries rings back.
+export function props(g: Ink, a: Actor, lean: number, y: number, direction: number) {
+  const id = -a.index - 1
+  const { wristX: x, wristY: h } = a
+  if (id === -37 && a.gesture === 'watch') {
+    g.fillStyle(outline).fillCircle(x, h, 3.8)
+    g.fillStyle(gold).fillCircle(x, h, 2.9)
+    g.fillStyle(cream).fillCircle(x, h, 2)
+    g.lineStyle(0.9, outline)
+      .lineBetween(x, h, x, h - 1.6)
+      .lineBetween(x, h, x + 1.3, h)
+  }
+  if (a.gesture === 'blind' && a.weight > 0.4) {
+    g.lineStyle(3.2, outline).lineBetween(lean - 6, y, lean + 6, y)
+  }
+  if (id !== -48) {
+    return
+  }
+  if (direction > 0) {
+    for (const offset of [2, 6]) {
+      g.lineStyle(3, outline).strokeCircle(x + offset, h, 3)
+      g.lineStyle(1.7, gold).strokeCircle(x + offset, h, 3)
+    }
+    return
+  }
+  for (const offset of [0, 6, 3]) {
+    const top = h - (offset === 3 ? 12 : 9)
+    g.lineStyle(1.6, 0x1e_76_35).lineBetween(x, h, x + offset, top)
+    g.fillStyle(outline).fillCircle(x + offset, top, 3.2)
+    g.fillStyle(0xff_34_71).fillCircle(x + offset, top, 2.4)
+    g.fillStyle(cream).fillCircle(x + offset, top, 1)
+  }
 }

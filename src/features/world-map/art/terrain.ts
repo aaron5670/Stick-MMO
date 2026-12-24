@@ -341,10 +341,6 @@ function canalWater({ box, line, gradient }: Pen) {
   const [x, y, u, v] = canal
   box(x, y, u - x, v - y + 14, '#a46346', ink, 2)
   box(x + 6, y + 9, u - x - 12, v - y + 5, gradient(y, v, '#04608a', '#00d4dc', '#049bc1'), '#553745', 2)
-  for (let i = y + 25; i < v; i += 10) {
-    const offset = x + 100 + 77 * Math.sin(13 * i)
-    line(`M${offset} ${i}h25m-34 0h4`, '#cdffffa0', 2)
-  }
   box(x + 68, v, 100, 80, gradient(v, v + 80, '#1394dc', '#87eeff', '#fffa'), '')
   for (let i = x + 72; i < x + 166; i += 5) {
     line(`M${i} ${v}v${50 + 30 * Math.sin(i)}`, '#c7ffff', 1)
@@ -414,35 +410,11 @@ function plaza({ local, c, oval, line, text, path }: Pen) {
   }
 }
 
-function clouds(
-  { local, oval, gradient }: Pen,
-  visible: (x: number, y: number, u: number, v: number) => boolean
-) {
-  for (let y = -300; y < 2820; y += 202) {
-    for (let x = -270; x < 4400; x += 330) {
-      if (!visible(x - 155, y - 130, x + 263, y + 90)) {
-        continue
-      }
-      local(x + 95 * Math.sin(y), y + 60 * Math.sin(x), () => {
-        for (const [a, b, r] of [
-          [4, 0, 45],
-          [55, -20, 61],
-          [98, 0, 34],
-          [136, 4, 19],
-        ]) {
-          oval(a, b, r, r * 0.54, gradient(b - 18, b + 19, '#fffef4', '#fff3d9', '#c8f6ff'), '')
-        }
-      })
-    }
-  }
-}
-
 export function terrain(p: Pen) {
   const { c, box, oval, local } = p
   const origin = c.getTransform().inverse().transformPoint({ x: 0, y: 0 })
   const visible = (x: number, y: number, u: number, v: number) =>
     u >= origin.x && v >= origin.y && x <= origin.x + 260 && y <= origin.y + 260
-  clouds(p, visible)
   for (const island of islands) {
     const [x, y, u, v] = island
     if (visible(x - 18, y - 18, u + 18, v + 96)) {

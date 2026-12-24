@@ -1,7 +1,9 @@
+import type { StreetLine } from '../../core/city/pedestrians.ts'
 import type { Point } from '../../core/city/rift-city.ts'
 
 interface Beat {
   greet?: boolean
+  line?: [speaker: number, cue: StreetLine]
   slots: Point[]
   wait: number
 }
@@ -11,6 +13,7 @@ export interface CityEvent {
   id: string
   intensity: number
   minimum: number
+  ordered?: boolean
   pool: number[]
   weight: number
 }
@@ -30,6 +33,7 @@ export const events: CityEvent[] = [
           [653, 516],
           [631, 536],
         ],
+        line: [0, 'hello'],
         wait: 3200,
       },
       {
@@ -38,6 +42,7 @@ export const events: CityEvent[] = [
           [675, 496],
           [653, 516],
         ],
+        line: [1, 'wallet'],
         wait: 2600,
       },
       {
@@ -46,7 +51,8 @@ export const events: CityEvent[] = [
           [748, 498],
           [675, 496],
         ],
-        wait: 2000,
+        line: [0, 'tip'],
+        wait: 2200,
       },
     ],
   },
@@ -136,6 +142,7 @@ export const events: CityEvent[] = [
           [501, 2399],
           [542, 2396],
         ],
+        line: [0, 'bet'],
         wait: 3800,
       },
       {
@@ -144,6 +151,7 @@ export const events: CityEvent[] = [
           [571, 2407],
           [612, 2404],
         ],
+        line: [1, 'hoop'],
         wait: 3000,
       },
       {
@@ -152,6 +160,7 @@ export const events: CityEvent[] = [
           [523, 2405],
           [564, 2402],
         ],
+        line: [0, 'ref'],
         wait: 4100,
       },
     ],
@@ -190,7 +199,8 @@ export const events: CityEvent[] = [
   },
   {
     id: 'shift-break',
-    pool: [-17, -21, -18],
+    ordered: true,
+    pool: [-21, -17, -18],
     weight: 3,
     cooldown: 85_000,
     intensity: 1,
@@ -203,7 +213,7 @@ export const events: CityEvent[] = [
           [3290, 578],
         ],
         wait: 2900,
-        greet: true,
+        line: [0, 'helmets'],
       },
       {
         slots: [
@@ -211,16 +221,131 @@ export const events: CityEvent[] = [
           [3176, 604],
           [3212, 599],
         ],
-        wait: 6200,
-        greet: true,
+        wait: 2700,
+        line: [0, 'drinks'],
       },
       {
         slots: [
-          [3026, 569],
-          [3240, 566],
-          [3352, 600],
+          [2982, 710],
+          [2998, 690],
+          [3004, 658],
         ],
-        wait: 400,
+        wait: 250,
+      },
+      {
+        slots: [
+          [2840, 963],
+          [2880, 961],
+          [2920, 965],
+        ],
+        wait: 2800,
+        greet: true,
+      },
+    ],
+  },
+
+  {
+    id: 'borrowed-time',
+    pool: [-37, -35],
+    ordered: true,
+    minimum: 2,
+    weight: 5,
+    cooldown: 68_000,
+    intensity: 1,
+    beats: [
+      {
+        slots: [
+          [2075, 1330],
+          [2118, 1335],
+        ],
+        line: [0, 'watch'],
+        wait: 2800,
+      },
+      {
+        slots: [
+          [2360, 1344],
+          [2404, 1344],
+        ],
+        line: [1, 'pawn'],
+        wait: 2700,
+      },
+      {
+        slots: [
+          [2120, 1350],
+          [2160, 1352],
+        ],
+        line: [0, 'time'],
+        wait: 2900,
+      },
+    ],
+  },
+  {
+    id: 'star-witness',
+    pool: [-40, -41],
+    ordered: true,
+    minimum: 2,
+    weight: 5,
+    cooldown: 76_000,
+    intensity: 2,
+    beats: [
+      {
+        slots: [
+          [840, 1970],
+          [885, 1975],
+        ],
+        line: [1, 'vows'],
+        wait: 2900,
+      },
+      {
+        slots: [
+          [926, 2005],
+          [967, 2000],
+        ],
+        line: [0, 'bribe'],
+        wait: 2300,
+      },
+      {
+        slots: [
+          [1150, 2010],
+          [1195, 2010],
+        ],
+        line: [1, 'blind'],
+        wait: 3000,
+      },
+    ],
+  },
+  {
+    id: 'pool-membership',
+    pool: [-42, -43],
+    ordered: true,
+    minimum: 2,
+    weight: 5,
+    cooldown: 72_000,
+    intensity: 1,
+    beats: [
+      {
+        slots: [
+          [3360, 1968],
+          [3320, 1972],
+        ],
+        line: [0, 'rent'],
+        wait: 2650,
+      },
+      {
+        slots: [
+          [3460, 2060],
+          [3468, 2100],
+        ],
+        line: [1, 'chair'],
+        wait: 2500,
+      },
+      {
+        slots: [
+          [3390, 2186],
+          [3345, 2190],
+        ],
+        line: [0, 'flamingo'],
+        wait: 3000,
       },
     ],
   },

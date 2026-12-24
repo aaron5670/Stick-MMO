@@ -14,15 +14,15 @@ function view({ tick, reactions = [], witnesses = [], down = [] }) {
   const feet = pedestrianPositions(ms, rows, stops)
   return activities(ms, feet, stops, nav.clear, unavailableIds(down, rows))
 }
-test('A late arrival and a reconnect see the same station speaker as the original viewer', () => {
+test('A late arrival and a reconnect see the same Crosswalk speaker as the original viewer', () => {
   const city = createCity()
   city.join('first')
-  for (let ms = 0; ms < 10_800; ms += tickMs) {
+  for (let ms = 0; ms < 2800; ms += tickMs) {
     city.advance()
   }
   city.join('late')
   const initial = view(city.snapshot('first'))
-  assert.equal(initial.get(-32).kind, 'talk')
+  assert.equal(initial.get(-23).kind, 'talk')
   assert.deepEqual(view(city.snapshot('late')), initial)
   city.leave('late')
   for (let i = 0; i < 8; i += 1) {
@@ -31,7 +31,7 @@ test('A late arrival and a reconnect see the same station speaker as the origina
   city.join('again')
   const next = view(city.snapshot('again'))
   assert.deepEqual(next, view(city.snapshot('first')))
-  assert(next.get(-32).turn > initial.get(-32).turn)
+  assert(next.get(-23).turn > initial.get(-23).turn)
 })
 test('Defeat releases the conversation and respawn allows the next walk', () => {
   const health = pedestrianHealth()

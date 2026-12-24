@@ -64,10 +64,11 @@ function arm(a: Actor, side: number, g: Ink, lean: number, y: number) {
       lower += beat * 11
     }
   }
-  drawArm(g, side, lean, y + 7 + stride * 0.65, upper, lower, y)
+  drawArm(a, g, side, lean, y + 7 + stride * 0.65, upper, lower, y)
 }
 
 function drawArm(
+  a: Actor,
   g: Ink,
   side: number,
   lean: number,
@@ -85,7 +86,9 @@ function drawArm(
   if (Math.abs(upper - lower) > 125) {
     g.moveTo(elbow - Math.sin(lower * rad) * 0.8, height - Math.cos(lower * rad) * 0.8)
   }
-  g.lineTo(elbow + Math.sin(lower * rad) * 7, height + Math.cos(lower * rad) * 7)
+  a.wristX = elbow + Math.sin(lower * rad) * 7
+  a.wristY = height + Math.cos(lower * rad) * 7
+  g.lineTo(a.wristX, a.wristY)
 }
 
 export function limbs(g: Ink, a: Actor, lean: number, y: number, armed: boolean) {

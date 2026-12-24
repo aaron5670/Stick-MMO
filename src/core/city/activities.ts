@@ -2,7 +2,7 @@ import { routines } from './destinations.ts'
 import type { Reaction } from './pedestrians.ts'
 import { personality } from './personalities.ts'
 import type { Point } from './rift-city.ts'
-import { cable, fountain, props } from './rift-city.ts'
+import { cable, fountain, people, props } from './rift-city.ts'
 import type { Stop } from './routines.ts'
 import { greetings } from './social.ts'
 
@@ -17,6 +17,19 @@ function spot(kind: Pastime, focus: Point, radius: number, capacity = 1): Spot {
   return { kind, focus, radius, capacity }
 }
 const spots = [
+  spot('inspect', [2018, 1250], 145),
+  spot('browse', [2404, 1310], 110),
+  spot('watch', [2018, 1510], 215, 2),
+  spot('wait', [406, 1965], 215),
+  spot('inspect', [842, 1930], 150),
+  spot('watch', [1215, 1965], 250),
+  spot('wait', [3376, 1790], 130),
+  spot('watch', [3302, 2096], 220, 2),
+  spot('rest', [3000, 2070], 180),
+  spot('inspect', [3650, 2150], 135),
+  spot('wait', [2850, 955], 108),
+  spot('wait', [1227, 954], 100),
+  spot('wait', cable.west, 55),
   spot('watch', fountain, 108, 2),
   spot('wait', [519, 414], 75, 2),
   spot('browse', props.stall[3], 84),
@@ -50,8 +63,9 @@ export interface Activity {
 // Bind destinations once. A stop owns a position on its existing walkable
 // route. A spot limits how many of those visitors can use its focus at once.
 const nearby = new Map<string, Spot[]>()
-for (const plan of routines.values()) {
-  for (const p of [...plan.near, ...plan.far]) {
+for (const [i, trip] of people.entries()) {
+  const plan = routines.get(-i - 1)
+  for (const p of plan ? [...plan.near, ...plan.far] : trip) {
     const distance = (s: Spot) => Math.hypot(s.focus[0] - p[0], s.focus[1] - p[1])
     nearby.set(
       p.join(),

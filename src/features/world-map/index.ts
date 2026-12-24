@@ -5,17 +5,28 @@ import { closestPlace, createTravel } from '../../core/city/travel.ts'
 import type { CityLink, Footsteps, Pistol, Solo, StreetFrame, StreetView } from '../../core/protocol.ts'
 import { tickMs } from '../../core/protocol.ts'
 import type { Cue } from './animation/acting.ts'
-import alertSheet from './art/alert.png?inline'
+import alertSheet from './art/alert.png'
 import { loadDistricts } from './art/buildings.ts'
 import { cityPlan } from './art/plan.ts'
 import { scenery } from './art/scenery.ts'
 import { paintCity } from './illustration.ts'
+import { crossings } from './life/crossings.ts'
+import { sideline } from './life/industry.ts'
+import { landmarks } from './life/landmarks.ts'
+import { reactions } from './life/reactions.ts'
+import { shows } from './life/shows.ts'
+import { stage } from './life/stage.ts'
+import { stories } from './life/stories.ts'
+import streetSheet from './life/street.png'
+import { traffic } from './life/traffic.ts'
+import { weather } from './life/weather.ts'
 import { movementPrediction } from './prediction.ts'
 import { lockCamera } from './viewport.ts'
 import './map.css'
 
 export function loadCity(scene: Phaser.Scene) {
   loadDistricts(scene)
+  scene.load.image('street-fx', streetSheet)
   scene.load.spritesheet('pedestrian-alert', alertSheet, { frameWidth: 56, frameHeight: 56 })
 }
 
@@ -112,11 +123,15 @@ export function startCity(
   }: CityFeatures
 ) {
   const render = scenery(scene, signal)
+  const life = stage(scene, signal)
+  const react = reactions()
+  const story = stories()
   const travel = createTravel()
   const prediction = movementPrediction(travel.nav)
   const { paint, walkIn } = paintCity(scene, travel, pistol.paint, footsteps)
   const ui = controls()
   const { follow, touch } = lockCamera(scene, signal, board, pistol, ui.hud)
+  let alarm = false
   let online = false
   let knockedOut = false
   let pending = 0
@@ -230,7 +245,20 @@ export function startCity(
     showRpg(view, travel.feet, travel.riding)
     const focus = travel.riding ? travel.cabin : travel.feet
     follow(focus)
-    paint(dt, render(focus), view, cues)
+    const ms = view.tick * tickMs
+    const t = ms / 1000
+    life.begin(focus, ms)
+    weather(life, focus, t)
+    const fired = paint(dt, render(focus, t, alarm), view, cues)
+    const response = react(life, view, focus, travel.stride, fired)
+    alarm = response.scared
+    landmarks(life, t, focus, response)
+    shows(life, t, view)
+    sideline(life, t, focus)
+    traffic(life, t, focus)
+    crossings(life, t, focus, travel.cabin)
+    story(life, t, focus)
+    life.end()
     casino.approachDoor(dt, travel.feet, input, view)
     const name = updateLocation()
     map.update(knockedOut || view.finale ? undefined : focus, name)

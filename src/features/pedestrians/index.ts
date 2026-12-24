@@ -4,6 +4,7 @@ import { createKalashnikov } from '../../core/city/kalashnikov.ts'
 import { walkers } from '../../core/city/pedestrians.ts'
 import { shotLife } from '../../core/city/pistol.ts'
 import { takeHit } from '../../core/city/player-health.ts'
+import { offDuty } from '../../core/city/population.ts'
 import { spawn } from '../../core/city/rift-city.ts'
 import { createRiftOrb } from '../../core/city/rift-orb.ts'
 import { createRound, randomArrival } from '../../core/city/round.ts'
@@ -23,9 +24,7 @@ export function startPedestrians(
   let shotgun = createShotgun()
   let rpg = createRpg()
   function createCrowd() {
-    const simulation = encounters(createDirector?.())
-    simulation.resize(1, 0)
-    return simulation
+    return encounters(createDirector?.(), offDuty)
   }
   let crowd = createCrowd()
   let life: {
@@ -137,10 +136,8 @@ export function startPedestrians(
         down,
         shots,
         witnesses: crowd.witnesses(),
-        reactions: crowd.street(
-          ms,
-          travel.nav,
-          ([x, y]) => !!locate() && Math.hypot(x - travel.feet[0], y - travel.feet[1]) < 240
+        reactions: crowd.street(ms, travel.nav, ([x, y]) =>
+          Number(!!locate() && Math.hypot(x - travel.feet[0], y - travel.feet[1]) < 240)
         ),
         nearby,
       }

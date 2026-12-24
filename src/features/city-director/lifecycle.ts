@@ -39,6 +39,15 @@ const corners: Point[] = [
   [1260, 1020],
   [536, 2360],
   [631, 2360],
+  [798, 632],
+  [2982, 710],
+  [2995, 974],
+  [3498, 975],
+  [3498, 646],
+  [3448, 2015],
+  [3458, 2185],
+  [3140, 2010],
+  [3140, 2200],
 ]
 function detour(from: Point, to: Point, nav: Streets) {
   const budget = distance(from, to) + 280
@@ -150,7 +159,9 @@ export function outing(event: CityEvent, ids: number[], start: number, tempo: nu
   }
   function rows() {
     const social = !returning && until && event.beats[beat].greet
-    return visitors.map(({ id, feet }) => ({
+    const line = !returning && until ? event.beats[beat].line : undefined
+    return visitors.map(({ id, feet, slot }) => ({
+      ...(line?.[0] === slot ? { line: line[1] } : {}),
       id,
       feet,
       at: !returning && until ? arrived : start,

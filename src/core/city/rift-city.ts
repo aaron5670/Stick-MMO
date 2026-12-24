@@ -272,13 +272,13 @@ export const people: Point[][] = [
   [ground(528, 2437), ground(575, 2411)],
   [ground(667, 2264)],
   [ground(754, 655), ground(1250, 655)],
-  [ground(969, 634), ground(1290, 634)],
-  Array.from({ length: 11 }, (_, i) => ground(835 + 40 * i, boardwalk)),
+  [ground(792, 385), ground(798, 530), ground(800, 632), ground(1070, 632)], // Bridge passenger
+  [ground(445, 990), ground(710, 1020), ground(1160, 1020), ground(1220, 965)], // Canal regular
   [ground(2967, 559), ground(2967, 459)],
-  [ground(3084, 976), ground(3238, 978)],
+  [ground(2790, 978), ground(3050, 989), ground(3320, 1024), ground(3395, 982)], // Dive Bar to Mill Street
   [ground(3196, 565)],
   [ground(3278, 568)],
-  [ground(3366, 604), ground(3617, 577)],
+  [ground(3210, 580), ground(3290, 590), ground(3480, 570)], // Shift inspector
   [ground(3403, 976)],
   // Partners approach their first meeting from different directions.
   [ground(681, 534), ground(642, 534)],
@@ -295,6 +295,24 @@ export const people: Point[][] = [
   [ground(235, 478), ground(173, 486)],
   [ground(505, 449), ground(413, 448)],
   [ground(555, 468), ground(450, 468)],
+  // Ordered return trips. Append only, as the room uses the index as identity.
+  [ground(1750, 1290), ground(1890, 1325), ground(1950, 1410), ground(2150, 1370)], // Casino host
+  [ground(2110, 1325), ground(2290, 1338), ground(2480, 1375)], // Pawn runner
+  [ground(1830, 1440), ground(1900, 1570), ground(2110, 1610), ground(2190, 1460)], // Roulette tout
+  [ground(1985, 1360), ground(2070, 1370), ground(2270, 1325), ground(2420, 1344)], // Losing VIP
+  [ground(1840, 913), ground(2130, 920), ground(2300, 935), ground(2290, 1040), ground(2290, 1200)], // North terrace guard
+  [ground(220, 2010), ground(470, 2020), ground(665, 2005)], // Club bouncer
+  [ground(475, 2055), ground(860, 2010), ground(1040, 2035)], // Motel guest
+  [ground(950, 2060), ground(1235, 2003), ground(1410, 2110)], // Chapel witness
+  [ground(3300, 1700), ground(3376, 1850), ground(3385, 1995)], // Gate attendant
+  [ground(3130, 2100), ground(3150, 2200), ground(3410, 2200), ground(3480, 2090)], // Pool regular
+  [ground(2740, 1955), ground(2960, 1955), ground(3145, 2010)], // West neighbour
+  [ground(3450, 2190), ground(3770, 2190), ground(3940, 2160)], // Flamingo vendor
+  [ground(2850, 2220), ground(3160, 2210), ground(3450, 2220), ground(3730, 2250)], // Rent collector
+  [ground(1410, 632), ground(1840, 632), ground(2250, 632), ground(2680, 632)], // North courier
+  [ground(1380, 2152), ground(1840, 2152), ground(2280, 2152), ground(2720, 2152)], // South courier
+  [ground(715, 1198), ground(715, 1315), ground(950, 1315), ground(1400, 1315), ground(1630, 1315)], // West delivery
+  [ground(2500, 1285), ground(2850, 1285), ground(3260, 1285), ground(3400, 1285), ground(3400, 1200)], // East delivery
 ]
 
 export const focusHeight = 19

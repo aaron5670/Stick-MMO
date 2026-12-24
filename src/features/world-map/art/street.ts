@@ -1,7 +1,7 @@
 import type { Pen } from '../../../core/ink.ts'
 import { brass, cream, ink, shadow } from '../../../core/ink.ts'
 
-export function fountain({ oval, box, gradient, path, line, metal, local }: Pen) {
+export function fountain({ oval, box, gradient, path, line, local }: Pen) {
   oval(12, 9, 79, 35, shadow, '')
   oval(0, 2, 76, 34, gradient(15, 37, '#e6bca4', '#9d6657'), ink, 1.5)
   for (let i = -6; i <= 6; i += 1) {
@@ -30,18 +30,6 @@ export function fountain({ oval, box, gradient, path, line, metal, local }: Pen)
   oval(0, -18, 18, 6, '#ac5d13', ink, 1.3)
   box(-17, -27, 34, 11, gradient(-27, -16, '#ffe068', '#bc610c'), ink, 1, 2)
   oval(0, -27, 17, 5, '#ffcb44')
-  // A cast bronze runner in mid-stride.
-  const runner =
-    'M-5 -62L-19 -66L-28 -52M10 -77L-4 -57L-14 -48L-30 -54L-38 -41M-4 -57L15 -48L4 -28H15M3 -68L19 -61L32 -74'
-  for (const [weight, color] of [
-    [10, ink],
-    [7.5, '#a3520b'],
-    [5, gradient(-78, -30, '#ffde5e', '#f49913', '#ffd646')],
-  ] as const) {
-    line(runner, color, weight)
-  }
-  line('M-29 -56l15 5 10 -9 12 -17M3 -70l16 6 11 -11M0 -57l17 8-11 20', '#fff1a7', 1.2)
-  metal(14, -89, 13)
   local(0, 15, () => {
     oval(0, 1, 9, 3, '', '#fff', 1)
     path('M-4 0 Q0 -26 4 0Z', '#94f6ff', '#fff', 1.2)

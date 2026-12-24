@@ -2,6 +2,7 @@ import type Phaser from 'phaser'
 import type { buildings } from '../../../core/city/districts.ts'
 import type { Pen } from '../../../core/ink.ts'
 import { brass, cream, ink } from '../../../core/ink.ts'
+import { cutout } from '../life/machinery.ts'
 import estates from './estates.png'
 import fixtures from './fixtures.png'
 import neon from './neon.png'
@@ -127,7 +128,7 @@ const frames = {
 } as const
 
 type Landmark = (typeof buildings)[number][0] | 'palm'
-export function facade(scene: Phaser.Scene, key: Landmark, width: number) {
+export function facade(scene: Phaser.Scene, key: Landmark, width: number, moving = false) {
   if (key === 'mill' || key === 'shops' || key === 'fire') {
     return { draw: { mill, shops, fire }[key], height: 220 }
   }
@@ -135,6 +136,9 @@ export function facade(scene: Phaser.Scene, key: Landmark, width: number) {
   const height = Math.round((width * h) / w)
   const draw = (p: Pen) => {
     const source = scene.textures.get(`district-${sheet}`).getSourceImage() as HTMLImageElement
+    if (moving) {
+      cutout(p, key, width)
+    }
     p.c.drawImage(source, x, y, w, h, 0, -height, width, height)
     if (key === 'casino') {
       // The real glass panels slide over this lit recess.

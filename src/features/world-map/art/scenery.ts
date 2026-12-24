@@ -4,6 +4,7 @@ import type { Point } from '../../../core/city/rift-city.ts'
 import { cable, depth, fountain, ground, props, spillway } from '../../../core/city/rift-city.ts'
 import type { Pen } from '../../../core/ink.ts'
 import { tools } from '../../../core/ink.ts'
+import { wind } from '../life/weather.ts'
 import { facade } from './buildings.ts'
 import { bench, flowers, lamp, fountain as runner, stall, tower, tree } from './street.ts'
 import { arch, pipe, rail, terrain } from './terrain.ts'
@@ -15,6 +16,7 @@ interface Part {
   draw: Draw
   frame: Rect
   key: string
+  mask?: Draw
   scale?: number
   z: number
 }
@@ -23,12 +25,13 @@ const street = { lamp, stall, flowers, bench, tree, tower }
 function parts(scene: Phaser.Scene) {
   const list: Part[] = []
   function addBuilding(key: Parameters<typeof facade>[1], x: number, y: number, w: number) {
-    const { height, draw } = facade(scene, key, w)
+    const { height, draw } = facade(scene, key, w, true)
     list.push({
       key: `${key}-${w}`,
       at: ground(x, y),
       frame: [-5, -height - 4, w + 10, height + 12],
       draw,
+      mask: key === 'pool' || key === 'yard' ? facade(scene, key, w).draw : undefined,
       scale: 2,
       z: y,
     })
@@ -100,11 +103,29 @@ function groundTile(x: number, y: number): Part {
     frame: [-1, -1, tile + 2, tile + 2],
     z: -1,
     draw: (p) => {
-      p.c.fillStyle = '#76dbfa'
-      p.c.fillRect(-1, -1, tile + 2, tile + 2)
       p.c.translate(-x, -y)
       terrain(p)
     },
+  }
+}
+const parked = /^(?:car|bike|police|chopper)-/u
+function animate(image: Phaser.GameObjects.Image, obj: Part, [x, y]: Point, t: number, alarm: boolean) {
+  if (obj.key === 'tree' || obj.key === 'palm-90' || obj.key.startsWith('laundry-')) {
+    const [u, v, w, h] = obj.frame
+    image
+      .setOrigin(-u / w, -v / h)
+      .setPosition(...obj.at)
+      .setRotation(wind(...obj.at, t) * 0.033)
+  }
+  if (obj.key.startsWith('train-')) {
+    image.setY(obj.at[1] + obj.frame[1] + Math.sin(10 * t) * Math.max(0, Math.sin(t * 0.9)) * 1.2)
+  }
+  if (parked.test(obj.key)) {
+    const shake = alarm && Math.hypot(x - obj.at[0] - obj.frame[2] / 2, y - obj.at[1]) < 170
+    image.setY(obj.at[1] + obj.frame[1] + (shake ? Math.sin(24 * t) * 2 : 0))
+  }
+  if (obj.key === 'stall') {
+    image.setScale(image.scaleX, (obj.frame[3] + wind(...obj.at, t) * 1.5) / image.height)
   }
 }
 export function scenery(scene: Phaser.Scene, signal: AbortSignal) {
@@ -124,6 +145,28 @@ export function scenery(scene: Phaser.Scene, signal: AbortSignal) {
     },
     { once: true }
   )
+  function rememberMask(part: Part, canvas: HTMLCanvasElement) {
+    const {
+      key,
+      frame: [left, top, w, h],
+    } = part
+    if (!key.startsWith('paving-') && key !== 'wire') {
+      const sample = document.createElement('canvas')
+      sample.width = w
+      sample.height = h
+      const context = sample.getContext('2d')
+      if (context) {
+        // Use the intact crane and pool for the silhouette mask, including their moving cutouts.
+        if (part.mask) {
+          context.translate(-left, -top)
+          part.mask(tools(context))
+        } else {
+          context.drawImage(canvas, 0, 0, w, h)
+        }
+        masks.set(key, context.getImageData(0, 0, w, h))
+      }
+    }
+  }
   function create(part: Part) {
     const {
       key,
@@ -146,16 +189,7 @@ export function scenery(scene: Phaser.Scene, signal: AbortSignal) {
 
       draw(tools(c))
       tex.refresh()
-      if (!key.startsWith('paving-') && key !== 'wire') {
-        const sample = document.createElement('canvas')
-        sample.width = w
-        sample.height = h
-        const context = sample.getContext('2d')
-        if (context) {
-          context.drawImage(tex.canvas, 0, 0, w, h)
-          masks.set(key, context.getImageData(0, 0, w, h))
-        }
-      }
+      rememberMask(part, tex.canvas)
       textures.add(textureKey)
     }
     const image = scene.add
@@ -188,7 +222,7 @@ export function scenery(scene: Phaser.Scene, signal: AbortSignal) {
       }
     }
   }
-  return (focus: Point) => {
+  return (focus: Point, t: number, alarm: boolean) => {
     const [x, y] = focus
     const dx = camera.displayWidth / 2 + 8
     const dy = camera.displayHeight / 2 + 32
@@ -205,9 +239,10 @@ export function scenery(scene: Phaser.Scene, signal: AbortSignal) {
         continue
       }
       const image = active.get(obj) ?? create(obj)
+      animate(image, obj, focus, t, alarm)
       const mask = masks.get(obj.key)
-      const px = Math.floor(x - image.x)
-      const py = Math.floor(y - image.y)
+      const px = Math.floor(x - obj.at[0] - obj.frame[0])
+      const py = Math.floor(y - obj.at[1] - obj.frame[1])
       const behind =
         mask &&
         depth(focus) < obj.z &&

@@ -4,7 +4,6 @@ import type { Reaction } from './pedestrians.ts'
 import { escapeFeet, pedestrianHealth, returnMs, routePosition, sprintMs } from './pedestrians.ts'
 import type { Shot } from './pistol.ts'
 import { range, shoot } from './pistol.ts'
-import { absentWalkers } from './population.ts'
 import { pursuit } from './pursuit.ts'
 import type { Point } from './rift-city.ts'
 import { rivalries } from './rivalries.ts'
@@ -24,7 +23,7 @@ interface Encounter {
 }
 
 // Temperament is independent of headwear. Only walking routes can be provoked.
-const soloDefenders = new Set([-7, -9, -12, -15, -17, -21])
+const soloDefenders = new Set([-7, -9, -12, -15, -17, -21, -34, -38, -39, -42, -46])
 const alertRadius = 96
 const firstReplyMs = 900
 const backupDelayMs = 250
@@ -66,33 +65,25 @@ function civilianEscape(
 }
 
 // Only the simulation owns target IDs. Other clients receive poses and events.
-export function encounters(director?: {
-  owns: (id: number) => boolean
-  release: (id: number, ms: number) => Point | undefined
-  step: (
-    ms: number,
-    nav: Travel['nav'],
-    reactions: Reaction[],
-    defeated: ReadonlyMap<number, number>,
-    near: (p: Point) => boolean,
-    reserved: (id: number) => boolean
-  ) => Reaction[]
-}) {
+export function encounters(
+  director?: {
+    owns: (id: number) => boolean
+    release: (id: number, ms: number) => Point | undefined
+    step: (
+      ms: number,
+      nav: Travel['nav'],
+      reactions: Reaction[],
+      defeated: ReadonlyMap<number, number>,
+      near: (p: Point) => number,
+      reserved: (id: number) => boolean
+    ) => Reaction[]
+  },
+  absent: number[] = []
+) {
   const health = pedestrianHealth()
   const active = new Map<number, Encounter>()
   const scan = rivalries()
   const ambient = witnesses((id) => available(id) && !director?.owns(id))
-
-  let absent: number[] = []
-  function resize(players: number, ms: number) {
-    absent = absentWalkers(players)
-    for (const id of absent) {
-      endDuel(id)
-      active.delete(id)
-      ambient.cancel(id)
-      director?.release(id, ms)
-    }
-  }
 
   function available(id: number) {
     return !(absent.includes(id) || active.has(id) || health.defeated.has(id))
@@ -352,7 +343,7 @@ export function encounters(director?: {
     return Array.from(active.values(), ({ reaction }) => ({ ...reaction }))
   }
 
-  function street(ms: number, nav: Travel['nav'], near: (p: Point) => boolean) {
+  function street(ms: number, nav: Travel['nav'], near: (p: Point) => number) {
     const rows = reactions()
     if (director) {
       const unavailable = new Map(health.defeated)
@@ -364,8 +355,8 @@ export function encounters(director?: {
     return rows
   }
   return {
-    resize,
     hit,
+    giveSpace: ambient.giveSpace,
     respond,
     street,
     reactions,

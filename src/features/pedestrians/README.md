@@ -4,15 +4,26 @@
 
 ## Population
 
-The [roster](../../core/city/population.ts) starts with 15 walkers. Each connected player replaces one from the end, down to two permanent patrol slots per crew. Leaving restores the same slot. Standalone counts the local player, leaving 14 walkers. Defeat still hides a walker temporarily until respawn. The room includes absent routes in the existing hidden list and excludes them from encounters and visits.
+The [roster](../../core/city/population.ts) has 36 walkers in standalone and online play. Joining or leaving never hides a walker. Defeats still remove individuals for three seconds. Retired routes keep their old IDs and stay out of combat and visits.
+
+| District     | Walkers | Where to find them                                                                       |
+| ------------ | ------: | ---------------------------------------------------------------------------------------- |
+| Old Town     |       8 | Station Square, markets, cable terminal, Red Bridge and the canal bars                   |
+| The Works    |       6 | Foundry patrol and rival, cable worker, inspector and Dive Bar regular via the fire bays |
+| House Island |       5 | Host, pawn runner, roulette tout, losing VIP and terrace guard                           |
+| The Strip    |       6 | Diner and court regulars, bouncer, motel guest and chapel witness                        |
+| The Estates  |       5 | Gate attendant, neighbour, pool guest, vendor and rent collector                         |
+| Crossings    |       6 | Four couriers on the walks and arches, plus the two roaming rivals                       |
+
+The inspector, host, bouncer, gate attendant and other defenders retaliate only when hit. The rival crews can fight one another immediately. Run [population tests](../../../tests/population.test.mjs) for roster stability through 64 joins, a one-hour route sample at 30 landmarks and crowd displacement. The arrival test measures routine feet in the camera area. Defeats and temporary outings can change those gaps.
 
 ## Daily routines
 
-Each walking entry in [Rift City](../../core/city/rift-city.ts) has an opening walk and [destinations](../../core/city/destinations.ts) keyed by the same negative ID. The walker visits alternate sides of their neighbourhood, choosing among three destinations on each side. Each set of three gets a new order after all its stops have been visited. Walkers linger at destinations and sometimes hesitate mid-trip. The clock, walker ID and visit number determine the choices. A crew partner can share the same sequence with a separate set of feet and a slight delay.
+Ordered trips in [Rift City](../../core/city/rift-city.ts) follow their corners in both directions and pause for two seconds at each end. Staggered starts keep crossings moving. A [shuffled routine](../../core/city/destinations.ts) overrides this default after its opening walk. The walker visits alternate sides of their neighbourhood, choosing among three destinations on each side. Each set of three gets a new order after all its stops have been visited. Walkers linger at destinations and sometimes hesitate mid-trip. The clock, walker ID and visit number determine the choices. A crew partner can share the same sequence with a separate set of feet and a slight delay.
 
 Keep the first departure after the opening walk. Check that the last opening point connects to every near stop, every near stop connects to every far stop, and the interval leaves time to rest at a maximum of 55 pixels per second. [Routine tests](routines.test.mjs) check every link, arrival continuity, variety, spontaneous pauses and partner distance.
 
-Room ticks and offline time use the same [position sampler](../../core/city/routines.ts), including future positions for civilian escapes. Only rendering requests the current stops. [Social timing](../../core/city/social.ts) pairs nearby visitors with overlapping stops on clear pavement. An encounter, departure or hidden participant ends the exchange immediately. Ordinary visits add no messages or room state.
+Room ticks and offline time use the same [position sampler](../../core/city/routines.ts), including future positions for civilian escapes. Rendering, scene recruitment and crowd movement can request current stops. [Social timing](../../core/city/social.ts) pairs nearby visitors with overlapping stops on clear pavement. An encounter, departure or hidden participant ends the exchange immediately. Ordinary visits add no messages or room state.
 
 During a short online interruption, ordinary walks can advance up to 150 ms past the last confirmed tick. Their clock slows until the street catches up. Encounters, detours and witnesses stay on the confirmed timeline. The room hides the ordinary route while a timed escape is outside the viewer's area, including on Red Bridge.
 
@@ -53,7 +64,7 @@ The simulation shares live feet, search start and return status with the rendere
 
 ## Street gangs
 
-The [roster](../../core/city/gangs.ts) groups stable route IDs. The Crosswalk Crew has a pair in Station Square and a third member patrolling past Central Station. The Foundry Crew walks east of North Walk. Append walking routes to `people`, add their IDs to one roster and give the group a matching [outfit set](../world-map/art/accessories.ts). Paired arrivals begin at 24 world pixels per second, then share a visit schedule.
+The [roster](../../core/city/gangs.ts) groups stable route IDs. The Crosswalk Crew has a pair in Station Square and a visiting rival in The Works. The Foundry Crew walks east of North Walk. Append walking routes to `people`, add their IDs to one roster and give the group a matching [outfit set](../world-map/art/accessories.ts). Paired arrivals begin at 24 world pixels per second, then share a visit schedule.
 
 Each confirmed player hit, including a final hit, alerts available members of the same gang within 96 world pixels of the struck walker's feet. Check proximity at the time of the hit. Helpers cannot relay the alert, switch between players or extend an existing timer. Each helper checks range and sight to the attacker independently. Replies start 250 ms apart in roster order. A confirmed hit costs 5–10 HP depending on distance.
 

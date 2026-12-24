@@ -37,6 +37,8 @@ A pursuer uses the existing running stride and dust with the defender's arm pose
 
 ## Expressive pedestrians
 
+[Street dialogue](animation/street-lines.ts) uses the current speaker and stop deadline from the City Director. Captions and gestures expire together and give way to a hit. Watch the losing VIP show his watch outside the casino. On South Walk the courier carries flowers west and wedding rings east. Both props follow the animated wrist.
+
 [Acting](animation/acting.ts) samples street milliseconds and stable route indices. Hidden figures skip painting. Combat keeps its existing aim, hit and defeat poses. Encounters override gestures. An emotional cue can take precedence over a greeting, which takes precedence over activity and idle poses. Only one gesture controls the arms. An interrupted cue needs a new start time to play again. The return flag has no timestamp, so a defender catches their breath from the first observed return frame.
 
 The app can pass an optional mutable map as `startCity`'s `cues` option. Key it by negative pedestrian ID and update entries in place. For example, set `cues.set(-2, { gesture: 'point', layer: 'social', facing: -1, at: streetMs, duration: 1200 })`. Use the same time base as `view.tick * tickMs`. Layers are `emotion`, `social` and `activity`. Facing applies at rest. Walkers keep their travel direction. The caller owns removal, synchronization and choosing participants. A high five needs two appropriately spaced partners. No new activity selection runs here.
@@ -60,3 +62,16 @@ Run the browser and online suites in Chromium for simultaneous touches. Inspect 
 Touch screens hide the street's place label. The [minimap](../minimap/README.md) shows it on demand. The cable car button still appears at terminals. The smaller stick artwork keeps the original touch area.
 
 The [casino](../casino/README.md) doors open as a player approaches the House Island marquee. Walk up through the opening with the keyboard or movement stick to enter. The city suspends street input during the visit.
+
+## Street life
+
+[Stage](life/stage.ts) owns the visible animation layers. Give each stamp a stable key and fixed dimensions. Draw around the centre in world units. The stamp follows the camera at the display rate and repaints on the 50 ms street clock. A fixed stamp such as a cloud only moves. The stage releases textures when they leave the view or the scene aborts. The crane and float use [cutouts](life/machinery.ts) from the existing art. Keep the intact image for the map and the silhouette mask.
+
+- [Weather](life/weather.ts) moves the sky and canal. [Landmarks](life/landmarks.ts), [street shows](life/shows.ts) and [industry](life/industry.ts) animate the facades. Speech props use the Director's speaker, position and deadline so an interrupted line immediately drops its prop.
+- [Traffic](life/traffic.ts) follows three rounded street loops below the walkers. [Crossings](life/crossings.ts) use the actual cabin, bridge rails and walkways. Cars, stage performers, receipts, chips and toll cups are scenery. They cannot take damage, obstruct movement, change balances or collect bets.
+- [Reactions](life/reactions.ts) respond locally to foot position, time spent still and nearby gunfire. Walk onto the roulette numbers, approach the pool ladder or pass the motel. [Stories](life/stories.ts) remember chapters within this city scene. Follow the pink cap from the chapel to the casino, pawn shop, casino and pink trailer. Follow the green cap from the market to the impound, scrapyard and market. Follow the purple cap from the casino to the wheel and back, then revisit the door.
+- [Regulars](life/regulars.ts) gives existing walkers different gestures at the two ends of a shift. Explicit encounters and interruptions take priority. New authoritative interactions belong with pedestrians and the City Director.
+
+[street.png](life/street.png) uses [PixelFX](https://github.com/patch-gg/pixelfx/tree/5294518ce7c72e48b6100a744596e0acf57f2826) under the bundled [MIT notice](../pistol/LICENSE). To reproduce it, render the clear frames with seed 31 in order of water/ripples, critters/bird, water/splash, pickups/coin-spin, ui/confetti and water/waterfall. For each effect sample frames at floor(i × frame count / 16) for i from 0 to 15. Centre each frame in a transparent 200 × 140 cell, eight columns and two rows per effect.
+
+Run `REVIEW_MAP=life npm run review` against an expanded-city baseline. Watch the market and fountain at spawn, the crane and counter, the toll cup, motel, chapel, moving hoop, wheel and pool. Check the player stays readable on both screen sizes. Repeat the walk while monitoring the number of Phaser textures starting with `living-`. The count should follow visible props and return to zero at scene shutdown.

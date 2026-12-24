@@ -19,7 +19,8 @@ import type { Cue } from './animation/acting.ts'
 import { act, actor, trackReaction } from './animation/acting.ts'
 import { disc, figure } from './animation/figure.ts'
 import { advance, posture } from './animation/gait.ts'
-import { dress, dust, outfit, question, speech } from './art/accessories.ts'
+import { streetLine } from './animation/street-lines.ts'
+import { dress, dust, outfit, props, question, speech } from './art/accessories.ts'
 
 type Ink = Phaser.GameObjects.Graphics
 const charcoal = 0x10_0f_14
@@ -30,7 +31,10 @@ const cyan = 0x42_eb_ff
 function canAccent(ms: number, r?: Reaction) {
   return !r || (r.searchAt === undefined && ms - r.at >= 900)
 }
-function sprinting(reaction: Reaction | undefined, ms: number, moved: boolean) {
+function sprinting(reaction: Reaction | undefined, ms: number, moved: boolean, witness?: Witness) {
+  if (witness) {
+    return witness.action === 'flee' && moved
+  }
   if (!reaction) {
     return false
   }
@@ -44,14 +48,15 @@ function sprinting(reaction: Reaction | undefined, ms: number, moved: boolean) {
 function pedestrian(scene: Phaser.Scene, trip: Point[], i: number) {
   const g = scene.add.graphics()
   const look = outfit(i)
-  let alert: Phaser.GameObjects.Image | undefined
+  let alertIcon: Phaser.GameObjects.Image | undefined
   let [position] = trip
   const a = actor(i)
+  const say = streetLine(scene)
   let facing = 1
   function showAlert(age: number, fleeing: boolean) {
     if (age >= 60 && age < 900) {
-      alert ??= scene.add.image(0, 0, 'pedestrian-alert').setScale(0.7)
-      alert
+      alertIcon ??= scene.add.image(0, 0, 'pedestrian-alert').setScale(0.7)
+      alertIcon
         .setFrame(Math.floor((age - 60) / 40))
         // A runner can cross the damage number. Keep the alert beside their head.
         .setPosition(Math.round(position[0]) - 17, Math.round(position[1]) - (fleeing ? 37 : 53))
@@ -85,6 +90,9 @@ function pedestrian(scene: Phaser.Scene, trip: Point[], i: number) {
     const model = reaction?.angle === undefined ? pose : { ...pose, aim: reaction.angle }
     const { lean, y } = figure(g, look.colour, 0, a.walk > 0, model, a)
     dress(g, look, lean, y, a.tilt, a.flutter)
+    if (!(hit || reaction)) {
+      props(g, a, lean, y, facing)
+    }
     if (a.run) {
       dust(g, a.cycle * 2 * Math.PI)
     }
@@ -108,14 +116,17 @@ function pedestrian(scene: Phaser.Scene, trip: Point[], i: number) {
     ms: number,
     hero: Point,
     pose?: Pose,
-    reaction?: Reaction,
+    row?: Reaction,
     activity?: Activity,
     stop?: Stop,
     cue?: Cue,
     witness?: Witness
   ) => {
-    alert?.setVisible(false)
-    if (pose?.hidden || pose?.stagger !== undefined) {
+    alertIcon?.setVisible(false)
+    const interrupted = pose?.hidden || pose?.stagger !== undefined
+    const line = say(ms, next, interrupted ? undefined : row)
+    const reaction = row?.ambientUntil === undefined ? row : undefined
+    if (interrupted) {
       a.interrupted = ms
     }
     const dx = next[0] - position[0],
@@ -142,7 +153,7 @@ function pedestrian(scene: Phaser.Scene, trip: Point[], i: number) {
       dx,
       dy,
       dt,
-      witness ? witness.action === 'flee' && !!(dx || dy) : sprinting(reaction, ms, dx !== 0 || dy !== 0),
+      sprinting(reaction, ms, dx !== 0 || dy !== 0, witness),
       reaction?.searchAt !== undefined
     )
     draw(
@@ -151,7 +162,7 @@ function pedestrian(scene: Phaser.Scene, trip: Point[], i: number) {
       reaction,
       activity,
       stop,
-      cue,
+      line ?? cue,
       witness,
       Math.abs(hero[0] - next[0]) > 36 || Math.abs(hero[1] - next[1]) > 48
     )
@@ -343,7 +354,7 @@ export function paintCity(scene: Phaser.Scene, travel: Travel, pistol: PaintPist
         ms,
         travel.feet,
         poses.get(-i - 1),
-        view.reactions?.find(({ id, ambientUntil }) => id === -i - 1 && ambientUntil === undefined),
+        view.reactions?.find(({ id }) => id === -i - 1),
         social.get(-i - 1),
         stops.get(-i - 1),
         cues?.get(-i - 1),
@@ -380,6 +391,7 @@ export function paintCity(scene: Phaser.Scene, travel: Travel, pistol: PaintPist
     gondola(cabin, riding, passenger)
     pointer.setVisible(riding).setPosition(cabin.x, cabin.y - 16)
     routeLine(trail, feet, path)
+    return lastPose?.kick !== undefined
   }
   return { paint, walkIn }
 }
