@@ -7,7 +7,7 @@ import { monitorShots } from './audio.mjs'
 import { checkCrown, earnPoint } from './crown.mjs'
 import { desktopFire } from './desktop-fire.mjs'
 import { watchGreeting } from './greetings.mjs'
-import { reachTerminal } from './keyboard.mjs'
+import { reachTerminal, walkTo } from './keyboard.mjs'
 import { checkCabinMap, checkMapWhileWalking, checkMinimap } from './minimap.mjs'
 import { watchRivals } from './rivals.mjs'
 import { checkStartScreen, play } from './start-screen.mjs'
@@ -285,11 +285,6 @@ async function verify(name, viewport, isMobile) {
 }
 
 async function tourStreets(page) {
-  async function walk(key, ms) {
-    await page.keyboard.down(key)
-    await page.waitForTimeout(ms)
-    await page.keyboard.up(key)
-  }
   async function east(place, file, delay = 0) {
     await page.keyboard.down('d')
     await page.locator('.location span').filter({ hasText: place }).waitFor({ timeout: 10_000 })
@@ -303,7 +298,7 @@ async function tourStreets(page) {
     await page.getByText('Offline', { exact: true }).waitFor()
     await page.waitForTimeout(500)
   }
-  await walk('s', 680)
+  await walkTo(page, 's', 641)
   await east('Red Bridge', 'red-bridge', 550)
   await restart()
   await reachTerminal(page)
@@ -316,20 +311,20 @@ async function tourStreets(page) {
   }
   await location('Cable Car')
   await location('East Cable Car')
-  await walk('s', 4350)
+  await walkTo(page, 's', 1016)
   await east('Mill Street', 'mill-street', 600)
   // Follow the canal wall to its southern limit to align with each crossing.
   async function canalEnd() {
     await restart()
-    await walk('d', 2100)
-    await walk('s', 4650)
+    await walkTo(page, 'd', 805)
+    await walkTo(page, 's', 1085)
   }
   await canalEnd()
-  await walk('w', 510)
+  await walkTo(page, 'w', 1024)
   await east('Swing Bridge', 'swing-bridge', 550)
   await canalEnd()
-  await walk('a', 660)
-  await walk('s', 1670)
+  await walkTo(page, 'a', 724)
+  await walkTo(page, 's', 1296)
   await east('West Arch', 'west-arch', 2000)
   await east('Casino', 'casino', 2700)
 }

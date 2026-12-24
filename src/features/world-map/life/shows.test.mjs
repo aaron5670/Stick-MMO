@@ -9,6 +9,7 @@ test('A bribe follows the speaker only during their beat, including late arrival
     const props = []
     shows(
       {
+        performer: () => undefined,
         stamp: (key, x, y) => {
           if (key.startsWith('business')) {
             props.push([x, y])

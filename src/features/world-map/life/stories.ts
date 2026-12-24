@@ -4,7 +4,7 @@ import { brass, cream, ink } from '../../../core/ink.ts'
 import type { Role } from './chapters.ts'
 import { chapters } from './chapters.ts'
 import { glow, sign, sparkle } from './details.ts'
-import { arm, attendant, ease, receipt } from './props.ts'
+import { arm, ease, receipt } from './props.ts'
 import type { Stage } from './stage.ts'
 
 function ring(p: Pen, x: number, y: number, t: number) {
@@ -15,9 +15,7 @@ function ring(p: Pen, x: number, y: number, t: number) {
 }
 function newlywed(p: Pen, i: number, t: number) {
   const swap = ease(t - 1)
-  const lean = Math.sin(7 * t)
   p.path('M-16 -40l-17 32 19 -6Z', '#fff7f9de', '#b96c87')
-  attendant(p, -12, 0, '#ef649a', lean, 8 - swap * 6)
   if (i === 4) {
     p.box(0, -16, 28, 18, '#c35273', ink, 2, 2)
     p.line('M8 -16v-6h10v6', ink, 2)
@@ -45,12 +43,12 @@ function newlywed(p: Pen, i: number, t: number) {
 }
 function vendor(p: Pen, i: number, t: number) {
   const run = i === 1
-  const x = run ? 30 - t * 18 : -12
+  const x = -12
   const hide = ease(t - 1)
-  attendant(p, x, 0, '#54c86d', Math.sin(t * (run ? 16 : 4)), 5)
   if (run) {
+    arm(p, 57, -22, 32, -20, '#333a72')
+    p.oval(30, -20, 6, 6, '', ink, 2)
     glow(p, x + 35, -18, 14, Math.sin(t * 7) > 0 ? '#266fff' : '#eb1837')
-    attendant(p, x + 42, 0, '#333a72', Math.sin(16 * t + 2), 7, -1)
   } else if (i === 3) {
     p.path('M-8 -28q-8 -4 -9 4l9 -2 9 2q-2 -8 -9 -4Z', ink)
   }
@@ -73,9 +71,7 @@ function vendor(p: Pen, i: number, t: number) {
   }
 }
 function sponsor(p: Pen, i: number, t: number) {
-  const walk = ease((t - 1) / 2)
-  const x = i === 2 ? walk * 56 - 28 : 0
-  attendant(p, x, 0, '#8165db', Math.sin(t * 6), 9, Math.sin(t * 3) > 0 ? 1 : -1)
+  const x = -12
   if (i === 2) {
     p.box(x - 13, -25, 26, 23, '#a85a30', ink, 2, 5)
     p.line(`M${x - 12} -20h24m-24 13h24`, ink, 3)
@@ -91,17 +87,23 @@ function sponsor(p: Pen, i: number, t: number) {
 }
 export function stories() {
   const cast = { newlywed, vendor, sponsor }
-  const actors = Object.entries(cast).map(([role, draw]) => ({ role, draw, step: chapters(role as Role) }))
+  const colours = { newlywed: '#ef649a', vendor: '#54c86d', sponsor: '#8165db' }
+  const actors = (Object.keys(cast) as Role[]).map((role) => ({
+    role,
+    draw: cast[role],
+    step: chapters(role),
+  }))
   return (s: Stage, t: number, feet: Point) => {
     for (const { role, draw, step } of actors) {
-      const scene = step(t, feet)
+      const scene = step(t, feet, s.performer)
       if (!scene) {
         continue
       }
       const { u, v, index, age } = scene
-      s.stamp(role, u, v - 30, v, 190, 108, (p) => {
+      s.stamp(role, u + 12, v - 30, v + 1, 190, 108, (p) => {
         p.c.translate(0, 30)
         p.c.globalAlpha = ease(age * 5) - ease((age - 3.5) * 2)
+        p.path('M-20 -35q7 -12 16 0l6 2h-22Z', colours[role], ink, 1.5)
         draw(p, index, age)
       })
     }

@@ -6,6 +6,7 @@ import { crossings } from './crossings.ts'
 test('The banner clears both boarding zones and flies alongside the moving cabin', () => {
   const banners = []
   const stage = {
+    performer: () => undefined,
     stamp: (id, x, y) => {
       if (id === 'draft') {
         banners.push([x, y])

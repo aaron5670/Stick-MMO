@@ -15,6 +15,8 @@ The [roster](../../core/city/population.ts) has 36 walkers in standalone and onl
 | The Estates  |       5 | Gate attendant, neighbour, pool guest, vendor and rent collector                         |
 | Crossings    |       6 | Four couriers on the walks and arches, plus the two roaming rivals                       |
 
+Street shows borrow these same walkers. The cable worker walks on to the impound, the North Walk courier fishes and the diner customer carries the coffee. A shot interrupts the act and uses the existing combat rules.
+
 The inspector, host, bouncer, gate attendant and other defenders retaliate only when hit. The rival crews can fight one another immediately. Run [population tests](../../../tests/population.test.mjs) for roster stability through 64 joins, a one-hour route sample at 30 landmarks and crowd displacement. The arrival test measures routine feet in the camera area. Defeats and temporary outings can change those gaps.
 
 ## Daily routines

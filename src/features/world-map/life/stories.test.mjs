@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chapters } from './chapters.ts'
+import { chapters as createChapters } from './chapters.ts'
+
+function chapters(role) {
+  const step = createChapters(role)
+  return (time, feet) => step(time, feet, (_id, x, y) => [x, y])
+}
 
 test('The newlywed comes back to the casino with one chip, then turns up at the trailer', () => {
   const next = chapters('newlywed')
@@ -45,4 +50,16 @@ test('The sponsor returns in a barrel and changes the advice on the leaflet', ()
     assert.equal(next(5 * index, feet).index, index)
     next(5 * index + 4, feet)
   }
+})
+
+test('A street story follows the targetable walker and stops when combat takes over', () => {
+  const next = createChapters('newlywed')
+  const door = [1215, 1988]
+  const actor = (id) => (id === -41 ? [1230, 2003] : undefined)
+  assert.deepEqual(next(1, door, actor), { index: 0, age: 0, u: 1230, v: 2003 })
+  assert.equal(
+    next(2, door, () => undefined),
+    undefined
+  )
+  assert.equal(next(7, door, actor).age, 0)
 })

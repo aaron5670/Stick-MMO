@@ -70,14 +70,6 @@ export const routines = new Map<number, Routine>([
     side([754, 655], [788, 628], [727, 641]),
     side([1250, 655], [1300, 636], [1280, 671])
   ),
-  // Cable car, fire station and scrapyard
-  visits(
-    -17,
-    5100,
-    6200,
-    side([2989, 580], [3030, 554], [3019, 606]),
-    side([2967, 459], [3007, 468], [2985, 443])
-  ),
   // Crew partners leave together. The two visiting rivals keep their own time.
   visits(-23, 5100, 4950, side([624, 492], [613, 524], [643, 553]), side([673, 534], [733, 536], [716, 504])),
   visits(

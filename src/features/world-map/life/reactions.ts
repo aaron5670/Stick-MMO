@@ -7,7 +7,7 @@ import type { StreetFrame } from '../../../core/protocol.ts'
 import { tickMs } from '../../../core/protocol.ts'
 import { ballMotion, proximity } from './contact.ts'
 import { glow, sign } from './details.ts'
-import { attendant, ease } from './props.ts'
+import { ease } from './props.ts'
 import type { Stage } from './stage.ts'
 
 function flock(s: Stage, t: number, x: number, y: number, age: number) {
@@ -126,10 +126,10 @@ export function reactions() {
     const dt = t - previous
     previous = t
     drift = dt < 0 ? 0 : drift + ((pool < 0 ? 0 : 16) - drift) * (1 - Math.exp(-dt * 5))
-    if (pool >= 0) {
-      s.stamp('guard', 3428, 2125, 2150.4, 64, 100, (p) => {
+    const guard = s.performer(-46, 3428, 2148, 140)
+    if (pool >= 0 && guard) {
+      s.stamp('guard', guard[0], guard[1] - 23, guard[1] + 1, 64, 100, (p) => {
         const count = Math.min(2, Math.floor(pool * 2) + 1)
-        attendant(p, 0, 23, '#f13630', Math.sin(pool * 9), 8 + Math.sin(pool * 12) * 7, -1)
         if (pool < 1) {
           sign(p, 0, -34, String(count))
         }

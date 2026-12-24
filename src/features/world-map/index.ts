@@ -247,9 +247,9 @@ export function startCity(
     follow(focus)
     const ms = view.tick * tickMs
     const t = ms / 1000
-    life.begin(focus, ms)
+    const { fired, available } = paint(dt, render(focus, t, alarm), view, cues)
+    life.begin(focus, ms, available)
     weather(life, focus, t)
-    const fired = paint(dt, render(focus, t, alarm), view, cues)
     const response = react(life, view, focus, travel.stride, fired)
     alarm = response.scared
     landmarks(life, t, focus, response)

@@ -697,6 +697,39 @@ async function reviewFloor(page) {
   assert.ok(await exit.isVisible(), 'Space after Skip must keep the player inside')
   await exit.click()
 }
+async function reviewCombat(page, device) {
+  const { width, height } = page.viewportSize()
+  const zoom = Math.max(width / 512, height / 366)
+  async function fire(label, dx, dy) {
+    const x = width / 2 + dx * zoom
+    const y = height / 2 + (dy - 2) * zoom
+    if (device === 'mobile') {
+      await page.touchscreen.tap(x, y)
+    } else {
+      await page.mouse.click(x, y)
+    }
+    await page.waitForTimeout(240)
+    await page.screenshot({ path: `tmp/screens/combat-${device}-${label}.png` })
+    await page.waitForTimeout(1350)
+    await page.screenshot({ path: `tmp/screens/combat-${device}-${label}-response.png` })
+  }
+  // Shoot the crew during their opening stop. Then meet the diner customer
+  // and the casino host on their own routes in fresh standalone sessions.
+  await page.waitForTimeout(850)
+  await fire('crew', 42, -22)
+  async function visit(x, y, ms) {
+    await page.reload()
+    await enterGame(page)
+    await page.getByText('Offline', { exact: true }).waitFor()
+    await page.evaluate((point) => window.reviewTravel.sync(point, 0, false, false, 0), [x, y])
+    await page.waitForTimeout(ms)
+  }
+  await visit(658, 2300, 6000)
+  await fire('diner', -48, -25)
+  await visit(1816, 1310, 3800)
+  await fire('host', -66, -20)
+}
+
 async function reviewMap(page) {
   const device = page.viewportSize().width < 500 ? 'mobile' : 'desktop'
   const expanded = await page.evaluate(() => window.reviewTravel.nav.open([2048, 645]))
@@ -736,6 +769,9 @@ async function reviewMap(page) {
     }
   }
   await page.waitForTimeout(1300)
+  if (process.env.REVIEW_MAP === 'combat') {
+    return reviewCombat(page, device)
+  }
   if (process.env.REVIEW_MAP === 'life' && expanded) {
     await page.waitForTimeout(2400)
     await street('canal', 780, 645, 'd', 1250)

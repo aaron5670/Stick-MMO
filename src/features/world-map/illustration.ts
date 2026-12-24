@@ -28,6 +28,11 @@ const ivory = 0xff_f8_d3
 const mint = 0x2d_ff_b1
 const cyan = 0x42_eb_ff
 
+// Props may follow a live pedestrian only while the normal walk owns their pose.
+function canPerform(pose?: Pose, reaction?: Reaction, witness?: Witness, activity?: Activity) {
+  return !(pose?.hidden || pose?.stagger !== undefined || reaction || witness || activity?.kind === 'talk')
+}
+
 function canAccent(ms: number, r?: Reaction) {
   return !r || (r.searchAt === undefined && ms - r.at >= 900)
 }
@@ -307,6 +312,7 @@ export function paintCity(scene: Phaser.Scene, travel: Travel, pistol: PaintPist
   const echo = scene.add.graphics().setDepth(bounds.height)
   const cabin = scene.add.graphics().setDepth(1000)
   const stops = new Map<number, Stop>()
+  const available = new Map<number, Point>()
   const crowd = people.flatMap((trip, i) =>
     trip.length > 1 ? [{ i, person: pedestrian(scene, trip, i) }] : []
   )
@@ -347,18 +353,26 @@ export function paintCity(scene: Phaser.Scene, travel: Travel, pistol: PaintPist
     const { positions, social } = sampleStreet(ms, view)
     const poses = pistol(travel, view, positions)
     footsteps?.(travel, view, positions)
+    available.clear()
     for (const { i, person } of crowd) {
+      const id = -i - 1
+      const pose = poses.get(id)
+      const reaction = view.reactions?.find((row) => row.id === id)
+      const witness = view.witnesses?.find((row) => row.id === id)
+      if (canPerform(pose, reaction, witness, social.get(id))) {
+        available.set(id, positions[i])
+      }
       person(
         positions[i],
         dt,
         ms,
         travel.feet,
-        poses.get(-i - 1),
-        view.reactions?.find(({ id }) => id === -i - 1),
-        social.get(-i - 1),
-        stops.get(-i - 1),
-        cues?.get(-i - 1),
-        view.witnesses?.find(({ id }) => id === -i - 1)
+        pose,
+        reaction,
+        social.get(id),
+        stops.get(id),
+        cues?.get(id),
+        witness
       )
     }
     const { feet, stride, riding, path } = travel
@@ -391,7 +405,7 @@ export function paintCity(scene: Phaser.Scene, travel: Travel, pistol: PaintPist
     gondola(cabin, riding, passenger)
     pointer.setVisible(riding).setPosition(cabin.x, cabin.y - 16)
     routeLine(trail, feet, path)
-    return lastPose?.kick !== undefined
+    return { fired: lastPose?.kick !== undefined, available }
   }
   return { paint, walkIn }
 }

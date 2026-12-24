@@ -3,7 +3,7 @@ import { cable } from '../../../core/city/rift-city.ts'
 import type { Pen } from '../../../core/ink.ts'
 import { brass, cream, ink, shadow } from '../../../core/ink.ts'
 import { sign } from './details.ts'
-import { arm, attendant, ease } from './props.ts'
+import { arm, ease } from './props.ts'
 import type { Stage } from './stage.ts'
 
 function luggage(p: Pen, x: number, y: number) {
@@ -30,6 +30,10 @@ function terminals(s: Stage, t: number, [x, y]: Point) {
       s.effect(p, 'bird', t * 1.6, 0, 0, 0.81)
     })
   }
+  const porter = s.performer(-15, ...cable.west, 70)
+  if (porter) {
+    s.stamp('porter', porter[0] + 14, porter[1] - 10, porter[1] + 1, 48, 42, (p) => luggage(p, 0, 0))
+  }
   for (const [u, v] of [cable.west, cable.east]) {
     const dock = ease(1 - Math.abs(x - u) / 210)
     const west = u === cable.west[0]
@@ -46,7 +50,6 @@ function terminals(s: Stage, t: number, [x, y]: Point) {
             p.box(-5, -3, 10, 6, '#76d987')
           })
         }
-        attendant(p, -22 + dock * 42, 13 - dock * 20, '#9b2431', Math.sin(16 * t) * dock, 10 * dock)
       } else {
         arm(p, -32, -36, dx, -36 + 24 * dock, '#2b65a8')
         p.box(dx - 10, -33 + 24 * dock, 20, 6, '#b21d29')
@@ -88,26 +91,28 @@ function walks(s: Stage, t: number, [x, y]: Point) {
     })
   }
   const a = t % 10
-  s.stamp('fishing', 1955, 703, 683, 212, 190, (p) => {
-    const lift = ease(a - 2)
-    const theft = ease(a - 5)
-    const dx = 83 * theft
-    const dy = 66 - 77 * lift - 39 * theft
-    attendant(p, -75, -24, '#1ea8ad', lift, 2 + lift * 6)
-    p.line('M-66 -38l28 -28', ink, 3)
-    arm(p, 90, -19, 84, -34)
+  const angler = s.performer(-47, 1880, 645, 130)
+  if (angler) {
+    s.stamp('fishing', angler[0] + 75, angler[1] + 24, angler[1] + 1, 212, 190, (p) => {
+      const lift = ease(a - 2)
+      const theft = ease(a - 5)
+      const dx = 83 * theft
+      const dy = 66 - 77 * lift - 39 * theft
+      p.line('M-66 -38l28 -28', ink, 3)
+      arm(p, 90, -19, 84, -34)
 
-    p.line(
-      `M-38 -66L0 ${66 - 77 * lift}M85 -33L${dx + (85 - dx) * (1 - ease(a - 3))} ${dy * ease(a - 3)}q6 7 9 0`,
-      ink,
-      1.4
-    )
-    p.c.globalAlpha = 1 - ease(a - 7) + ease(a - 9)
-    luggage(p, dx, dy)
-    if (lift > 0.2 && lift < 1) {
-      s.effect(p, 'splash', lift, 0, 56, 0.5)
-    }
-  })
+      p.line(
+        `M-38 -66L0 ${66 - 77 * lift}M85 -33L${dx + (85 - dx) * (1 - ease(a - 3))} ${dy * ease(a - 3)}q6 7 9 0`,
+        ink,
+        1.4
+      )
+      p.c.globalAlpha = 1 - ease(a - 7) + ease(a - 9)
+      luggage(p, dx, dy)
+      if (lift > 0.2 && lift < 1) {
+        s.effect(p, 'splash', lift, 0, 56, 0.5)
+      }
+    })
+  }
   const slip = t % 8
   s.stamp('badge', 962, 1052, 1053, 94, 100, (p) => {
     const drop = ease(slip - 3)
@@ -125,20 +130,22 @@ function biker(s: Stage, t: number) {
   if (a > 8) {
     return
   }
-  const roll = ease((a - 2) / 6)
-  s.stamp('keys', 2882, 932, 936, 108, 94, (p) => {
-    p.c.globalAlpha = 1 - ease(a - 6)
-    attendant(p, 27, 10, '#358296', 0, 8, -1)
+  const rider = s.performer(-18, 2850, 955, 118)
+  if (!rider) {
+    return
+  }
+  const [x, y] = rider
+  s.stamp('keys', x + 14, y - 18, y + 1, 84, 48, (p) => {
     if (a < 3) {
-      const u = -24 + 39 * ease(a - 1)
-      p.oval(u, -19, 4, 4, '', brass, 2)
-      p.line(`M${u} -16v9h4`, brass, 3)
+      const u = 25 * (1 - ease(a - 1))
+      arm(p, 39, -7, u, -4)
+      p.oval(u, 0, 4, 4, '', brass, 2)
+      p.line(`M${u} 0v9h4`, brass, 3)
     }
   })
-  s.stamp('trike', 2846 - 243 * roll, 943 + 47 * roll, 951, 92, 86, (p) => {
-    p.c.globalAlpha = 1 - ease(a - 7)
+  s.stamp('trike', x, y - 6, y + 1, 92, 86, (p) => {
+    p.c.globalAlpha = ease(a - 1) - ease(a - 7)
     p.oval(0, 14, 24, 5, shadow, '')
-    attendant(p, 0, 6, '#36374c', Math.sin(a * 16), 0, -1)
     p.line('M-13 -14l-5 25 19 -8 12 9M-6 2h10', '#df2534', 4)
     for (const i of [-17, 13]) {
       p.oval(i, 11, i < 0 ? 8 : 5, i < 0 ? 8 : 5, '#ffb8dd', ink, 2)

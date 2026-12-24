@@ -274,7 +274,7 @@ export const people: Point[][] = [
   [ground(754, 655), ground(1250, 655)],
   [ground(792, 385), ground(798, 530), ground(800, 632), ground(1070, 632)], // Bridge passenger
   [ground(445, 990), ground(710, 1020), ground(1160, 1020), ground(1220, 965)], // Canal regular
-  [ground(2967, 559), ground(2967, 459)],
+  [ground(2967, 559), ground(2967, 459), ground(2950, 440), ground(2950, 297), ground(3550, 290)], // Cable worker via impound
   [ground(2790, 978), ground(3050, 989), ground(3320, 1024), ground(3395, 982)], // Dive Bar to Mill Street
   [ground(3196, 565)],
   [ground(3278, 568)],

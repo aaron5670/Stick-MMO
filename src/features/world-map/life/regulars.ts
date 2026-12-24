@@ -6,6 +6,7 @@ import type { Gesture } from '../animation/gestures.ts'
 const shifts = new Map<number, readonly [Gesture, Gesture]>([
   [-15, ['watch', 'wave']],
   [-16, ['inspect', 'tap']],
+  [-17, ['inspect', 'watch']],
   [-18, ['exhausted', 'relief']],
   [-21, ['inspect', 'adjust']],
   [-34, ['wave', 'goodbye']],

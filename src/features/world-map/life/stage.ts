@@ -18,6 +18,7 @@ export function stage(scene: Phaser.Scene, signal: AbortSignal) {
   const camera = scene.cameras.main
   let centre: Point = [0, 0]
   let frame = 0
+  let cast: ReadonlyMap<number, Point> = new Map()
   function clear(key: string) {
     layers.get(key)?.image.destroy()
     scene.textures.remove(key)
@@ -101,7 +102,12 @@ export function stage(scene: Phaser.Scene, signal: AbortSignal) {
     stamp,
     effect,
     visible,
-    begin(focus: Point, ms: number) {
+    performer(id: number, x: number, y: number, radius: number) {
+      const feet = cast.get(id)
+      return feet && Math.hypot(feet[0] - x, feet[1] - y) <= radius ? feet : undefined
+    },
+    begin(focus: Point, ms: number, available: ReadonlyMap<number, Point>) {
+      cast = available
       centre = focus
       frame = Math.floor(ms / 50)
     },

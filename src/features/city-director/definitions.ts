@@ -200,7 +200,7 @@ export const events: CityEvent[] = [
   {
     id: 'shift-break',
     ordered: true,
-    pool: [-21, -17, -18],
+    pool: [-21, -18],
     weight: 3,
     cooldown: 85_000,
     intensity: 1,
@@ -210,7 +210,6 @@ export const events: CityEvent[] = [
         slots: [
           [3218, 582],
           [3255, 583],
-          [3290, 578],
         ],
         wait: 2900,
         line: [0, 'helmets'],
@@ -219,7 +218,6 @@ export const events: CityEvent[] = [
         slots: [
           [3140, 603],
           [3176, 604],
-          [3212, 599],
         ],
         wait: 2700,
         line: [0, 'drinks'],
@@ -228,7 +226,6 @@ export const events: CityEvent[] = [
         slots: [
           [2982, 710],
           [2998, 690],
-          [3004, 658],
         ],
         wait: 250,
       },
@@ -236,7 +233,6 @@ export const events: CityEvent[] = [
         slots: [
           [2840, 963],
           [2880, 961],
-          [2920, 965],
         ],
         wait: 2800,
         greet: true,

@@ -2,15 +2,19 @@ import { buildings } from '../../../core/city/districts.ts'
 import type { Point } from '../../../core/city/rift-city.ts'
 import { brass, cream, ink } from '../../../core/ink.ts'
 import { glow, sign, smoke } from './details.ts'
-import { arm, attendant, cart, ease, receipt } from './props.ts'
+import { arm, cart, ease, receipt } from './props.ts'
 import type { Stage } from './stage.ts'
 
 function overtime(s: Stage, t: number) {
   const a = t % 10
+  const worker = s.performer(-21, 3155, 550, 108)
+  if (worker && a > 3 && a < 4) {
+    s.stamp('bang', worker[0], worker[1] - 49, worker[1] + 1, 52, 32, (p) => sign(p, 0, 0, 'OOPS'))
+  }
   s.stamp('safety', 3155, 527, 550, 162, 100, (p) => {
     const bang = ease((a - 3) * 6) - ease(a - 3.5)
     const hide = ease(a - 6) - ease(a - 9)
-    attendant(p, -33, 27, brass, bang, hide * 13)
+
     p.line('M10 26V-8', ink, 4)
     p.local(10, -1, () => {
       p.c.scale(1 - Math.sin(hide * Math.PI) * 0.97, 1)
@@ -33,15 +37,20 @@ function overtime(s: Stage, t: number) {
     p.box(-9, -12, 16, 6, '#dd2927', ink, 1.5, 2)
     glow(p, 0, -10, 14, Math.sin(t * 9) > 0 ? '#279aff' : '#ff2521')
   })
+  const cook = s.performer(-18, 3203, 954, 100)
+  if (cook) {
+    s.stamp('lunch', cook[0] + 13, cook[1] - 20, cook[1] + 1, 28, 30, (p) => {
+      p.box(-9, -4, 18, 8, '#eb7026', ink, 1.6, 4)
+      p.line('M-6 -2l-2 4m7 -4l-2 4m7 -4l-2 4', ink, 1)
+    })
+  }
   s.stamp('grill', 3203, 938, 956, 176, 112, (p) => {
     const phase = (t + (3020 % 7)) % 11
     const grab = ease(phase - 0.3) - ease(phase - 2)
     const x = -35 + grab * 53
     p.line('M27 21l8 -20 9 20', ink, 3)
     p.path('M20 -5h30q-16 30 -30 0Z', '#d93830', ink, 2)
-    if (phase < 3.2) {
-      attendant(p, x, 16, '#ea2e22', Math.sin(phase * 17), 7)
-    }
+
     if (phase < 3 || phase > 6) {
       const u = phase >= 2 && phase < 3 ? x + 12 : 34
       p.box(u - 10, -12, 20, 7, '#eb7026', ink, 1.6, 4)
@@ -68,10 +77,10 @@ function overtime(s: Stage, t: number) {
   })
 }
 function estates(s: Stage, t: number, [x, y]: Point) {
+  const guard = s.performer(-42, 3426, 1787, 92)
   s.stamp('check', 3426, 1787, 1792, 180, 154, (p) => {
     const a = t % 10
-    const open = ease(a - 1) - ease(a - 4)
-    attendant(p, 20, 32, '#264e8a', 0, open * 15, -1)
+    const open = guard ? ease(a - 1) - ease(a - 4) : 1
     p.local(8, 14, () => {
       p.c.rotate(open * 1.4)
       p.box(-46, -3, 46, 6, '#ed4541')

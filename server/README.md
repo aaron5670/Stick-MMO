@@ -2,7 +2,7 @@
 
 [index.ts](index.ts) serves the standalone game at `/`, exposes `/__healthcheck` and allows join-or-create matchmaking. [room.ts](room.ts) checks browser origins for matchmaking and WebSocket upgrades. There is no account system. Each room keeps an in-memory count of up to 64 connected sessions. A full room results in a separate room.
 
-The [dev script](../scripts/dev.mjs) selects port 2567 or another free port and sets the Vite origin. Restart after server edits. Use `npm run test:online` after building to exercise the [deployment archive](../docs/elastic-beanstalk.md).
+The [dev script](../scripts/dev.mjs) selects port 2567 or another free port and sets the Vite origin. Both development commands watch the Node module graph. Changes to room or shared city rules restart the local server and reset its in-memory rooms so Vite cannot leave new walkers paired with outdated hit detection. Use `npm run test:online` after building to exercise the [deployment archive](../docs/elastic-beanstalk.md).
 
 [City simulation](city.ts) runs at 20 Hz per room. It consumes the latest sequenced command per session each tick. The server controls time, speed, spawn, boarding and disembarking. Held directions expire after 500 ms without a refresh. Routes are limited to 64 points and 4,096 pixels. The server sweeps every segment from the current feet against the shared mask. It checks other players during movement, stopping blocked routes and sliding keyboard movement where possible.
 

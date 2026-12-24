@@ -4,17 +4,17 @@
 
 ## Places to watch
 
-| Scene           | Movement                                                                                 | Weight | Cooldown |
-| --------------- | ---------------------------------------------------------------------------------------- | -----: | -------: |
-| Stall line      | A free hug costs a shopper a wallet at the fruit stalls.                                 |      5 |     72 s |
-| Fountain loop   | A meeting on the station side, a walk around the east rim and a farewell near the bench. |      4 |     66 s |
-| Diner outing    | Friends meet at Corner Diner and walk abreast towards the west end of the Strip.         |      4 |     84 s |
-| Sideline        | Two bettors discover both teams paid the referee at Cliffside Court.                     |      3 |     80 s |
-| Bridge stroll   | A pair leaves the west approach of Red Bridge and pauses midway at the railing.          |      3 |     96 s |
-| Shift break     | The inspector leads the hard hats from The Foundry to Dive Bar.                          |      3 |     85 s |
-| Borrowed time   | A VIP pawns a gold watch, then asks for the time.                                        |      5 |     68 s |
-| Star witness    | A motel guest pays for selective blindness on the way to the chapel.                     |      5 |     76 s |
-| Pool membership | The only VIP lounger goes to a flamingo.                                                 |      5 |     72 s |
+| Scene           | Movement                                                                                        | Weight | Cooldown |
+| --------------- | ----------------------------------------------------------------------------------------------- | -----: | -------: |
+| Stall line      | A free hug costs a shopper a wallet at the fruit stalls.                                        |      5 |     72 s |
+| Fountain loop   | A meeting on the station side, a walk around the east rim and a farewell near the bench.        |      4 |     66 s |
+| Diner outing    | Friends meet at Corner Diner and walk abreast towards the west end of the Strip.                |      4 |     84 s |
+| Sideline        | Two bettors discover both teams paid the referee at Cliffside Court.                            |      3 |     80 s |
+| Bridge stroll   | A pair leaves the west approach of Red Bridge and pauses midway at the railing.                 |      3 |     96 s |
+| Shift break     | The inspector takes the Dive Bar regular for a drink while the cable worker covers the impound. |      3 |     85 s |
+| Borrowed time   | A VIP pawns a gold watch, then asks for the time.                                               |      5 |     68 s |
+| Star witness    | A motel guest pays for selective blindness on the way to the chapel.                            |      5 |     76 s |
+| Pool membership | The only VIP lounger goes to a flamingo.                                                        |      5 |     72 s |
 
 ## Scheduling and extension
 

@@ -3,7 +3,7 @@ import { brass, cream, ink, shadow } from '../../../core/ink.ts'
 import type { StreetFrame } from '../../../core/protocol.ts'
 import { tickMs } from '../../../core/protocol.ts'
 import { sign, smoke, sparkle } from './details.ts'
-import { arm, attendant, cart, ease, receipt } from './props.ts'
+import { arm, cart, ease, receipt } from './props.ts'
 import type { Stage } from './stage.ts'
 
 function wish(s: Stage, t: number) {
@@ -11,19 +11,25 @@ function wish(s: Stage, t: number) {
   if (a > 5.1) {
     return
   }
+  const guest = s.performer(-2, 612, 527, 60)
+  if (!guest) {
+    return
+  }
   s.stamp('wish', 574, 480, 517.4, 158, 150, (p) => {
     const cast = ease(a - 0.4)
     const up = ease((a - 1) * 4) - ease((a - 2) * 4)
-    if (a < 3.6) {
-      p.c.globalAlpha = ease(a * 5) - ease((a - 3) * 2)
-      attendant(p, 38, 47, '#27a498', Math.sin(a * 6), cast * 15, -1)
-      p.c.globalAlpha = 1
-    }
     if (up > 0) {
       arm(p, -20, 37, -20, 37 - 27 * up, brass)
     }
     if (a > 0.4 && a < 1.6) {
-      s.effect(p, 'coin', a * 2, 26 - 46 * cast, 29 - 24 * cast - 43 * Math.sin(Math.PI * cast), 0.46)
+      s.effect(
+        p,
+        'coin',
+        a * 2,
+        (guest[0] - 585) * (1 - cast) - 20 * cast,
+        (guest[1] - 499) * (1 - cast) + 5 * cast - 43 * Math.sin(Math.PI * cast),
+        0.46
+      )
     }
     if (a > 1.55 && a < 2.5) {
       s.effect(p, 'splash', a - 1.55, -20, 36, 0.48)
@@ -37,10 +43,10 @@ function wish(s: Stage, t: number) {
 function market(s: Stage, t: number) {
   for (const [x, y] of props.stall) {
     const a = (t + x) % 12
-    if (a > 9 && x === 678) {
-      s.stamp('apple', x + 34, y + 10, y + 11, 54, 94, (p) => {
+    const shopper = s.performer(-2, x + 34, y + 28, 48)
+    if (a > 9 && x === 678 && shopper) {
+      s.stamp('apple', shopper[0] - 8, shopper[1] - 18, shopper[1] + 1, 54, 94, (p) => {
         p.c.globalAlpha = ease(a - 9) - ease(a - 11)
-        attendant(p, 8, 18, '#d72c39', 0, 4, -1)
         p.oval(-6, -5 + Math.sin(t * 16) * 3, 6, 6, '#eb2824')
         p.line('M-6 -10l4 -4', '#409235', 2.4)
       })
@@ -126,10 +132,13 @@ function nightlife(s: Stage, t: number) {
       p.metal(x, 34, 4)
     }
   })
-  s.stamp('coffee', 759, 2247, 2254, 123, 98, (p) => {
+  const customer = s.performer(-11, 700, 2270, 100)
+  if (!customer) {
+    return
+  }
+  s.stamp('coffee', customer[0] + 24, customer[1] - 14, customer[1] + 1, 123, 98, (p) => {
     const a = t % 8
     const turn = ease(a - 3.5) - ease(a - 6)
-    attendant(p, -24, 14, '#f03861', turn, 6 + 8 * turn)
     p.local(-9, -12, () => {
       p.c.rotate(ease(a - 1) - ease(a - 3))
       p.oval(0, 0, 9, 7, '#563222', cream, 1.7)
@@ -176,9 +185,10 @@ function court(s: Stage, t: number) {
     p.oval(0, 0, 8, 8, '#ff912a', ink, 1.6)
     p.line('M-8 0h16M0 -8v16M-6 -5q5 5 0 10M6 -5q-5 5 0 10', ink, 1.2)
   })
-  s.stamp('fan', 613, 2400, 2421, 50, 62, (p) =>
-    attendant(p, 0, 21, '#fc4428', bounce, 23 * (shot - ease(a - 3.3)), -1)
-  )
+  const fan = s.performer(-12, 613, 2421, 84)
+  if (fan && shot > fall) {
+    s.stamp('fan', fan[0], fan[1] - 51, fan[1] + 1, 56, 28, (p) => sign(p, 0, 0, 'GO!', '#bc3020'))
+  }
 }
 
 // Attach props to the shared Director's actual beats, including mid-event joins and interruptions.
